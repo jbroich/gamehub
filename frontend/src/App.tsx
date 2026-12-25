@@ -2,7 +2,7 @@ export function App() {
   return (
     <main className="page">
       <h1>GameHub</h1>
-      <p>Hier entsteht der Spielekatalog.</p>
+      <p>The game catalog is coming soon.</p>
     </main>
   );
 }

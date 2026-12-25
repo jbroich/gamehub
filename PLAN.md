@@ -1,213 +1,213 @@
-# GameHub: Implementierungsplan
+# GameHub: Implementation Plan
 
-Status: **Freigegeben am 25.12.2026** · Architektur: [ARCHITECTURE.md](ARCHITECTURE.md) · Regeln: [CLAUDE.md](CLAUDE.md)
+Status: **Approved on 2026-12-25** · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) · Rules: [CLAUDE.md](CLAUDE.md)
 
-## Vorgehen
+## Approach
 
-- **Risiken zuerst:** Zertifikate, Netzwerkregeln und Game Contract werden geklärt, bevor darauf aufgebaut wird.
-- **Vertrag vor Hub:** Das Quiz entsteht gegen einen simulierten Hub. So zeigt sich früh, ob der Vertrag eigenständig nutzbar ist.
-- **Erst lokal, dann Cluster:** Der vollständige Ablauf läuft zuerst mit Docker.
-- Jedes Arbeitspaket ist ein Pull Request, hat prüfbare Abnahmekriterien und lässt `main` lauffähig.
+- **Risks first:** Certificates, network rules and the Game Contract are settled before anything is built on them.
+- **Contract before hub:** The quiz is built against a simulated hub. This shows early on whether the contract can be used on its own.
+- **Local first, then cluster:** The complete flow runs with Docker first.
+- Each work package is one pull request, has verifiable acceptance criteria and leaves `main` in a working state.
 
-Umfang: **S** klein, **M** mittel, **L** groß. L-Pakete dürfen bei Bedarf geteilt werden.
+Size: **S** small, **M** medium, **L** large. L packages may be split if needed.
 
-## Meilensteine
+## Milestones
 
-| Meilenstein | Nach Phase | Sichtbares Ergebnis |
+| Milestone | After phase | Visible result |
 |---|---|---|
-| M1 | 1 | Quiz ist gegen den simulierten Hub spielbar |
-| M2 | 4 | Kompletter Ablauf läuft lokal, von der Anmeldung bis zum Ergebnis |
-| M3 | 5 | Partien laufen isoliert im Cluster und werden aufgeräumt |
-| M4 | 6 | MVP ist abgenommen, ein zweites Spiel lief ohne Hub-Änderung |
+| M1 | 1 | The quiz is playable against the simulated hub |
+| M2 | 4 | The complete flow runs locally, from login to result |
+| M3 | 5 | Sessions run isolated in the cluster and are cleaned up |
+| M4 | 6 | The MVP is accepted, a second game ran without a hub change |
 
-## Phase 0: Fundament
+## Phase 0: Foundation
 
-### 0.1 Projektgerüst (M)
-Backend, Frontend, CI und ADRs 001 bis 012.
-- [x] Ein Befehl baut und testet das Backend, einer das Frontend
-- [x] Der Modultest schlägt bei einem verbotenen Zugriff nachweislich fehl
-- [x] Fabric8 und Spring Boot laufen gemeinsam, ein JSON-Test belegt es
-- [ ] GitHub Actions prüft jeden Pull Request
+### 0.1 Project skeleton (M)
+Backend, frontend, CI and ADRs 001 to 012.
+- [x] One command builds and tests the backend, another one the frontend
+- [x] The module test demonstrably fails on forbidden access
+- [x] Fabric8 and Spring Boot run together, proven by a JSON test
+- [x] GitHub Actions checks every pull request
 
-### 0.2 Lokale Umgebung (S), nach 0.1
-Docker Compose mit PostgreSQL, Keycloak samt importiertem Realm und Traefik.
-- [ ] `docker compose up` genügt auf einem frischen Rechner, auch unter Windows mit Docker Desktop
-- [ ] Testbenutzer für Spieler, Entwickler und Admin sind vorhanden und nur lokal gültig
+### 0.2 Local environment (S), after 0.1
+Docker Compose with PostgreSQL, Keycloak including an imported realm, and Traefik.
+- [ ] `docker compose up` is all it takes on a fresh machine, including Windows with Docker Desktop
+- [x] Test users for player, developer and admin exist and are only valid locally
 
-### 0.3 Cluster-Machbarkeit (M), unabhängig
-Wegwerf-Prototyp für die größten Infrastrukturrisiken. **Braucht:** Domain, DNS-Anbieter, Daten des VPS.
-- [ ] Ein Test-Pod ist unter `https://test.play.<domain>` mit gültigem Wildcard-Zertifikat erreichbar
-- [ ] Der Pod läuft unter dem Profil `restricted`
-- [ ] Er erreicht Port 8081 eines Test-Hubs, aber weder Internet noch PostgreSQL noch Kubernetes API
-- [ ] Gemessen ist, wie lange nach dem Pod-Start die Sperre greift
-- [ ] Ein Pod im Cluster erreicht die öffentlichen Adressen von Keycloak und Spielen
-- [ ] Tatsächlicher Speicherbedarf ist gemessen, die Quota für Spiele daraus festgelegt
-- [ ] Von außen sind nur die Ports 80 und 443 sowie abgesichertes SSH erreichbar
-- [ ] Ergebnisse stehen in einem ADR, Abweichungen in ARCHITECTURE.md
+### 0.3 Cluster feasibility (M), independent
+Throwaway prototype for the biggest infrastructure risks. **Needs:** domain, DNS provider, VPS details.
+- [ ] A test pod is reachable at `https://test.play.<domain>` with a valid wildcard certificate
+- [ ] The pod runs under the `restricted` profile
+- [ ] It reaches port 8081 of a test hub, but neither the internet nor PostgreSQL nor the Kubernetes API
+- [ ] The delay between pod start and the block taking effect has been measured
+- [ ] A pod in the cluster reaches the public addresses of Keycloak and games
+- [ ] Actual memory usage has been measured and the quota for games derived from it
+- [ ] Only ports 80 and 443 and secured SSH are reachable from outside
+- [ ] Results are recorded in an ADR, deviations in ARCHITECTURE.md
 
-### 0.4 Zentrales GitOps-Repository (M), nach 0.3
-Repository `gitops` mit Einstiegspunkt, `AppProject`-Regeln, cert-manager und Sealed Secrets. **Braucht:** Bestandsaufnahme von Argo CD.
-- [ ] Vorhandene Argo-CD-Anwendungen laufen unverändert weiter
-- [ ] cert-manager, Wildcard-Zertifikat und Sealed Secrets kommen aus dem Repository
-- [ ] Ein Testprojekt wird nur durch einen neuen Ordner und einen Projekteintrag ausgerollt
-- [ ] Argo CD lehnt es ab, wenn ein Projekt in einen fremden Namespace ausrollen will
-- [ ] Der Weg für neue Projekte ist im README beschrieben
+### 0.4 Central GitOps repository (M), after 0.3
+`gitops` repository with entry point, `AppProject` rules, cert-manager and Sealed Secrets. **Needs:** inventory of Argo CD.
+- [ ] Existing Argo CD applications keep running unchanged
+- [ ] cert-manager, wildcard certificate and Sealed Secrets come from the repository
+- [ ] A test project is deployed just by adding a folder and a project entry
+- [ ] Argo CD refuses when a project tries to deploy to another project's namespace
+- [ ] The README describes how to add new projects
 
-## Phase 1: Game Contract und Quiz
+## Phase 1: Game Contract and Quiz
 
-### 1.1 Vertrag v1 (M), nach 0.1
-Manifest-Schema, OpenAPI-Datei und Anleitung für Entwickler.
-- [ ] CI prüft Schema, OpenAPI und alle Beispiele
-- [ ] Die Anleitung nennt jede Pflicht samt Beispiel ohne SDK, nur mit HTTP
+### 1.1 Contract v1 (M), after 0.1
+Manifest schema, OpenAPI file and developer guide.
+- [ ] CI validates the schema, OpenAPI and all examples
+- [ ] The guide covers every obligation with an example that uses only HTTP, without an SDK
 
-### 1.2 Mock-Hub (M), nach 1.1
-Container, der die Game API simuliert und Einmalcodes für Testspieler ausstellt.
-- [ ] Ein Spiel lässt sich ohne GameHub entwickeln
-- [ ] Prüfmodus meldet Verstöße bei Health Check, Einlösen, Heartbeat, Ergebnis und Nicht-Root-Betrieb
-- [ ] Ausfälle des Hubs lassen sich simulieren
+### 1.2 Mock hub (M), after 1.1
+Container that simulates the Game API and issues one-time codes for test players.
+- [ ] A game can be developed without the GameHub
+- [ ] Check mode reports violations for health check, redeeming, heartbeat, result and non-root operation
+- [ ] Hub outages can be simulated
 
-### 1.3 Quiz Battle (L), nach 1.2
-Eigenes Repository, TypeScript, selbst geschriebene Fragen.
-- [ ] Zwei bis acht Spieler beantworten gleichzeitig Fragen und sehen eine Rangliste
-- [ ] Neuladen führt zurück in die Partie
-- [ ] Eine Partie mit zu wenigen Spielern wird als `ABORTED` gemeldet
-- [ ] Der Prüfmodus des Mock-Hubs läuft in der CI des Quiz und ist grün
-- [ ] Image ist öffentlich auf GHCR, für amd64 und arm64
+### 1.3 Quiz Battle (L), after 1.2
+Separate repository, TypeScript, questions written by us.
+- [ ] Two to eight players answer questions at the same time and see a ranking
+- [ ] Reloading returns the player to the session
+- [ ] A session with too few players is reported as `ABORTED`
+- [ ] The mock hub's check mode runs in the quiz CI and is green
+- [ ] The image is public on GHCR, for amd64 and arm64
 
-## Phase 2: Anmeldung und Katalog
+## Phase 2: Login and Catalog
 
-### 2.1 Anmeldung (M), nach 0.2
-Login über Keycloak, Session in PostgreSQL, Profil, CSRF-Schutz.
-- [ ] Registrieren, Anmelden und Abmelden funktionieren
-- [ ] Im Browser ist kein Keycloak-Token zu finden
-- [ ] Tests weisen Anfragen mit fremder Origin oder ohne CSRF-Token ab
-- [ ] Ein Neustart des Hubs meldet niemanden ab
+### 2.1 Login (M), after 0.2
+Login through Keycloak, session in PostgreSQL, profile, CSRF protection.
+- [ ] Registration, login and logout work
+- [ ] No Keycloak token can be found in the browser
+- [ ] Tests reject requests from a foreign origin or without a CSRF token
+- [ ] Restarting the hub logs nobody out
 
-### 2.2 Game Registry (L), nach 1.1 und 2.1
-Spiele anlegen, Manifest einreichen, Digest auflösen, freigeben, deaktivieren.
-- [ ] Ungültige Manifeste liefern alle Fehler auf einmal
-- [ ] Ein nach der Einreichung verschobenes Tag ändert den gespeicherten Digest nicht
-- [ ] Nicht erlaubte Registries und unpassende Prozessorarchitekturen werden abgelehnt
-- [ ] Entwickler können fremde Spiele nicht ändern
+### 2.2 Game Registry (L), after 1.1 and 2.1
+Create games, submit a manifest, resolve the digest, approve, disable.
+- [ ] Invalid manifests return all errors at once
+- [ ] Moving a tag after submission does not change the stored digest
+- [ ] Registries that are not allowed and unsuitable CPU architectures are rejected
+- [ ] Developers cannot change other developers' games
 
-### 2.3 Frontend-Grundlage und Katalog (M), nach 2.2
-Dark Theme, Navigation, Spieleübersicht, Detailseite, einfache Seiten für Einreichung und Freigabe.
-- [ ] Bedienbar ab 360 Pixel Breite und vollständig per Tastatur
-- [ ] Lade-, Leer- und Fehlerzustände sind gestaltet
-- [ ] Ein freigegebenes Spiel erscheint ohne Neustart des Hubs
+### 2.3 Frontend foundation and catalog (M), after 2.2
+Dark theme, navigation, game overview, detail page, simple pages for submission and approval.
+- [ ] Usable from a width of 360 pixels and entirely by keyboard
+- [ ] Loading, empty and error states are designed
+- [ ] An approved game appears without restarting the hub
 
 ## Phase 3: Lobby
 
-### 3.1 Lobby-Logik (M), nach 2.2
-Erstellen, Beitreten per Code, Ready-Status, Host-Rechte, Verlassen.
-- [ ] Der letzte freie Platz wird bei gleichzeitigen Beitritten nur einmal vergeben
-- [ ] Host-Wechsel und Schließen sind getestet
-- [ ] Beitrittsversuche sind begrenzt
+### 3.1 Lobby logic (M), after 2.2
+Create, join by code, ready status, host permissions, leave.
+- [ ] With simultaneous joins, the last free slot is only given away once
+- [ ] Host handover and closing are tested
+- [ ] Join attempts are rate-limited
 
-### 3.2 Echtzeit und Lobby-Ansicht (M), nach 2.3 und 3.1
-- [ ] Änderungen erscheinen bei allen Mitgliedern innerhalb einer Sekunde
-- [ ] Nach einem Verbindungsabbruch stimmt der Zustand wieder
-- [ ] Nichtmitglieder und fremde Origins erhalten keine Verbindung
-- [ ] Einladung per Code und Link, der Link übersteht eine nötige Anmeldung
+### 3.2 Real time and lobby view (M), after 2.3 and 3.1
+- [ ] Changes appear for all members within one second
+- [ ] After a lost connection, the state is correct again
+- [ ] Non-members and foreign origins cannot connect
+- [ ] Invitation by code and link, the link survives a required login
 
-## Phase 4: Partie lokal
+## Phase 4: Local Session
 
-### 4.1 Sitzung und Game API (L), nach 1.1 und 3.1
-Zustandsautomat, Einmalcodes, Instanz-Token, Heartbeat, Ergebnis, eigener Port.
-- [ ] Zwei gleichzeitige Startanfragen ergeben genau eine Partie
-- [ ] Ein Einmalcode gelingt genau einmal, nur rechtzeitig und nur in der richtigen Partie
-- [ ] Ein Instanz-Token hat keinen Zugriff auf andere Partien oder die Hub-API
-- [ ] Die Game API ist auf dem öffentlichen Port nicht erreichbar
-- [ ] Die Implementierung entspricht nachweislich der OpenAPI-Datei
+### 4.1 Session and Game API (L), after 1.1 and 3.1
+State machine, one-time codes, instance token, heartbeat, result, separate port.
+- [ ] Two simultaneous start requests result in exactly one session
+- [ ] A one-time code works exactly once, only in time and only in the right session
+- [ ] An instance token has no access to other sessions or the hub API
+- [ ] The Game API is not reachable on the public port
+- [ ] The implementation demonstrably matches the OpenAPI file
 
-### 4.2 Reconciler (M), nach 4.1
-Getestet gegen einen simulierten Orchestrator.
-- [ ] Jede Zeile der Tabelle in ARCHITECTURE.md 5.2 hat einen Test
-- [ ] Ein Absturz nach jedem einzelnen Schritt hinterlässt keine verwaiste Instanz
-- [ ] Ein Hub-Neustart bricht keine laufende Partie ab
+### 4.2 Reconciler (M), after 4.1
+Tested against a simulated orchestrator.
+- [ ] Every row of the table in ARCHITECTURE.md 5.2 has a test
+- [ ] A crash after any single step leaves no orphaned instance behind
+- [ ] A hub restart does not abort any running session
 
-### 4.3 Docker-Adapter (M), nach 0.2 und 4.2
-- [ ] Die gemeinsame Orchestrator-Testsuite ist grün
-- [ ] Spieladressen funktionieren in Chrome, Firefox und Edge
+### 4.3 Docker adapter (M), after 0.2 and 4.2
+- [ ] The shared orchestrator test suite is green
+- [ ] Game addresses work in Chrome, Firefox and Edge
 
-### 4.4 Start und Rückweg im Frontend (S), nach 3.2, 4.3 und 1.3
-- [ ] Automatischer Browsertest: zwei Spieler melden sich an, spielen das Quiz und sehen das Ergebnis in der Lobby
-- [ ] Jeder Fehlergrund führt zu einer verständlichen Meldung
-- [ ] Wer das Spiel verlässt, kommt über die Lobby zurück in die laufende Partie
+### 4.4 Start and return in the frontend (S), after 3.2, 4.3 and 1.3
+- [ ] Automated browser test: two players log in, play the quiz and see the result in the lobby
+- [ ] Every failure reason leads to an understandable message
+- [ ] Anyone who leaves the game can return to the running session through the lobby
 
 ## Phase 5: Kubernetes
 
-### 5.1 Kubernetes-Adapter (L), nach 0.3 und 4.2
-- [ ] Die gemeinsame Orchestrator-Testsuite ist gegen echtes K3s grün
-- [ ] Nach einem Stopp sind Secret, Pod, Service und Ingress entfernt
-- [ ] Erschöpfte Quota ergibt `CAPACITY_EXHAUSTED`, fehlendes Image `IMAGE_UNAVAILABLE`
-- [ ] `RUNNING` wird erst gesetzt, wenn die Instanz über Traefik antwortet
+### 5.1 Kubernetes adapter (L), after 0.3 and 4.2
+- [ ] The shared orchestrator test suite is green against a real K3s
+- [ ] After a stop, the Secret, Pod, Service and Ingress are gone
+- [ ] An exhausted quota results in `CAPACITY_EXHAUSTED`, a missing image in `IMAGE_UNAVAILABLE`
+- [ ] `RUNNING` is only set once the instance responds through Traefik
 
-### 5.2 Spiele-Namespace (M), nach 0.4
-Im Repository `gitops`: RBAC, Quota, LimitRange, NetworkPolicies, Pod Security.
-- [ ] Automatische Tests belegen jede Sperre aus ARCHITECTURE.md 8.3
-- [ ] Der Hub kann außerhalb von `gamehub-games` nichts anlegen oder lesen
+### 5.2 Games namespace (M), after 0.4
+In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod security.
+- [ ] Automated tests prove every restriction in ARCHITECTURE.md 8.3
+- [ ] The hub cannot create or read anything outside `gamehub-games`
 
-## Phase 6: Auslieferung und MVP-Abnahme
+## Phase 6: Delivery and MVP Acceptance
 
-### 6.1 Keycloak und Datenbanken (L), nach 0.4
-Im Repository `gitops`: gemeinsames Keycloak mit Realm `gamehub`, PostgreSQL je Projekt, Sicherungen. **Braucht:** SMTP-Zugang, Sicherungsziel.
-- [ ] Die Plattform lässt sich aus `gitops` neu aufbauen
-- [ ] Ein zweiter Realm lässt sich anlegen, ohne den GameHub zu beeinflussen
-- [ ] Kein Secret liegt unverschlüsselt im Git
-- [ ] Datenbank und Sealed-Secrets-Schlüssel sind außerhalb des VPS gesichert, die Wiederherstellung wurde geprobt
-- [ ] Unter Speicherdruck werden Spiele vor der Plattform beendet
+### 6.1 Keycloak and databases (L), after 0.4
+In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL per project, backups. **Needs:** SMTP access, backup destination.
+- [ ] The platform can be rebuilt from `gitops`
+- [ ] A second realm can be created without affecting the GameHub
+- [ ] No secret is stored unencrypted in Git
+- [ ] The database and Sealed Secrets key are backed up outside the VPS, and the restore has been rehearsed
+- [ ] Under memory pressure, games are terminated before the platform
 
-### 6.2 Hub-Auslieferung (M), nach 5.1, 5.2 und 6.1
-- [ ] Ein Merge auf `main` trägt den neuen Digest in `gitops` ein und wird ohne Handarbeit ausgerollt
-- [ ] Der Schlüssel der CI kann nur in `gitops` schreiben und ist nur auf `main` nutzbar
-- [ ] Eine laufende Partie übersteht das Deployment
-- [ ] Argo CD löscht keine Spielinstanzen
+### 6.2 Hub delivery (M), after 5.1, 5.2 and 6.1
+- [ ] A merge to `main` writes the new digest to `gitops` and is rolled out without manual work
+- [ ] The CI key can only write to `gitops` and can only be used on `main`
+- [ ] A running session survives the deployment
+- [ ] Argo CD does not delete any game instances
 
-### 6.3 Zweites Spiel (S), nach 6.2
-Ein sehr kleines Spiel in einer dritten Sprache, eigenes Repository.
-- [ ] Entstanden nur mit Anleitung und Mock-Hub
-- [ ] Registriert, freigegeben und gespielt ohne Commit oder Deployment im Hub
-- [ ] Erkenntnisse sind eingearbeitet, danach ist Vertrag v1 eingefroren
+### 6.3 Second game (S), after 6.2
+A very small game in a third language, in its own repository.
+- [ ] Built using only the guide and the mock hub
+- [ ] Registered, approved and played without a commit or deployment in the hub
+- [ ] Findings have been incorporated, after which contract v1 is frozen
 
-### 6.4 MVP-Abnahme (M), nach 6.3
-- [ ] Alle elf Schritte unten laufen im Cluster
-- [ ] Fehlerfälle geprüft: Pod gelöscht, Hub neu gestartet, Heartbeat bleibt aus, Quota erschöpft
-- [ ] Nach zehn Partien gibt es keine verwaisten Ressourcen
+### 6.4 MVP acceptance (M), after 6.3
+- [ ] All eleven steps below run in the cluster
+- [ ] Failure cases checked: pod deleted, hub restarted, heartbeat missing, quota exhausted
+- [ ] After ten sessions there are no orphaned resources
 
-## Abdeckung der MVP-Schritte
+## Coverage of the MVP Steps
 
-| Schritt aus dem Briefing | Arbeitspakete |
+| Step from the briefing | Work packages |
 |---|---|
-| 1. Registrieren und anmelden | 2.1, 6.1 |
-| 2. Spiel aus dem Katalog wählen | 2.2, 2.3 |
-| 3. Lobby erstellen | 3.1, 3.2 |
-| 4. Beitritt per Einladungscode | 3.1, 3.2 |
-| 5. Host startet | 4.1, 4.4 |
-| 6. Kubernetes stellt Instanz bereit | 4.2, 5.1, 5.2 |
-| 7. Authentifiziert verbinden | 4.1, 4.4 |
-| 8. Gemeinsam spielen | 1.3 |
-| 9. Ergebnis übermitteln | 4.1 |
-| 10. Instanz entfernen | 4.2, 5.1 |
-| 11. Weiteres Spiel ohne Hub-Änderung | 2.2, 6.3 |
+| 1. Register and log in | 2.1, 6.1 |
+| 2. Choose a game from the catalog | 2.2, 2.3 |
+| 3. Create a lobby | 3.1, 3.2 |
+| 4. Join with an invite code | 3.1, 3.2 |
+| 5. Host starts the game | 4.1, 4.4 |
+| 6. Kubernetes provides an instance | 4.2, 5.1, 5.2 |
+| 7. Connect authenticated | 4.1, 4.4 |
+| 8. Play together | 1.3 |
+| 9. Submit the result | 4.1 |
+| 10. Remove the instance | 4.2, 5.1 |
+| 11. Another game without a hub change | 2.2, 6.3 |
 
-## Nach dem MVP
+## After the MVP
 
-In vorgeschlagener Reihenfolge, Zuschnitt nach der Abnahme:
+In the suggested order, to be broken down after acceptance:
 
-1. Developer Portal: Übersicht eigener Partien und Einsicht in Logs
-2. Öffentliche Lobbys
-3. Freundesliste und direkte Einladungen
-4. Statistiken und Ranglisten
-5. Starter-Repository, danach optionales Java-SDK
-6. Achievements, erfordern eine Erweiterung des Vertrags
-7. Image-Kopie in die eigene Registry und Vorabladen auf die Nodes
-8. Mehrere Hub-Repliken
+1. Developer Portal: overview of own sessions and access to logs
+2. Public lobbies
+3. Friends list and direct invitations
+4. Statistics and leaderboards
+5. Starter repository, followed by an optional Java SDK
+6. Achievements, which require an extension of the contract
+7. Copying images to our own registry and preloading them on the nodes
+8. Multiple hub replicas
 
-## Fortschritt
+## Progress
 
 | Phase | Status |
 |---|---|
-| Planung | Abgeschlossen |
-| 0 | In Arbeit: 0.1 (fertig bis auf den ersten CI-Lauf auf GitHub) |
-| 1 bis 6 | Offen |
+| Planning | Done |
+| 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
+| 1 to 6 | Open |

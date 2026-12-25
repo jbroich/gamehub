@@ -1,0 +1,152 @@
+{
+  "realm": "gamehub",
+  "displayName": "GameHub",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
+  "defaultLocale": "en",
+  "roles": {
+    "realm": [
+      {
+        "name": "PLAYER",
+        "description": "Can play"
+      },
+      {
+        "name": "DEVELOPER",
+        "description": "Can submit own games"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Can approve games and cancel sessions"
+      },
+      {
+        "name": "default-roles-gamehub",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PLAYER",
+            "offline_access",
+            "uma_authorization"
+          ]
+        }
+      },
+      {
+        "name": "offline_access"
+      },
+      {
+        "name": "uma_authorization"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-gamehub",
+    "composite": true
+  },
+  "clients": [
+    {
+      "clientId": "gamehub",
+      "name": "GameHub",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gamehub-local",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/login/oauth2/code/keycloak",
+        "http://localhost:5173/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/##http://localhost:5173/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "mia",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "mia@example.test",
+      "firstName": "Mia",
+      "lastName": "Player",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mia",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-gamehub"
+      ]
+    },
+    {
+      "username": "jonas",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "jonas@example.test",
+      "firstName": "Jonas",
+      "lastName": "Player",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "jonas",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-gamehub"
+      ]
+    },
+    {
+      "username": "dev",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "dev@example.test",
+      "firstName": "Dana",
+      "lastName": "Developer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-gamehub",
+        "DEVELOPER"
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@example.test",
+      "firstName": "Alex",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-gamehub",
+        "ADMIN"
+      ]
+    }
+  ]
+}

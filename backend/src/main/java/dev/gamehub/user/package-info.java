@@ -1,4 +1,4 @@
-/** Profile und Verknüpfung mit Keycloak. */
+/** Profiles and link to Keycloak. */
 @ApplicationModule(
         displayName = "User",
         allowedDependencies = {"platform"})

@@ -32,7 +32,7 @@ class GameHubApplicationTest {
                 .isEqualTo("UP");
     }
 
-    /** Fabric8 und Spring Boot teilen sich Jackson. Unpassende Versionen fallen hier auf. */
+    /** Fabric8 and Spring Boot share Jackson. Mismatched versions show up here. */
     @Test
     void fabric8AndSpringSerializeSideBySide() {
         var pod = new PodBuilder()

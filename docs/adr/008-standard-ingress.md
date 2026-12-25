@@ -1,19 +1,19 @@
-# ADR 008: Standard-Ingress für Spielinstanzen
+# ADR 008: Standard Ingress for Game Instances
 
-Status: Angenommen · 25.12.2026
+Status: Accepted · 2026-12-25
 
-## Kontext
+## Context
 
-Jede Partie braucht eine eigene Subdomain.
+Every session needs its own subdomain.
 
-## Entscheidung
+## Decision
 
-Kubernetes-`Ingress`, das Wildcard-Zertifikat liegt zentral bei Traefik.
+Kubernetes `Ingress`, with the wildcard certificate held centrally by Traefik.
 
-## Alternativen
+## Alternatives
 
-Traefik-`IngressRoute`: unnötige Bindung an Traefik.
+Traefik `IngressRoute`: unnecessary coupling to Traefik.
 
-## Folgen
+## Consequences
 
-Spiele haben keinen Zugriff auf den privaten Schlüssel.
+Games have no access to the private key.

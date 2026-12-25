@@ -1,19 +1,19 @@
-# ADR 004: Sollzustand in PostgreSQL mit Reconciler
+# ADR 004: Desired State in PostgreSQL with a Reconciler
 
-Status: Angenommen · 25.12.2026
+Status: Accepted · 2026-12-25
 
-## Kontext
+## Context
 
-Der Hub kann zwischen Datenbank-Commit und Kubernetes-Aufruf abstürzen.
+The hub can crash between the database commit and the Kubernetes call.
 
-## Entscheidung
+## Decision
 
-Der gewünschte Zustand steht in PostgreSQL. Ein Reconciler gleicht die Instanzen regelmäßig und idempotent an.
+The desired state is stored in PostgreSQL. A reconciler brings the instances in line regularly and idempotently.
 
-## Alternativen
+## Alternatives
 
-Direkter Aufruf im Request: verwaiste oder fehlende Instanzen nach einem Absturz.
+Direct call within the request: orphaned or missing instances after a crash.
 
-## Folgen
+## Consequences
 
-Der Start ist asynchron. Ressourcennamen folgen aus der Session-ID.
+Starting is asynchronous. Resource names are derived from the session ID.

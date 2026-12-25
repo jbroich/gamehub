@@ -2,6 +2,6 @@ package dev.gamehub.architecture.fixture;
 
 import org.springframework.modulith.Modulithic;
 
-/** Absichtlich fehlerhafte Mini-Anwendung: beta greift auf Interna von alpha zu. */
+/** Deliberately broken mini application: beta accesses internals of alpha. */
 @Modulithic
 public class ViolatingApplication {}

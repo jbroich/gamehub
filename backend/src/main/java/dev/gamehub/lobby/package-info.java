@@ -1,4 +1,4 @@
-/** Lobbys, Mitglieder, Ready-Status und Host-Rechte. */
+/** Lobbies, members, ready status and host permissions. */
 @ApplicationModule(
         displayName = "Lobby",
         allowedDependencies = {"platform", "registry", "session", "user"})

@@ -1,15 +1,36 @@
 # GameHub
 
-Modulare Plattform für Multiplayer-Browserspiele. Spiele sind eigenständige Container aus unabhängigen Repositories und werden ohne Änderung am Hub registriert.
+Modular platform for multiplayer browser games. Games are standalone containers from independent repositories and are registered without any change to the hub.
 
-- [Architektur](ARCHITECTURE.md)
-- [Implementierungsplan](PLAN.md)
-- [Entwicklungsrichtlinien](CLAUDE.md)
-- [Architekturentscheidungen](docs/adr/)
+- [Architecture](ARCHITECTURE.md)
+- [Implementation plan](PLAN.md)
+- [Development guidelines](CLAUDE.md)
+- [Architecture decisions](docs/adr/)
+
+## Local Environment
+
+Requirement: Docker with Compose, on Windows Docker Desktop.
+
+```sh
+docker compose up --wait
+```
+
+| Service | Address | Credentials |
+|---|---|---|
+| PostgreSQL | `localhost:5432`, database `gamehub` | `gamehub` / `gamehub-local` |
+| Keycloak | http://localhost:8180 | `admin` / `admin-local` |
+| Traefik for game instances | `http://gs-<id>.play.localhost:8088` | |
+
+Test users in the `gamehub` realm, each with their username as password: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). All credentials are only valid locally, and the services are only reachable from your own machine.
+
+- Stop: `docker compose down`
+- Reset the database: `docker compose down --volumes`
+- Reload the realm: `docker compose up --wait --force-recreate keycloak`. Users created in Keycloak are lost.
+- Check the environment (Bash with `curl` and `jq`): `./scripts/check-local-env.sh`
 
 ## Backend
 
-Voraussetzung: JDK 21.
+Requirement: JDK 21.
 
 ```sh
 cd backend
@@ -17,11 +38,11 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Unter Windows `mvnw.cmd` statt `./mvnw`.
+On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 ## Frontend
 
-Voraussetzung: Node.js 22.13 oder neuer.
+Requirement: Node.js 22.13 or later.
 
 ```sh
 cd frontend
@@ -29,4 +50,4 @@ npm ci
 npm run dev
 ```
 
-`npm run check` führt Formatprüfung, Lint, Tests und Build aus.
+`npm run check` runs the format check, lint, tests and build.
