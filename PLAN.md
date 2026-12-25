@@ -27,12 +27,12 @@ Backend, Frontend, CI und ADRs 001 bis 012.
 - [x] Ein Befehl baut und testet das Backend, einer das Frontend
 - [x] Der Modultest schlägt bei einem verbotenen Zugriff nachweislich fehl
 - [x] Fabric8 und Spring Boot laufen gemeinsam, ein JSON-Test belegt es
-- [ ] GitHub Actions prüft jeden Pull Request
+- [x] GitHub Actions prüft jeden Pull Request
 
 ### 0.2 Lokale Umgebung (S), nach 0.1
 Docker Compose mit PostgreSQL, Keycloak samt importiertem Realm und Traefik.
 - [ ] `docker compose up` genügt auf einem frischen Rechner, auch unter Windows mit Docker Desktop
-- [ ] Testbenutzer für Spieler, Entwickler und Admin sind vorhanden und nur lokal gültig
+- [x] Testbenutzer für Spieler, Entwickler und Admin sind vorhanden und nur lokal gültig
 
 ### 0.3 Cluster-Machbarkeit (M), unabhängig
 Wegwerf-Prototyp für die größten Infrastrukturrisiken. **Braucht:** Domain, DNS-Anbieter, Daten des VPS.
@@ -209,5 +209,5 @@ In vorgeschlagener Reihenfolge, Zuschnitt nach der Abnahme:
 | Phase | Status |
 |---|---|
 | Planung | Abgeschlossen |
-| 0 | In Arbeit: 0.1 fertig, 0.2 in Prüfung |
+| 0 | In Arbeit: 0.1 fertig, 0.2 fertig bis auf den Test unter Windows |
 | 1 bis 6 | Offen |
