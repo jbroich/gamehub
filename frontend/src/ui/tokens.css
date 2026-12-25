@@ -1,0 +1,9 @@
+:root {
+  color-scheme: dark;
+  --color-bg: #11151c;
+  --color-text: #edf0f5;
+  --color-text-muted: #a7b0bf;
+  --space-4: 1rem;
+  --space-8: 2rem;
+  --page-width: 72rem;
+}

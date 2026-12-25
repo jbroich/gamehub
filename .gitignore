@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+.idea/
+*.iml
+.vscode/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+*.log
+.DS_Store
