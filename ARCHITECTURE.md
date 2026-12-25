@@ -135,6 +135,8 @@ gamehub/
 ├── PLAN.md
 ├── CLAUDE.md
 ├── compose.yaml                  PostgreSQL, Keycloak, Traefik für lokale Entwicklung
+├── local/                        Keycloak-Realm mit Testbenutzern
+├── scripts/
 ├── backend/
 │   ├── pom.xml
 │   └── src/main/java/dev/gamehub/

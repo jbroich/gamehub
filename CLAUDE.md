@@ -104,6 +104,8 @@ Ein neues Spiel darf nie eine Änderung am Hub erfordern. Kein Spielname, keine 
 
 | Zweck | Befehl |
 |---|---|
+| Lokale Umgebung starten | `docker compose up --wait` |
+| Lokale Umgebung prüfen | `./scripts/check-local-env.sh` |
 | Backend vollständig prüfen und bauen | `cd backend && ./mvnw verify` |
 | Backend-Code formatieren | `cd backend && ./mvnw spotless:apply` |
 | Backend starten | `cd backend && ./mvnw spring-boot:run` |

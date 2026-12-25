@@ -209,5 +209,5 @@ In vorgeschlagener Reihenfolge, Zuschnitt nach der Abnahme:
 | Phase | Status |
 |---|---|
 | Planung | Abgeschlossen |
-| 0 | In Arbeit: 0.1 (fertig bis auf den ersten CI-Lauf auf GitHub) |
+| 0 | In Arbeit: 0.1 fertig, 0.2 in Prüfung |
 | 1 bis 6 | Offen |
