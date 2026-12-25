@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 import { App } from "./App";
 
-test("zeigt den Plattformnamen als Hauptüberschrift", () => {
+test("shows the platform name as the main heading", () => {
   render(<App />);
 
   expect(

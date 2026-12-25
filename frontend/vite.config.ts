@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Gleiche Origin wie im Betrieb, siehe docs/adr/009.
+    // Same origin as in production, see docs/adr/009.
     proxy: {
       "/api": "http://localhost:8080",
       "/ws": { target: "http://localhost:8080", ws: true },

@@ -7,7 +7,7 @@ import "./ui/base.css";
 
 const root = document.getElementById("root");
 if (!root) {
-  throw new Error("Element #root fehlt in index.html");
+  throw new Error("Element #root is missing in index.html");
 }
 
 createRoot(root).render(

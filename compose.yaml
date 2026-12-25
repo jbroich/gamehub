@@ -1,4 +1,4 @@
-# Lokale Entwicklungsumgebung. Alle Zugangsdaten hier gelten nur auf dem eigenen Rechner.
+# Local development environment. All credentials here are only valid on your own machine.
 name: gamehub
 
 services:
@@ -20,7 +20,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
-    # Ohne Volume: Der Realm kommt bei jedem neuen Container frisch aus der Datei.
+    # No volume: every new container loads the realm fresh from the file.
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -32,7 +32,7 @@ services:
     volumes:
       - ./local/keycloak:/opt/keycloak/data/import:ro
     healthcheck:
-      # Das Image enthält kein curl.
+      # The image does not contain curl.
       test:
         - CMD
         - bash
@@ -66,7 +66,7 @@ services:
 
 networks:
   games:
-    # Fester Name: Der Hub hängt lokale Spielinstanzen in dieses Netz.
+    # Fixed name: the hub attaches local game instances to this network.
     name: gamehub-games
 
 volumes:

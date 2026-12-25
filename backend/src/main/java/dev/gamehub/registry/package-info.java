@@ -1,4 +1,4 @@
-/** Spiele, Versionen, Manifestprüfung und Freigabe. */
+/** Games, versions, manifest validation and approval. */
 @ApplicationModule(
         displayName = "Registry",
         allowedDependencies = {"platform"})

@@ -1,47 +1,47 @@
-# GameHub: Zielarchitektur
+# GameHub: Target Architecture
 
-Status: **Freigegeben am 25.12.2026** · Stand: 25.12.2026 · Umsetzung: siehe [PLAN.md](PLAN.md)
+Status: **Approved on 2026-12-25** · Last updated: 2026-12-25 · Implementation: see [PLAN.md](PLAN.md)
 
-Wichtigstes Ziel: Unabhängige Entwickler veröffentlichen neue Spiele, ohne dass der Hub geändert oder neu ausgerollt wird. Jede Entscheidung unten wird daran gemessen.
+Primary goal: independent developers publish new games without the hub being changed or redeployed. Every decision below is measured against this.
 
-## 1. Entscheidungen
+## 1. Decisions
 
-Diese Punkte hat der Auftraggeber entschieden:
+The project owner made these decisions:
 
-| Thema | Entscheidung | Folge |
+| Topic | Decision | Consequence |
 |---|---|---|
-| Spieladressen | Subdomains der Hub-Domain | Hub und Spiele sind für den Browser dieselbe *Site*. Zusätzlicher Schutz: Abschnitt 8.1 |
-| Weg ins Spiel | Weiterleitung auf die Spielseite | Kein iframe, Rückweg über eine Rücksprungadresse |
-| Images im MVP | Nur öffentliche Images | Keine Pull-Secrets, keine fremden Zugangsdaten |
-| Vorhanden im Cluster | Nur Argo CD | Keycloak, PostgreSQL und cert-manager werden neu eingerichtet |
-| GitOps | Ein zentrales Repository `gitops` für den ganzen Cluster, Trennung der Projekte über Namespaces | Dieses Repository enthält keine Kubernetes-Manifeste: Abschnitt 4.1 |
-| Betriebsumgebung | VPS, angenommen wird ein einzelner Server | Kein Ausfallschutz, knappe Ressourcen: Abschnitt 12.1 |
+| Game addresses | Subdomains of the hub domain | To the browser, hub and games are the same *site*. Additional protection: section 8.1 |
+| Getting into the game | Redirect to the game page | No iframe, players come back through a return URL |
+| Images in the MVP | Public images only | No pull secrets, no third-party credentials |
+| Already in the cluster | Argo CD only | Keycloak, PostgreSQL and cert-manager are set up from scratch |
+| GitOps | One central `gitops` repository for the whole cluster, projects separated by namespaces | This repository contains no Kubernetes manifests: section 4.1 |
+| Hosting | VPS, assumed to be a single server | No failover, limited resources: section 12.1 |
 
-Die folgenden Punkte sind freigegeben. Begründungen stehen in den [ADRs](docs/adr/).
+The following decisions are approved. The [ADRs](docs/adr/) explain the reasoning.
 
-| ADR | Entscheidung | Wichtigste Alternative und Grund dagegen |
+| ADR | Decision | Main alternative and why it was rejected |
 |---|---|---|
-| 001 | Modularer Monolith, Modulgrenzen per Spring Modulith geprüft | Microservices: Betriebsaufwand ohne Nutzen bei dieser Größe |
-| 002 | Hub-Backend hält die Keycloak-Tokens, Browser bekommt nur ein Session-Cookie | Tokens im Browser: per XSS auslesbar |
-| 003 | Eintritt ins Spiel über Einmalcode, den das Spiel-Backend einlöst | Signiertes JWT: jedes Spiel müsste Signatur, Ablauf und Wiederverwendung selbst korrekt prüfen |
-| 004 | Sollzustand in PostgreSQL, Reconciler gleicht Kubernetes an | Direkter Aufruf im Request: verwaiste Instanzen nach einem Absturz |
-| 005 | Pod statt Deployment oder Job, `restartPolicy: Never` | Neustart: Spielstand liegt im Speicher und wäre ohnehin verloren |
-| 006 | Lobby-WebSocket nur vom Server zum Client, Befehle über REST | Beide Richtungen über WebSocket: zweite Fehlerbehandlung und Autorisierung |
-| 007 | Hub im MVP mit einer Replik, Strategie `Recreate` | Mehrere Repliken: brauchen einen Message Broker für WebSockets |
-| 008 | Standard-`Ingress` statt Traefik-`IngressRoute` für Spiele | CRD: unnötige Bindung an Traefik |
-| 009 | Frontend wird mit dem Backend in einem Image ausgeliefert | Eigener Webserver: zweites Deployment ohne Nutzen, gleiche Origin ist ohnehin nötig |
-| 010 | Lokale Orchestrierung über Docker, geroutet durch Traefik | Kubernetes lokal: höhere Einstiegshürde |
-| 011 | Sealed Secrets für verschlüsselte Secrets im Git | Klartext-Secrets von Hand: nicht reproduzierbar |
-| 012 | Referenzspiel in TypeScript | Java: würde die Sprachunabhängigkeit des Vertrags nicht beweisen |
-| 013 | Zentrales GitOps-Repository für alle Projekte des Clusters | Manifeste je Projekt-Repository: kein Gesamtüberblick, gemeinsame Infrastruktur ohne klaren Ort |
-| 014 | Gemeinsames Keycloak mit einem Realm je Projekt, PostgreSQL je Projekt | Keycloak je Projekt: zu viel RAM. Gemeinsames PostgreSQL: Updates und Wiederherstellungen betreffen alle |
+| 001 | Modular monolith, module boundaries verified by Spring Modulith | Microservices: operational overhead with no benefit at this size |
+| 002 | The hub backend holds the Keycloak tokens, the browser only gets a session cookie | Tokens in the browser: readable through XSS |
+| 003 | Players enter a game with a one-time code that the game backend redeems | Signed JWT: every game would have to check signature, expiry and reuse correctly on its own |
+| 004 | Desired state in PostgreSQL, a reconciler brings Kubernetes in line | Direct call within the request: orphaned instances after a crash |
+| 005 | Pod instead of Deployment or Job, `restartPolicy: Never` | Restarting: the game state lives in memory and would be lost anyway |
+| 006 | Lobby WebSocket from server to client only, commands go through REST | WebSocket in both directions: a second path for error handling and authorization |
+| 007 | One hub replica in the MVP, `Recreate` strategy | Multiple replicas: need a message broker for WebSockets |
+| 008 | Standard `Ingress` instead of Traefik `IngressRoute` for games | CRD: unnecessary coupling to Traefik |
+| 009 | Frontend and backend ship in one image | Separate web server: a second deployment with no benefit, and both need the same origin anyway |
+| 010 | Local orchestration with Docker, routed by Traefik | Local Kubernetes: harder to get started |
+| 011 | Sealed Secrets for encrypted secrets in Git | Plaintext secrets created by hand: not reproducible |
+| 012 | Reference game in TypeScript | Java: would not prove that the contract is language-independent |
+| 013 | Central GitOps repository for all projects in the cluster | Manifests in each project repository: no overall view, no clear place for shared infrastructure |
+| 014 | Shared Keycloak with one realm per project, one PostgreSQL per project | Keycloak per project: too much RAM. Shared PostgreSQL: updates and restores affect everyone |
 
-## 2. Überblick
+## 2. Overview
 
 ```mermaid
 flowchart LR
     B[Browser]
-    subgraph Cluster[K3s-Cluster]
+    subgraph Cluster[K3s cluster]
         T[Traefik]
         subgraph NS1[Namespace gamehub]
             H[GameHub]
@@ -52,8 +52,8 @@ flowchart LR
             KP[(PostgreSQL)]
         end
         subgraph NS2[Namespace gamehub-games]
-            G1[Spielinstanz A]
-            G2[Spielinstanz B]
+            G1[Game instance A]
+            G2[Game instance B]
         end
         API[Kubernetes API]
     end
@@ -68,31 +68,31 @@ flowchart LR
     K --> KP
     H --> K
     H -->|Pods, Services, Ingress| API
-    G1 -->|Game API, Port 8081| H
-    G2 -->|Game API, Port 8081| H
+    G1 -->|Game API, port 8081| H
+    G2 -->|Game API, port 8081| H
 ```
 
-| Adresse | Zweck |
+| Address | Purpose |
 |---|---|
-| `hub.example.com` | Frontend, REST-API und WebSocket |
-| `auth.example.com` | Keycloak, gemeinsam für alle Projekte, Realm `gamehub` |
-| `gs-<sessionId>.play.example.com` | Je Partie eine Spielinstanz |
+| `hub.example.com` | Frontend, REST API and WebSocket |
+| `auth.example.com` | Keycloak, shared by all projects, realm `gamehub` |
+| `gs-<sessionId>.play.example.com` | One game instance per session |
 
-`example.com` ist Platzhalter, alle Adressen sind konfigurierbar. Für `*.play.example.com` braucht es einen Wildcard-DNS-Eintrag und ein Wildcard-Zertifikat. cert-manager stellt es per DNS-01 aus. Es liegt als Standardzertifikat bei Traefik, Spiele erhalten daher keinen Zugriff auf den privaten Schlüssel.
+`example.com` is a placeholder, all addresses are configurable. `*.play.example.com` needs a wildcard DNS record and a wildcard certificate. cert-manager issues it through DNS-01. It is Traefik's default certificate, so games never get access to the private key.
 
-### Versionen
+### Versions
 
-| Komponente | Festlegung |
+| Component | Choice |
 |---|---|
 | Java | 21 |
-| Spring Boot | 4.2.x, kostenlose Updates bis 31.12.2027. 4.0 läuft am 31.12.2026 aus |
+| Spring Boot | 4.2.x, free updates until 2027-12-31. 4.0 reaches end of support on 2026-12-31 |
 | Spring Modulith | 2.2.x |
 | Fabric8 Kubernetes Client | 8.0.x |
-| Build | Maven (Backend), npm (Frontend) |
+| Build | Maven (backend), npm (frontend) |
 
-Fabric8 nutzt ab Version 8 wie Spring Boot 4 Jackson 3. Ein Test prüft, dass beide mit derselben Jackson-Version arbeiten. Genaue Patchversionen stehen in `backend/pom.xml` und `frontend/package-lock.json`.
+Since version 8, Fabric8 uses Jackson 3, just like Spring Boot 4. A test verifies that both work with the same Jackson version. Exact patch versions are in `backend/pom.xml` and `frontend/package-lock.json`.
 
-## 3. Module
+## 3. Modules
 
 ```mermaid
 flowchart TD
@@ -102,40 +102,40 @@ flowchart TD
     session --> registry
     session --> user
     session --> orchestrator
-    session -. Ereignisse .-> lobby
-    session -. Ereignisse .-> statistics
+    session -. Events .-> lobby
+    session -. Events .-> statistics
 ```
 
-| Modul | Verantwortung | Kennt nicht |
+| Module | Responsibility | Knows nothing about |
 |---|---|---|
-| `user` | Profil, Verknüpfung mit Keycloak, später Freunde | Spiele, Lobbys |
-| `registry` | Spiele, Versionen, Manifestprüfung, Digest-Auflösung, Freigabe | Laufende Partien |
-| `lobby` | Lobbys, Mitglieder, Ready-Status, Host-Rechte, Echtzeitansicht | Kubernetes |
-| `session` | Lebenszyklus einer Partie, Einmalcodes, Game API, Ergebnisse, Reconciler | Kubernetes-Details |
-| `orchestrator` | Starten, Stoppen und Auflisten von Instanzen | Spieler, Lobbys, Datenbank |
-| `statistics` | Ranglisten, Achievements (nach dem MVP) | Interna aller anderen Module |
+| `user` | Profile, link to Keycloak, later friends | Games, lobbies |
+| `registry` | Games, versions, manifest validation, digest resolution, approval | Running sessions |
+| `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
+| `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
+| `orchestrator` | Starting, stopping and listing instances | Players, lobbies, database |
+| `statistics` | Leaderboards, achievements (after the MVP) | Internals of all other modules |
 
-Zwei Abweichungen vom Briefing:
+Two deviations from the briefing:
 
-- **`session` kommt hinzu.** Der Orchestrator soll reine Infrastruktur bleiben. Fachlicher Ablauf und Game Contract brauchen einen eigenen Ort.
-- **Das Developer Portal ist kein Backend-Modul.** Es ist eine Oberfläche über `registry` und später `session`, geschützt durch Rollen.
+- **`session` is new.** The orchestrator should remain pure infrastructure. The session workflow and the Game Contract need a place of their own.
+- **The Developer Portal is not a backend module.** It is a user interface on top of `registry` and later `session`, protected by roles.
 
-Regeln:
+Rules:
 
-- Ein Modul nutzt nur die öffentliche API eines anderen, nie dessen Entities, Repositories oder Tabellen.
-- Rückmeldungen gegen die Abhängigkeitsrichtung laufen über Ereignisse. Ereignisse, die nicht verloren gehen dürfen, speichert die Event Publication Registry von Spring Modulith.
-- Jedes Modul hat ein eigenes PostgreSQL-Schema. Verweise über Modulgrenzen sind IDs ohne Fremdschlüssel.
-- Ein Test prüft die Modulgrenzen bei jedem Build.
+- A module only uses the public API of another module, never its entities, repositories or tables.
+- Feedback against the direction of dependencies goes through events. Events that must not be lost are stored by Spring Modulith's Event Publication Registry.
+- Each module has its own PostgreSQL schema. References across module boundaries are IDs without foreign keys.
+- A test verifies the module boundaries on every build.
 
-## 4. Repository-Struktur
+## 4. Repository Structure
 
 ```text
 gamehub/
 ├── ARCHITECTURE.md
 ├── PLAN.md
 ├── CLAUDE.md
-├── compose.yaml                  PostgreSQL, Keycloak, Traefik für lokale Entwicklung
-├── local/                        Keycloak-Realm mit Testbenutzern
+├── compose.yaml                  PostgreSQL, Keycloak, Traefik for local development
+├── local/                        Keycloak realm with test users
 ├── scripts/
 ├── backend/
 │   ├── pom.xml
@@ -148,141 +148,141 @@ gamehub/
 │       │   ├── kubernetes/
 │       │   └── docker/
 │       ├── statistics/
-│       └── platform/             Security, Fehlerformat, Konfiguration
+│       └── platform/             Security, error format, configuration
 ├── frontend/
 │   └── src/
-│       ├── api/                  Typen, generiert aus OpenAPI
+│       ├── api/                  Types generated from OpenAPI
 │       ├── features/             catalog, lobby, profile, admin, developer
-│       └── ui/                   Gemeinsame Bausteine
+│       └── ui/                   Shared building blocks
 ├── contracts/
 │   ├── game-manifest/v1.schema.json
 │   ├── game-api/v1.openapi.yaml
-│   ├── GAME_CONTRACT.md          Anleitung für Spieleentwickler
-│   └── mock-hub/                 Simulierter Hub zum Entwickeln und Prüfen
+│   ├── GAME_CONTRACT.md          Guide for game developers
+│   └── mock-hub/                 Simulated hub for development and testing
 └── docs/adr/
 
-gamehub-quiz-battle/              Eigenes Repository, kein Code aus dem Hub
+gamehub-quiz-battle/              Separate repository, no code from the hub
 
-gitops/                           Eigenes Repository für den ganzen Cluster
+gitops/                           Separate repository for the whole cluster
 ```
 
-Das Quiz bindet den Vertrag nur über das veröffentlichte Dokument und den Mock-Hub ein. Braucht es Code aus dem Hub-Repository, ist der Vertrag unvollständig.
+The quiz integrates the contract only through the published document and the mock hub. If it needs code from the hub repository, the contract is incomplete.
 
-### 4.1 Zentrales GitOps-Repository
+### 4.1 Central GitOps Repository
 
 ```text
 gitops/
-├── bootstrap/                    Einstiegspunkt für Argo CD
-├── projects/                     AppProject je Projekt: erlaubte Quellen und Namespaces
+├── bootstrap/                    Entry point for Argo CD
+├── projects/                     AppProject per project: allowed sources and namespaces
 ├── infrastructure/               cert-manager, Sealed Secrets, Traefik, Keycloak
 └── apps/
     ├── gamehub/
     │   ├── hub/                  Deployment, RBAC, NetworkPolicies
     │   ├── postgres/
     │   └── games-namespace/      Quota, LimitRange, NetworkPolicies
-    └── <weiteres-projekt>/
+    └── <another-project>/
 ```
 
-| Namespace | Inhalt |
+| Namespace | Contents |
 |---|---|
-| `argocd`, `cert-manager`, `sealed-secrets` | Gemeinsame Infrastruktur |
-| `keycloak` | Keycloak mit eigener Datenbank |
-| `gamehub` | Hub und seine Datenbank |
-| `gamehub-games` | Nur kurzlebige Spielinstanzen |
-| `<projekt>` | Je weiteres Projekt mindestens einer |
+| `argocd`, `cert-manager`, `sealed-secrets` | Shared infrastructure |
+| `keycloak` | Keycloak with its own database |
+| `gamehub` | Hub and its database |
+| `gamehub-games` | Short-lived game instances only |
+| `<project>` | At least one per additional project |
 
-- Namespaces trennen allein nur organisatorisch. Jedes Projekt bekommt zusätzlich eine `ResourceQuota`, eine NetworkPolicy, die standardmäßig alles sperrt, und ein `AppProject`.
-- Ein `AppProject` erlaubt nur die eigenen Namespaces und keine clusterweiten Ressourcen. Namespaces, Quotas und andere clusterweite Ressourcen verwaltet ausschließlich die Infrastruktur.
-- Ein weiteres Projekt braucht einen Ordner unter `apps/` und einen Eintrag unter `projects/`. Bestehende Projekte ändern sich dabei nicht.
-- Was Argo CD bereits verwaltet, wird vor der Umstellung erfasst und übernommen, nicht überschrieben.
+- Namespaces alone only provide organizational separation. Each project therefore also gets a `ResourceQuota`, a NetworkPolicy that blocks everything by default, and an `AppProject`.
+- An `AppProject` only allows the project's own namespaces and no cluster-wide resources. Namespaces, quotas and other cluster-wide resources are managed exclusively by the infrastructure.
+- An additional project needs a folder under `apps/` and an entry under `projects/`. Existing projects do not change.
+- Anything Argo CD already manages is recorded and adopted before the switch, not overwritten.
 
-## 5. Ablauf einer Partie
+## 5. How a Session Runs
 
 ```mermaid
 sequenceDiagram
     participant S as Browser
     participant H as GameHub
     participant K as Kubernetes
-    participant G as Spielinstanz
-    S->>H: Host startet das Spiel
-    H->>H: Partie STARTING und Teilnehmer speichern
+    participant G as Game instance
+    S->>H: Host starts the game
+    H->>H: Save session as STARTING with its participants
     H-->>S: 202 Accepted
-    H->>K: Secret, Pod, Service, Ingress anlegen
-    G-->>K: Health Check erfolgreich
-    H->>H: Partie RUNNING
-    H-->>S: WebSocket, Partie bereit
-    S->>H: Einmalcode anfordern
-    H-->>S: Adresse mit Code im Fragment
-    S->>G: Weiterleitung
-    G->>H: Code einlösen
-    H-->>G: Spieler-ID und Anzeigename
-    loop alle 15 Sekunden
+    H->>K: Create Secret, Pod, Service, Ingress
+    G-->>K: Health check passes
+    H->>H: Session RUNNING
+    H-->>S: WebSocket, session ready
+    S->>H: Request one-time code
+    H-->>S: Address with the code in the fragment
+    S->>G: Redirect
+    G->>H: Redeem code
+    H-->>G: Player ID and display name
+    loop every 15 seconds
         G->>H: Heartbeat
     end
-    G->>H: Ergebnis übermitteln
-    H-->>S: Lobby zeigt Ergebnis
-    H->>K: Nach 60 Sekunden aufräumen
+    G->>H: Submit result
+    H-->>S: Lobby shows the result
+    H->>K: Clean up after 60 seconds
 ```
 
-### 5.1 Zustände
+### 5.1 States
 
 ```mermaid
 stateDiagram-v2
     [*] --> STARTING
-    STARTING --> RUNNING: Instanz bereit
-    STARTING --> FAILED: Fehler oder Zeitlimit
-    STARTING --> ABORTED: Host bricht ab
-    RUNNING --> COMPLETED: Ergebnis erhalten
-    RUNNING --> ABORTED: Absturz, Zeitlimit oder Abbruch
+    STARTING --> RUNNING: Instance ready
+    STARTING --> FAILED: Error or timeout
+    STARTING --> ABORTED: Host cancels
+    RUNNING --> COMPLETED: Result received
+    RUNNING --> ABORTED: Crash, timeout or cancellation
     COMPLETED --> [*]
     FAILED --> [*]
     ABORTED --> [*]
 ```
 
-Endzustände sind endgültig. Ob Ressourcen freigegeben sind, steht getrennt in `resources_released_at`. Ein Fehler beim Aufräumen verändert so nie das Spielergebnis.
+Final states never change. Whether resources have been released is tracked separately in `resources_released_at`, so a cleanup error never alters the game result.
 
-Gründe für ein Ende ohne Ergebnis: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `ABORTED_BY_GAME`.
+Reasons for ending without a result: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `ABORTED_BY_GAME`.
 
 ### 5.2 Reconciler
 
-Ein Prozess im Modul `session` vergleicht alle zwei Sekunden Soll und Ist:
+A process in the `session` module compares desired and actual state every two seconds:
 
-| Partie in der Datenbank | Instanz | Aktion |
+| Session in the database | Instance | Action |
 |---|---|---|
-| `STARTING` | fehlt oder unvollständig | Fehlende Ressourcen anlegen |
-| `STARTING` | bereit und über Traefik erreichbar | Auf `RUNNING` setzen |
-| `STARTING` | fehlgeschlagen oder Zeitlimit überschritten | Auf `FAILED` setzen |
-| `RUNNING` | fehlt oder abgestürzt | Auf `ABORTED` setzen, **nie** neu starten |
-| `RUNNING` | Heartbeat oder Höchstdauer überschritten | Auf `ABORTED` setzen |
-| beendet, Nachlaufzeit vorbei | vorhanden | Löschen |
-| unbekannt | vorhanden | Löschen |
+| `STARTING` | missing or incomplete | Create the missing resources |
+| `STARTING` | ready and reachable through Traefik | Set to `RUNNING` |
+| `STARTING` | failed or timed out | Set to `FAILED` |
+| `RUNNING` | missing or crashed | Set to `ABORTED`, **never** restart |
+| `RUNNING` | heartbeat or maximum duration exceeded | Set to `ABORTED` |
+| ended, grace period over | present | Delete |
+| unknown | present | Delete |
 
-Idempotenz:
+Idempotency:
 
-- **Start:** Ein eindeutiger Teilindex erlaubt je Lobby nur eine aktive Partie. Ein zweiter Start liefert die vorhandene zurück.
-- **Anlegen:** Ressourcennamen folgen aus der Session-ID (`gs-<uuid ohne Bindestriche>`). „Existiert bereits“ gilt als Erfolg.
-- **Löschen:** „Nicht gefunden“ gilt als Erfolg.
+- **Start:** A unique partial index allows only one active session per lobby. A second start returns the existing one.
+- **Create:** Resource names are derived from the session ID (`gs-<uuid without hyphens>`). "Already exists" counts as success.
+- **Delete:** "Not found" counts as success.
 
-Verhalten bei einem Ausfall des Hubs:
+Behavior when the hub is down:
 
-- Laufende Spiele laufen weiter und wiederholen Heartbeat und Ergebnis.
-- Die Heartbeat-Frist zählt ab dem späteren Zeitpunkt aus letztem Heartbeat und Hub-Start. Sonst würde jedes Hub-Deployment alle Partien abbrechen.
-- `activeDeadlineSeconds` beendet Pods auch dann, wenn der Hub dauerhaft ausfällt.
+- Running games continue and retry their heartbeat and result.
+- The heartbeat deadline counts from the last heartbeat or the hub start, whichever is later. Otherwise every hub deployment would abort all sessions.
+- `activeDeadlineSeconds` terminates pods even if the hub never comes back.
 
-### 5.3 Zeitlimits
+### 5.3 Time Limits
 
-| Grenze | Startwert |
+| Limit | Initial value |
 |---|---|
-| Start bis bereit, einschließlich Image-Download | 180 s |
-| Gültigkeit des Einmalcodes | 60 s |
-| Heartbeat-Intervall / Frist | 15 s / 60 s |
-| Niemand tritt bei | 5 min |
-| Nachlaufzeit für die Ergebnisanzeige | 60 s |
-| Höchstdauer | Wert aus dem Manifest, höchstens 240 min |
+| Start until ready, including image download | 180 s |
+| Validity of the one-time code | 60 s |
+| Heartbeat interval / deadline | 15 s / 60 s |
+| Nobody joins | 5 min |
+| Grace period for showing the result | 60 s |
+| Maximum duration | Value from the manifest, at most 240 min |
 
 ## 6. Game Contract v1
 
-Ein Spiel ist **ein Container**, der auf einem Port sein Frontend und Backend ausliefert. Maßgeblich werden JSON-Schema und OpenAPI-Datei in `contracts/`.
+A game is **one container** that serves its frontend and backend on one port. The JSON schema and the OpenAPI file in `contracts/` will be authoritative.
 
 ### 6.1 Manifest
 
@@ -305,33 +305,33 @@ Ein Spiel ist **ein Container**, der auf einem Port sein Frontend und Backend au
 }
 ```
 
-Gegenüber dem Beispiel aus dem Briefing kommt nur `contractVersion` hinzu. Beschreibung und Vorschaubild gehören nicht ins Manifest, damit Textkorrekturen keine neue Version und keine neue Freigabe brauchen.
+The only addition to the example in the briefing is `contractVersion`. The description and preview image are not part of the manifest, so text corrections need neither a new version nor a new approval.
 
-### 6.2 Umgebungsvariablen
+### 6.2 Environment Variables
 
-| Variable | Inhalt |
+| Variable | Contents |
 |---|---|
-| `PORT` | Port aus dem Manifest |
-| `GAMEHUB_API_URL` | Basisadresse der Game API einschließlich Version |
-| `GAMEHUB_INSTANCE_TOKEN` | Zugang zur Game API, nur für diese Partie |
-| `GAMEHUB_SESSION_ID` | ID der Partie |
-| `GAMEHUB_PUBLIC_URL` | Öffentliche Adresse dieser Instanz, für Origin-Prüfungen |
-| `GAMEHUB_RETURN_URL` | Adresse der Lobby für den Rückweg |
+| `PORT` | Port from the manifest |
+| `GAMEHUB_API_URL` | Base address of the Game API including the version |
+| `GAMEHUB_INSTANCE_TOKEN` | Access to the Game API, for this session only |
+| `GAMEHUB_SESSION_ID` | Session ID |
+| `GAMEHUB_PUBLIC_URL` | Public address of this instance, for origin checks |
+| `GAMEHUB_RETURN_URL` | Lobby address for the way back |
 
 ### 6.3 Game API
 
-Alle Aufrufe gehen vom Spiel-Backend an den Hub, mit `Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>`. Die Partie ergibt sich aus dem Token. Ein Spiel kann daher keine fremde Partie ansprechen.
+All calls go from the game backend to the hub, with `Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>`. The token determines the session, so a game cannot address any other session.
 
-| Aufruf | Zweck |
+| Call | Purpose |
 |---|---|
-| `GET /game-api/v1/session` | Partie, Teilnehmer und spätestes Ende |
-| `POST /game-api/v1/tickets/redeem` | Einmalcode gegen Spieleridentität tauschen |
-| `POST /game-api/v1/heartbeat` | Lebenszeichen, Antwort enthält `CONTINUE` oder `SHUTDOWN` |
-| `PUT /game-api/v1/result` | Spielende und Ergebnis in einem Aufruf |
+| `GET /game-api/v1/session` | Session, participants and latest end time |
+| `POST /game-api/v1/tickets/redeem` | Exchange a one-time code for a player identity |
+| `POST /game-api/v1/heartbeat` | Sign of life, the response contains `CONTINUE` or `SHUTDOWN` |
+| `PUT /game-api/v1/result` | End of game and result in one call |
 
-Spielende und Ergebnis sind bewusst **ein** Aufruf. So gibt es keinen Zustand „beendet, aber Ergebnis fehlt“.
+End of game and result are deliberately **one** call. This rules out a state of "ended, but the result is missing".
 
-Antwort auf `GET /session`:
+Response to `GET /session`:
 
 ```json
 {
@@ -346,7 +346,7 @@ Antwort auf `GET /session`:
 }
 ```
 
-Anfrage an `PUT /result`:
+Request to `PUT /result`:
 
 ```json
 {
@@ -358,126 +358,126 @@ Anfrage an `PUT /result`:
 }
 ```
 
-- Bei `COMPLETED` muss jeder Teilnehmer genau einmal vorkommen. Gleichstände sind erlaubt, `score` ist optional.
-- Bei `ABORTED` entfällt `players`, `reason` ist Pflicht.
-- Dieselbe Meldung noch einmal ergibt `200`, eine abweichende `409`.
-- `playerId` gilt nur für diese Partie. Spiele erhalten weder E-Mail noch Hub- oder Keycloak-ID.
+- For `COMPLETED`, every participant must appear exactly once. Ties are allowed, `score` is optional.
+- For `ABORTED`, `players` is omitted and `reason` is required.
+- Sending the same result again returns `200`, a different one returns `409`.
+- `playerId` is only valid for this session. Games receive neither email addresses nor hub or Keycloak IDs.
 
-### 6.4 Pflichten eines Spiels
+### 6.4 Obligations of a Game
 
-1. Image ist öffentlich und läuft als Nicht-Root mit **numerischer** `USER`-Angabe.
-2. Dateisystem ist schreibgeschützt, nur `/tmp` ist beschreibbar.
-3. Der Health-Endpunkt antwortet erst mit `200`, wenn Spieler beitreten können.
-4. Die Startseite `/` liest `#gamehub_ticket=…`, entfernt es aus der Adresszeile und schickt es an das eigene Backend.
-5. Das eigene Backend löst den Code ein und führt danach eine eigene Spielersitzung. Neuladen darf keinen neuen Code erfordern.
-6. Cookies nutzen das Präfix `__Host-`, WebSockets prüfen den `Origin`-Header.
-7. Heartbeat alle 15 Sekunden. Bei Hub-Fehlern weiterspielen und mit Wartezeit wiederholen, das Ergebnis mindestens fünf Minuten lang.
-8. Kein Internetzugriff aus dem Backend, kein dauerhafter Speicher.
-9. Unbekannte JSON-Felder ignorieren.
+1. The image is public and runs as non-root with a **numeric** `USER`.
+2. The file system is read-only, only `/tmp` is writable.
+3. The health endpoint only returns `200` once players can join.
+4. The start page `/` reads `#gamehub_ticket=…`, removes it from the address bar and sends it to the game's own backend.
+5. The game's backend redeems the code and then manages its own player session. Reloading must not require a new code.
+6. Cookies use the `__Host-` prefix, WebSockets check the `Origin` header.
+7. Send a heartbeat every 15 seconds. If the hub fails, keep playing and retry with a delay, for at least five minutes in the case of the result.
+8. No internet access from the backend, no persistent storage.
+9. Ignore unknown JSON fields.
 
-### 6.5 Versionierung
+### 6.5 Versioning
 
-Neue optionale Felder und Endpunkte sind innerhalb von v1 erlaubt. Alles, was ein bestehendes Spiel brechen könnte, führt zu v2 unter eigenem Pfad. Der Hub bietet alte und neue Version parallel an und gibt jeder Instanz die Adresse passend zu ihrer `contractVersion`.
+New optional fields and endpoints are allowed within v1. Anything that could break an existing game leads to v2 under its own path. The hub offers the old and new version side by side and gives each instance the address that matches its `contractVersion`.
 
-## 7. Spiel registrieren und freigeben
+## 7. Registering and Approving a Game
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SUBMITTED: Manifest gültig, Digest aufgelöst
-    SUBMITTED --> APPROVED: Admin gibt frei
-    SUBMITTED --> REJECTED: Admin lehnt ab
-    APPROVED --> RETIRED: Version zurückgezogen
+    [*] --> SUBMITTED: Manifest valid, digest resolved
+    SUBMITTED --> APPROVED: Admin approves
+    SUBMITTED --> REJECTED: Admin rejects
+    APPROVED --> RETIRED: Version withdrawn
     REJECTED --> [*]
     RETIRED --> [*]
 ```
 
-1. Ein Entwickler reicht ein Manifest ein.
-2. Der Hub prüft Schema, Ressourcenobergrenzen und ob die Registry erlaubt ist.
-3. Der Hub löst das Tag **bei der Einreichung** zum Digest auf und speichert ihn unveränderlich. Der Admin gibt genau diesen Digest frei. Ein später verschobenes Tag hat keine Wirkung.
-4. Nach der Freigabe wird die Version aktiv. Neue Partien nutzen sie sofort, laufende bleiben auf ihrer Version.
-5. Ein deaktiviertes Spiel startet keine neuen Partien, laufende enden regulär.
+1. A developer submits a manifest.
+2. The hub checks the schema, the resource limits and whether the registry is allowed.
+3. The hub resolves the tag to a digest **at submission** and stores it immutably. The admin approves exactly this digest. Moving the tag later has no effect.
+4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version.
+5. A disabled game starts no new sessions, running ones end normally.
 
-Die Liste erlaubter Registries (Start: `ghcr.io`, `docker.io`, `quay.io`) ist Konfiguration. Sie verhindert auch, dass jemand den Hub über die Image-Angabe interne Adressen aufrufen lässt.
+The list of allowed registries (initially `ghcr.io`, `docker.io`, `quay.io`) is configuration. It also prevents anyone from using the image reference to make the hub call internal addresses.
 
-**Restrisiko:** Löscht ein Entwickler sein Image, schlägt der Start mit `IMAGE_UNAVAILABLE` fehl. Abhilfe wäre später eine Kopie in der eigenen Registry.
+**Residual risk:** If a developer deletes their image, the start fails with `IMAGE_UNAVAILABLE`. A copy in our own registry could solve this later.
 
-## 8. Sicherheit
+## 8. Security
 
 ### 8.1 Browser
 
-Hub und Spiele teilen sich eine Elterndomain. `SameSite`-Cookies unterscheiden sie deshalb nicht, und ein Spiel kann Cookies für `example.com` setzen. Gegenmaßnahmen im Hub:
+Hub and games share a parent domain. `SameSite` cookies therefore do not distinguish between them, and a game can set cookies for `example.com`. Countermeasures in the hub:
 
-- Session-Cookie `__Host-GAMEHUB` mit `Secure`, `HttpOnly`, `SameSite=Lax`. Ein Spiel kann es weder lesen noch überschreiben.
-- CSRF-Token liegt in der **Server-Session** und wird per API ausgeliefert. Das übliche Verfahren mit CSRF-Cookie wäre hier angreifbar, weil eine Nachbar-Subdomain Cookies setzen kann.
-- Schreibende Anfragen und WebSocket-Verbindungen akzeptiert der Hub nur mit seiner eigenen Origin.
-- Keine CORS-Freigabe für Spieladressen.
-- Content Security Policy mit `frame-ancestors 'none'`.
+- Session cookie `__Host-GAMEHUB` with `Secure`, `HttpOnly`, `SameSite=Lax`. A game can neither read nor overwrite it.
+- The CSRF token lives in the **server session** and is delivered through the API. The common approach with a CSRF cookie would be vulnerable here because a sibling subdomain can set cookies.
+- The hub only accepts write requests and WebSocket connections from its own origin.
+- No CORS access for game addresses.
+- Content Security Policy with `frame-ancestors 'none'`.
 
-**Restrisiko:** Ein bösartiges Spiel könnte Keycloak störende Cookies unterschieben und so Anmeldungen verhindern. Bei vertrauenswürdigen Entwicklern ist das vertretbar. Vor einer Öffnung für fremden Code müssen Spiele auf eine eigene Domain umziehen. Das ist nur eine Konfigurationsänderung.
+**Residual risk:** A malicious game could plant interfering cookies for Keycloak and thereby prevent logins. This is acceptable with trusted developers. Before the platform is opened to untrusted code, games must move to a domain of their own. That is only a configuration change.
 
-Dasselbe Risiko betrifft alle anderen Projekte unter derselben Hauptdomain. Kommen dort weitere hinzu, sollten die Spiele ebenfalls eine eigene Domain erhalten.
+The same risk affects all other projects under the same main domain. If more are added there, the games should also get their own domain.
 
-### 8.2 Zugangsdaten
+### 8.2 Credentials
 
-| Zugang | Inhaber | Gültigkeit | Schutz |
+| Credential | Holder | Validity | Protection |
 |---|---|---|---|
-| Keycloak-Tokens | Nur Hub-Backend | Laut Keycloak | Verlassen den Server nie |
-| Session-Cookie | Browser | Bis Abmeldung oder Ablauf | `__Host-`, `HttpOnly` |
-| Einmalcode | Browser, dann Spiel | 60 s, einmalig | 256 Bit Zufall, nur als Hash gespeichert, an Partie und Spieler gebunden |
-| Instanz-Token | Spiel-Backend | Solange die Partie aktiv ist | Aus Session-ID und Serverschlüssel per HMAC abgeleitet |
+| Keycloak tokens | Hub backend only | As set in Keycloak | Never leave the server |
+| Session cookie | Browser | Until logout or expiry | `__Host-`, `HttpOnly` |
+| One-time code | Browser, then game | 60 s, single use | 256 bits of randomness, stored only as a hash, bound to session and player |
+| Instance token | Game backend | While the session is active | Derived from the session ID and a server key using HMAC |
 
-- Der Einmalcode steht im URL-Fragment. Browser senden es nicht an Server, es landet also nicht in Access-Logs oder Referern.
-- Das Einlösen ist ein einziges atomares `UPDATE`. Zwei gleichzeitige Versuche können nicht beide gelingen.
-- Das abgeleitete Instanz-Token macht den Start wiederholbar, ohne Token im Klartext in der Datenbank zu speichern.
+- The one-time code is in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
+- Redeeming is a single atomic `UPDATE`. Two simultaneous attempts cannot both succeed.
+- The derived instance token makes the start repeatable without storing plaintext tokens in the database.
 
 ### 8.3 Kubernetes
 
-| Bereich | Umsetzung |
+| Area | Implementation |
 |---|---|
-| Namespaces | `gamehub` für den Hub, `gamehub-games` nur für Instanzen. Übersicht aller Namespaces: Abschnitt 4.1 |
-| RBAC | `Role` nur in `gamehub-games`: Pods, Services, Ingresses und Secrets anlegen, lesen, löschen; Events und später Pod-Logs lesen. Keine `ClusterRole` |
-| Pod Security | Namespace erzwingt das Profil `restricted` |
-| Container | Nicht-Root, alle Capabilities entfernt, `seccompProfile: RuntimeDefault`, Dateisystem schreibgeschützt |
-| ServiceAccount | Eigener Account ohne Rechte, `automountServiceAccountToken: false` |
-| Ressourcen | Limits je Pod aus dem Manifest, dazu `ResourceQuota` und `LimitRange` |
-| Eingehend | Nur von Traefik |
-| Ausgehend | Nur DNS und Port 8081 des Hubs. Kein Internet, keine Datenbank, keine Kubernetes API |
-| Game API | Eigener Port 8081, nicht über Traefik erreichbar |
+| Namespaces | `gamehub` for the hub, `gamehub-games` for instances only. Overview of all namespaces: section 4.1 |
+| RBAC | `Role` in `gamehub-games` only: create, read and delete Pods, Services, Ingresses and Secrets; read Events and later Pod logs. No `ClusterRole` |
+| Pod security | The namespace enforces the `restricted` profile |
+| Container | Non-root, all capabilities dropped, `seccompProfile: RuntimeDefault`, read-only file system |
+| ServiceAccount | Dedicated account without permissions, `automountServiceAccountToken: false` |
+| Resources | Limits per pod from the manifest, plus `ResourceQuota` and `LimitRange` |
+| Incoming traffic | From Traefik only |
+| Outgoing traffic | Only DNS and port 8081 of the hub. No internet, no database, no Kubernetes API |
+| Game API | Separate port 8081, not reachable through Traefik |
 
-Aufräumen: Das Secret einer Instanz wird zuerst angelegt und ist `ownerReference` von Pod, Service und Ingress. Wird es gelöscht, entfernt Kubernetes den Rest.
+Cleanup: an instance's Secret is created first and is the `ownerReference` of the Pod, Service and Ingress. When it is deleted, Kubernetes removes the rest.
 
-Argo CD verwaltet den Namespace und seine Regeln, nicht die Instanzen. Instanzen tragen nur eigene Labels (`gamehub.dev/…`) und nie `app.kubernetes.io/instance`, damit Argo CD sie nicht als eigene Ressourcen ansieht.
+Argo CD manages the namespace and its rules, not the instances. Instances carry only our own labels (`gamehub.dev/…`) and never `app.kubernetes.io/instance`, so that Argo CD does not treat them as its own resources.
 
-### 8.4 Rollen
+### 8.4 Roles
 
-`PLAYER` (Standard), `DEVELOPER` (eigene Spiele einreichen), `ADMIN` (freigeben, deaktivieren, Partien abbrechen). Die Rollen kommen aus Keycloak. Zusätzlich prüft jedes Modul, ob der Zugriff auf das konkrete Objekt erlaubt ist.
+`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (approve, disable, abort sessions). The roles come from Keycloak. In addition, each module checks whether access to the specific object is allowed.
 
-## 9. Datenmodell
+## 9. Data Model
 
-Alle Zeiten in UTC, Primärschlüssel sind UUIDs.
+All times are in UTC, primary keys are UUIDs.
 
 **`user_account.app_user`**
-`id`, `keycloak_subject` (eindeutig), `display_name`, `created_at`, `last_login_at`
+`id`, `keycloak_subject` (unique), `display_name`, `created_at`, `last_login_at`
 
 **`registry.game`**
-`id`, `slug` (eindeutig, entspricht `id` im Manifest), `name`, `description`, `owner_user_id`, `status` (`ACTIVE`, `DISABLED`), `active_version_id`
+`id`, `slug` (unique, matches `id` in the manifest), `name`, `description`, `owner_user_id`, `status` (`ACTIVE`, `DISABLED`), `active_version_id`
 
 **`registry.game_version`**
 `id`, `game_id`, `version`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
-Eindeutig: (`game_id`, `version`)
+Unique: (`game_id`, `version`)
 
 **`registry.game_image`**
-`game_id`, `content_type`, `data`, `updated_at`. Vorschaubild, höchstens 1 MB. Ein Objektspeicher lohnt sich im MVP nicht.
+`game_id`, `content_type`, `data`, `updated_at`. Preview image, at most 1 MB. Object storage is not worth it for the MVP.
 
 **`lobby.lobby`**
-`id`, `game_id`, `host_user_id`, `invite_code` (eindeutig), `visibility`, `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
+`id`, `game_id`, `host_user_id`, `invite_code` (unique), `visibility`, `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
 
 **`lobby.lobby_member`**
-`lobby_id`, `user_id` (eindeutig, also eine Lobby je Spieler), `ready`, `joined_at`
+`lobby_id`, `user_id` (unique, so one lobby per player), `ready`, `joined_at`
 
 **`session.game_session`**
 `id`, `lobby_id`, `game_id`, `game_version_id`, `status`, `end_reason`, `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
-Eindeutig: `lobby_id`, sofern `status` `STARTING` oder `RUNNING` ist
+Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 
 **`session.session_participant`**
 `session_id`, `user_id`, `player_id`, `display_name`, `host`, `joined_at`, `placement`, `score`
@@ -485,57 +485,57 @@ Eindeutig: `lobby_id`, sofern `status` `STARTING` oder `RUNNING` ist
 **`session.join_ticket`**
 `token_hash`, `session_id`, `user_id`, `expires_at`, `used_at`
 
-Dazu kommen technische Tabellen für Spring Session und Spring Modulith. Freundschaften, Ranglisten und Achievements folgen mit ihren Arbeitspaketen. Ranglisten lassen sich aus den gespeicherten Ergebnissen nachträglich berechnen.
+There are also technical tables for Spring Session and Spring Modulith. Friendships, leaderboards and achievements follow with their work packages. Leaderboards can be calculated retroactively from the stored results.
 
-## 10. Hub-API
+## 10. Hub API
 
-Basis `/api/v1`, Anmeldung über das Session-Cookie. Die OpenAPI-Beschreibung wird aus dem Code erzeugt, daraus die TypeScript-Typen.
+Base path `/api/v1`, authentication through the session cookie. The OpenAPI description is generated from the code, and the TypeScript types are generated from it.
 
-| Aufruf | Zweck | Zugriff |
+| Call | Purpose | Access |
 |---|---|---|
-| `GET /me` | Eigenes Profil, Rollen, CSRF-Token | angemeldet |
-| `PATCH /me` | Anzeigename ändern | angemeldet |
-| `GET /me/sessions` | Eigene Spielhistorie | angemeldet |
-| `GET /games`, `GET /games/{slug}` | Katalog und Details | öffentlich |
-| `POST /lobbies` | Lobby erstellen | angemeldet |
-| `POST /lobbies/join` | Per Einladungscode beitreten | angemeldet |
-| `GET /lobbies/{id}` | Lobby ansehen | Mitglied |
-| `PUT /lobbies/{id}/members/me/ready` | Ready-Status setzen | Mitglied |
-| `DELETE /lobbies/{id}/members/me` | Verlassen | Mitglied |
-| `DELETE /lobbies/{id}/members/{userId}` | Spieler entfernen | Host |
-| `POST /lobbies/{id}/start` | Partie starten, Antwort `202` | Host |
-| `POST /sessions/{id}/ticket` | Einmalcode und Zieladresse holen | Teilnehmer |
-| `POST /sessions/{id}/cancel` | Partie abbrechen | Host, Admin |
-| `POST /developer/games` | Spiel anlegen | Developer |
-| `PATCH /developer/games/{slug}` | Texte und Vorschaubild ändern | Eigentümer |
-| `POST /developer/games/{slug}/versions` | Manifest einreichen | Eigentümer |
-| `GET /admin/versions?status=SUBMITTED` | Offene Freigaben | Admin |
-| `POST /admin/versions/{id}/approve` | Freigeben | Admin |
-| `POST /admin/versions/{id}/reject` | Ablehnen mit Begründung | Admin |
-| `PUT /admin/games/{slug}/status` | Aktivieren oder deaktivieren | Admin |
+| `GET /me` | Own profile, roles, CSRF token | logged in |
+| `PATCH /me` | Change display name | logged in |
+| `GET /me/sessions` | Own game history | logged in |
+| `GET /games`, `GET /games/{slug}` | Catalog and details | public |
+| `POST /lobbies` | Create a lobby | logged in |
+| `POST /lobbies/join` | Join with an invite code | logged in |
+| `GET /lobbies/{id}` | View a lobby | member |
+| `PUT /lobbies/{id}/members/me/ready` | Set ready status | member |
+| `DELETE /lobbies/{id}/members/me` | Leave | member |
+| `DELETE /lobbies/{id}/members/{userId}` | Remove a player | host |
+| `POST /lobbies/{id}/start` | Start a session, returns `202` | host |
+| `POST /sessions/{id}/ticket` | Get a one-time code and target address | participant |
+| `POST /sessions/{id}/cancel` | Cancel a session | host, admin |
+| `POST /developer/games` | Create a game | developer |
+| `PATCH /developer/games/{slug}` | Change texts and preview image | owner |
+| `POST /developer/games/{slug}/versions` | Submit a manifest | owner |
+| `GET /admin/versions?status=SUBMITTED` | Pending approvals | admin |
+| `POST /admin/versions/{id}/approve` | Approve | admin |
+| `POST /admin/versions/{id}/reject` | Reject with a reason | admin |
+| `PUT /admin/games/{slug}/status` | Enable or disable | admin |
 
-**Echtzeit:** `GET /ws/lobbies/{id}` sendet nach jeder Änderung den vollständigen Lobbyzustand mit `revision`. Nach einem Verbindungsabbruch genügt neu verbinden. Den Einmalcode holt jeder Client selbst, er wird nie über den WebSocket verteilt.
+**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state with its `revision` after every change. After a lost connection, reconnecting is enough. Each client fetches its one-time code itself, it is never distributed over the WebSocket.
 
-**Fehler:** `application/problem+json` nach RFC 9457 mit zusätzlichem, stabilem Feld `code`:
+**Errors:** `application/problem+json` according to RFC 9457 with an additional, stable `code` field:
 
 ```json
 {
   "type": "https://hub.example.com/problems/lobby-not-ready",
-  "title": "Lobby ist noch nicht startbereit",
+  "title": "Lobby is not ready to start",
   "status": 409,
   "code": "LOBBY_NOT_READY",
-  "detail": "2 von 4 Spielern sind nicht bereit."
+  "detail": "2 of 4 players are not ready."
 }
 ```
 
-**Lobby-Regeln:**
+**Lobby rules:**
 
-- Start nur, wenn alle bereit sind und die Spielerzahl zur aktiven Version passt.
-- Verlässt der Host die Lobby, übernimmt das dienstälteste Mitglied. Ist niemand mehr da, wird sie geschlossen.
-- Nach einer Partie ist die Lobby wieder offen und der Ready-Status zurückgesetzt.
-- Einladungscodes haben acht Zeichen ohne verwechselbare Buchstaben. Beitrittsversuche sind begrenzt.
+- A game can only start when everyone is ready and the number of players fits the active version.
+- If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed.
+- After a session, the lobby is open again and the ready status is reset.
+- Invite codes have eight characters and avoid letters that are easily confused. Join attempts are rate-limited.
 
-## 11. Orchestrator-Schnittstelle
+## 11. Orchestrator Interface
 
 ```java
 public interface GameInstanceOrchestrator {
@@ -545,69 +545,69 @@ public interface GameInstanceOrchestrator {
 }
 ```
 
-| | Kubernetes | Docker (lokal) |
+| | Kubernetes | Docker (local) |
 |---|---|---|
-| Technik | Fabric8 | Docker Engine API |
-| Routing | Ingress | Container-Labels für Traefik |
-| Adresse | `https://gs-<id>.play.example.com` | `http://gs-<id>.play.localhost:8088` |
-| Weg zum Hub | Service, Port 8081 | `host.docker.internal:8081` |
-| Tests | K3s in Testcontainers | Docker in der CI |
+| Technology | Fabric8 | Docker Engine API |
+| Routing | Ingress | Container labels for Traefik |
+| Address | `https://gs-<id>.play.example.com` | `http://gs-<id>.play.localhost:8088` |
+| Route to the hub | Service, port 8081 | `host.docker.internal:8081` |
+| Tests | K3s in Testcontainers | Docker in CI |
 
-Beide Adapter bestehen dieselbe Testsuite. Images auf dem eigenen Rechner ohne Digest sind nur im lokalen Profil erlaubt.
+Both adapters pass the same test suite. Images on the developer's own machine without a digest are only allowed in the local profile.
 
-## 12. Betrieb
+## 12. Operations
 
-- **Auslieferung:** GitHub Actions testet, baut das Image, veröffentlicht es auf GHCR und trägt den neuen Digest im Repository `gitops` ein. Argo CD rollt aus. Der Schlüssel der CI darf nur in `gitops` schreiben. Weil er damit den ganzen Cluster beeinflussen könnte, liegt er in einem GitHub-Environment, das nur `main` nutzen darf.
-- **Unterbrechung:** Durch `Recreate` ist der Hub beim Deployment kurz nicht erreichbar. Partien laufen weiter, Anmeldungen bleiben dank Spring Session in PostgreSQL erhalten.
-- **Sicherung:** Täglicher `pg_dump` außerhalb des Clusters. Die Wiederherstellung wird vor dem MVP-Abschluss einmal geprobt.
-- **Beobachtung:** Strukturierte Logs mit `sessionId`, Metriken über Actuator: Startdauer, aktive Partien, Fehler je Grund.
-- **Datenschutz:** Beim Löschen eines Kontos werden Teilnahmen anonymisiert, Ergebnisse der Mitspieler bleiben erhalten.
+- **Delivery:** GitHub Actions runs the tests, builds the image, publishes it to GHCR and writes the new digest to the `gitops` repository. Argo CD rolls it out. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use.
+- **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
+- **Backup:** Daily `pg_dump` outside the cluster. The restore is rehearsed once before the MVP is completed.
+- **Observability:** Structured logs with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
+- **Privacy:** When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
-### 12.1 Betrieb auf einem VPS
+### 12.1 Running on a VPS
 
-Plattform und Spiele teilen sich einen Server. Fällt er aus, enden alle laufenden Partien. Für das MVP ist das akzeptiert.
+Platform and games share one server. If it fails, all running sessions end. This is accepted for the MVP.
 
-**Speicherbedarf**, grobe Schätzung, wird in Arbeitspaket 0.3 gemessen:
+**Memory requirements**, a rough estimate to be measured in work package 0.3:
 
-| Bestandteil | RAM |
+| Component | RAM |
 |---|---|
-| Betriebssystem, K3s, Traefik | 1,0 bis 1,5 GB |
-| Argo CD | 0,5 bis 1,0 GB |
-| Keycloak | 0,8 bis 1,2 GB |
-| Hub | 0,5 bis 0,8 GB |
-| PostgreSQL, cert-manager, Sealed Secrets | 0,5 bis 0,8 GB |
-| **Plattform gesamt** | **3,3 bis 5,3 GB** |
+| Operating system, K3s, Traefik | 1.0 to 1.5 GB |
+| Argo CD | 0.5 to 1.0 GB |
+| Keycloak | 0.8 to 1.2 GB |
+| Hub | 0.5 to 0.8 GB |
+| PostgreSQL, cert-manager, Sealed Secrets | 0.5 to 0.8 GB |
+| **Platform total** | **3.3 to 5.3 GB** |
 
-Empfohlen sind 8 GB RAM und 4 vCPU, gerechnet nur für den GameHub. Weitere Projekte kommen hinzu. Mit 2 GB Quota für Spiele passen höchstens acht Partien zu je 256 MB. Mit 4 GB RAM ist die Plattform voraussichtlich nicht sinnvoll zu betreiben.
+The recommendation is 8 GB of RAM and 4 vCPUs, calculated for the GameHub alone. Additional projects come on top. With a 2 GB quota for games, at most eight sessions of 256 MB each will fit. With 4 GB of RAM, running the platform is probably not practical.
 
-- **Vorrang der Plattform:** Plattform-Pods bekommen eine höhere `PriorityClass` und feste Speicheranforderungen. Die Quota begrenzt, was Spiele insgesamt belegen dürfen.
-- **Firewall:** Öffentlich sind nur die Ports 80 und 443. SSH nur mit Schlüssel. Die Kubernetes API (6443) und Argo CD sind nur über VPN, SSH-Tunnel oder feste IP-Adressen erreichbar.
-- **Speicherplatz:** Alte Spiel-Images entfernt Kubernetes automatisch. Eine Warnung meldet knappen Platz, bevor PostgreSQL betroffen ist.
-- **Sicherung:** Snapshots des Anbieters ersetzen den `pg_dump` außerhalb des Servers nicht. Der Schlüssel von Sealed Secrets wird ebenfalls extern gesichert, sonst sind die Secrets nach einem Neuaufbau nicht mehr lesbar.
+- **Platform priority:** Platform pods get a higher `PriorityClass` and fixed memory requests. The quota limits what games may use in total.
+- **Firewall:** Only ports 80 and 443 are public. SSH with keys only. The Kubernetes API (6443) and Argo CD are only reachable through a VPN, an SSH tunnel or fixed IP addresses.
+- **Disk space:** Kubernetes removes old game images automatically. An alert reports low disk space before PostgreSQL is affected.
+- **Backup:** The provider's snapshots do not replace the `pg_dump` outside the server. The Sealed Secrets key is also backed up externally, otherwise the secrets can no longer be read after a rebuild.
 
-## 13. Technische Risiken
+## 13. Technical Risks
 
-| Risiko | Auswirkung | Umgang |
+| Risk | Impact | Response |
 |---|---|---|
-| Wildcard-Zertifikat braucht einen DNS-Anbieter mit API | Spiele nicht per HTTPS erreichbar | Arbeitspaket 0.3, vor allem anderen |
-| Hub erreicht Keycloak oder Spieladressen im Cluster nicht über die öffentliche Adresse | Anmeldung oder Erreichbarkeitsprüfung scheitert | Prüfung in 0.3 |
-| NetworkPolicies greifen in K3s erst kurz nach dem Pod-Start | Kurzes Zeitfenster ohne Sperre | Messen in 0.3. Datenbank und Hub schützen sich zusätzlich mit eigenen Regeln |
-| Erster Image-Download dauert zu lange | `START_TIMEOUT` beim ersten Start | 180 s Frist, später Vorabladen bei der Freigabe |
-| Image passt nicht zur Prozessorarchitektur der Nodes | Start schlägt fehl | Plattform bei der Einreichung prüfen |
-| Der VPS fällt aus oder ist zu klein | Plattform und alle Partien betroffen | Quota, Vorrang der Plattform, geprobte Wiederherstellung |
-| Cluster ausgelastet | Kein Start möglich | Quota, klare Meldung `CAPACITY_EXHAUSTED` |
-| Spiel meldet falsche Ergebnisse | Verfälschte Ranglisten | Im MVP akzeptiert, Entwickler sind vertrauenswürdig |
-| Vertrag erweist sich als unpraktisch | Teure Änderungen | Quiz und zweites Spiel nutzen ihn, bevor v1 eingefroren wird |
+| The wildcard certificate needs a DNS provider with an API | Games not reachable over HTTPS | Work package 0.3, before anything else |
+| The hub cannot reach Keycloak or game addresses inside the cluster through their public address | Login or reachability check fails | Check in 0.3 |
+| In K3s, NetworkPolicies only take effect shortly after the pod starts | Short window without blocking | Measure in 0.3. The database and hub also protect themselves with their own rules |
+| The first image download takes too long | `START_TIMEOUT` on the first start | 180 s limit, later preloading on approval |
+| The image does not match the CPU architecture of the nodes | Start fails | Check the platform at submission |
+| The VPS fails or is too small | Platform and all sessions affected | Quota, platform priority, rehearsed restore |
+| Cluster at capacity | No start possible | Quota, clear `CAPACITY_EXHAUSTED` message |
+| A game reports false results | Distorted leaderboards | Accepted in the MVP, developers are trusted |
+| The contract turns out to be impractical | Expensive changes | The quiz and a second game use it before v1 is frozen |
 
-## 14. Noch offen
+## 14. Open Questions
 
-Diese Punkte blockieren die Freigabe nicht. Benötigt werden sie zum genannten Arbeitspaket.
+These points do not block approval. They are needed for the work package shown.
 
-| Frage | Benötigt für |
+| Question | Needed for |
 |---|---|
-| Name der Domain und DNS-Anbieter | 0.3 |
-| RAM, vCPU, Speicherplatz und Prozessorarchitektur des VPS, daraus folgt die Quota | 0.3 |
-| GitHub-Account oder -Organisation und Repository-Namen, auch für `gitops` | 0.1 |
-| Was Argo CD bereits verwaltet und aus welchem Repository | 0.4 |
-| SMTP-Zugang für E-Mail-Bestätigung und Passwort-Reset | 6.1 |
-| Ziel für Datenbanksicherungen | 6.1 |
+| Domain name and DNS provider | 0.3 |
+| RAM, vCPUs, disk space and CPU architecture of the VPS, which determine the quota | 0.3 |
+| GitHub account or organization and repository names, including `gitops` | 0.1 |
+| What Argo CD already manages and from which repository | 0.4 |
+| SMTP access for email confirmation and password reset | 6.1 |
+| Destination for database backups | 6.1 |

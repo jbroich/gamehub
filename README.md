@@ -1,36 +1,36 @@
 # GameHub
 
-Modulare Plattform für Multiplayer-Browserspiele. Spiele sind eigenständige Container aus unabhängigen Repositories und werden ohne Änderung am Hub registriert.
+Modular platform for multiplayer browser games. Games are standalone containers from independent repositories and are registered without any change to the hub.
 
-- [Architektur](ARCHITECTURE.md)
-- [Implementierungsplan](PLAN.md)
-- [Entwicklungsrichtlinien](CLAUDE.md)
-- [Architekturentscheidungen](docs/adr/)
+- [Architecture](ARCHITECTURE.md)
+- [Implementation plan](PLAN.md)
+- [Development guidelines](CLAUDE.md)
+- [Architecture decisions](docs/adr/)
 
-## Lokale Umgebung
+## Local Environment
 
-Voraussetzung: Docker mit Compose, unter Windows Docker Desktop.
+Requirement: Docker with Compose, on Windows Docker Desktop.
 
 ```sh
 docker compose up --wait
 ```
 
-| Dienst | Adresse | Zugang |
+| Service | Address | Credentials |
 |---|---|---|
-| PostgreSQL | `localhost:5432`, Datenbank `gamehub` | `gamehub` / `gamehub-local` |
+| PostgreSQL | `localhost:5432`, database `gamehub` | `gamehub` / `gamehub-local` |
 | Keycloak | http://localhost:8180 | `admin` / `admin-local` |
-| Traefik für Spielinstanzen | `http://gs-<id>.play.localhost:8088` | |
+| Traefik for game instances | `http://gs-<id>.play.localhost:8088` | |
 
-Testbenutzer im Realm `gamehub`, Passwort ist jeweils der Benutzername: `mia` und `jonas` (Spieler), `dev` (Entwicklerin), `admin` (Admin). Alle Zugangsdaten gelten nur lokal, die Dienste sind nur vom eigenen Rechner erreichbar.
+Test users in the `gamehub` realm, each with their username as password: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). All credentials are only valid locally, and the services are only reachable from your own machine.
 
-- Beenden: `docker compose down`
-- Datenbank zurücksetzen: `docker compose down --volumes`
-- Realm neu laden: `docker compose up --wait --force-recreate keycloak`. In Keycloak angelegte Benutzer gehen dabei verloren.
-- Umgebung prüfen (Bash mit `curl` und `jq`): `./scripts/check-local-env.sh`
+- Stop: `docker compose down`
+- Reset the database: `docker compose down --volumes`
+- Reload the realm: `docker compose up --wait --force-recreate keycloak`. Users created in Keycloak are lost.
+- Check the environment (Bash with `curl` and `jq`): `./scripts/check-local-env.sh`
 
 ## Backend
 
-Voraussetzung: JDK 21.
+Requirement: JDK 21.
 
 ```sh
 cd backend
@@ -38,11 +38,11 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Unter Windows `mvnw.cmd` statt `./mvnw`.
+On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 ## Frontend
 
-Voraussetzung: Node.js 22.13 oder neuer.
+Requirement: Node.js 22.13 or later.
 
 ```sh
 cd frontend
@@ -50,4 +50,4 @@ npm ci
 npm run dev
 ```
 
-`npm run check` führt Formatprüfung, Lint, Tests und Build aus.
+`npm run check` runs the format check, lint, tests and build.

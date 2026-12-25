@@ -1,4 +1,4 @@
-/** Lebenszyklus einer Partie, Einmalcodes und Game API. */
+/** Session lifecycle, one-time codes and Game API. */
 @ApplicationModule(
         displayName = "Session",
         allowedDependencies = {"platform", "registry", "user", "orchestrator"})

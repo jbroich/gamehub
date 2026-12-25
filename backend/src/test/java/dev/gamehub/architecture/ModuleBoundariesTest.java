@@ -21,10 +21,10 @@ class ModuleBoundariesTest {
         modules.verify();
     }
 
-    /** Belegt, dass die Prüfung greift und nicht nur mangels Code grün ist. */
+    /** Proves that the check works and is not just green for lack of code. */
     @Test
     void accessToInternalsOfAnotherModuleIsRejected() {
-        // Modulith überspringt Testklassen, das Fehlerbeispiel liegt aber genau dort.
+        // Modulith skips test classes, but that is exactly where the violating example lives.
         ImportOption includeTests = location -> true;
         var modules = ApplicationModules.of(ViolatingApplication.class, includeTests);
 

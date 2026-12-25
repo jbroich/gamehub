@@ -1,4 +1,4 @@
-/** Starten, Stoppen und Auflisten von Spielinstanzen. Kennt weder Spieler noch Lobbys. */
+/** Starts, stops and lists game instances. Knows neither players nor lobbies. */
 @ApplicationModule(
         displayName = "Orchestrator",
         allowedDependencies = {"platform"})

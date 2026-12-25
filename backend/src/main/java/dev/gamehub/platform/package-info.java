@@ -1,4 +1,4 @@
-/** Technische Querschnittsthemen. Enthält keine Fachlogik. */
+/** Technical cross-cutting concerns. Contains no business logic. */
 @ApplicationModule(
         displayName = "Platform",
         allowedDependencies = {})

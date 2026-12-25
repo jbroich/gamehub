@@ -12,20 +12,20 @@
     "de",
     "en"
   ],
-  "defaultLocale": "de",
+  "defaultLocale": "en",
   "roles": {
     "realm": [
       {
         "name": "PLAYER",
-        "description": "Kann spielen"
+        "description": "Can play"
       },
       {
         "name": "DEVELOPER",
-        "description": "Kann eigene Spiele einreichen"
+        "description": "Can submit own games"
       },
       {
         "name": "ADMIN",
-        "description": "Kann Spiele freigeben und Partien abbrechen"
+        "description": "Can approve games and cancel sessions"
       },
       {
         "name": "default-roles-gamehub",
@@ -80,7 +80,7 @@
       "emailVerified": true,
       "email": "mia@example.test",
       "firstName": "Mia",
-      "lastName": "Spielerin",
+      "lastName": "Player",
       "credentials": [
         {
           "type": "password",
@@ -98,7 +98,7 @@
       "emailVerified": true,
       "email": "jonas@example.test",
       "firstName": "Jonas",
-      "lastName": "Spieler",
+      "lastName": "Player",
       "credentials": [
         {
           "type": "password",
@@ -116,7 +116,7 @@
       "emailVerified": true,
       "email": "dev@example.test",
       "firstName": "Dana",
-      "lastName": "Entwicklerin",
+      "lastName": "Developer",
       "credentials": [
         {
           "type": "password",

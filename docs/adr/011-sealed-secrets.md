@@ -1,19 +1,19 @@
-# ADR 011: Sealed Secrets im Git
+# ADR 011: Sealed Secrets in Git
 
-Status: Angenommen · 25.12.2026
+Status: Accepted · 2026-12-25
 
-## Kontext
+## Context
 
-Argo CD baut die Plattform aus dem Repository auf, Klartext-Secrets sind dort verboten.
+Argo CD builds the platform from the repository, and plaintext secrets are forbidden there.
 
-## Entscheidung
+## Decision
 
-Secrets werden mit Sealed Secrets verschlüsselt eingecheckt.
+Secrets are encrypted with Sealed Secrets and committed.
 
-## Alternativen
+## Alternatives
 
-Von Hand angelegte Secrets: nicht reproduzierbar. Externer Secret-Dienst: zusätzliche Infrastruktur.
+Secrets created by hand: not reproducible. External secret service: additional infrastructure.
 
-## Folgen
+## Consequences
 
-Der Schlüssel des Controllers muss außerhalb des VPS gesichert werden.
+The controller's key must be backed up outside the VPS.
