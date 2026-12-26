@@ -1,7 +1,11 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
-import { readContractFile, readJson } from "./files.js";
-import { operations, requestErrors, responseErrors } from "./game-api.js";
+import { readContractFile, readJson } from "../validation/files.ts";
+import {
+  operations,
+  requestErrors,
+  responseErrors,
+} from "../validation/game-api.ts";
 
 const guide = readContractFile("GAME_CONTRACT.md");
 

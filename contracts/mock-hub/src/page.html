@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock hub</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #14161b;
+        --surface: #1e2129;
+        --border: #6b7280;
+        --text: #e8eaed;
+        --muted: #a9afba;
+        --accent: #8ab4f8;
+        --error: #ff9c94;
+        --gap: 1rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: var(--gap);
+        max-width: 46rem;
+        background: var(--background);
+        color: var(--text);
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.4rem;
+      }
+      h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.05rem;
+      }
+      p {
+        margin: 0 0 0.5rem;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      section {
+        margin-top: var(--gap);
+        padding: var(--gap);
+        border-radius: 0.5rem;
+        background: var(--surface);
+      }
+      #players li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem var(--gap);
+        padding: 0.35rem 0;
+      }
+      #players a {
+        margin-left: auto;
+      }
+      a {
+        color: var(--accent);
+      }
+      button {
+        margin: 0 0.5rem 0.5rem 0;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 0.4rem;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--background);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .error {
+        color: var(--error);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Mock hub</h1>
+      <p id="game" class="muted">Loading…</p>
+      <p id="connection" class="error" role="alert" hidden>
+        No connection to the mock hub. Trying again…
+      </p>
+    </header>
+
+    <main id="content" hidden>
+      <section>
+        <h2>Test players</h2>
+        <p class="muted">
+          Every link opens the game with a new one-time code. Use a private
+          window or another browser for the second player.
+        </p>
+        <ul id="players"></ul>
+      </section>
+
+      <section>
+        <h2>Session</h2>
+        <p id="status"></p>
+        <p id="heartbeat"></p>
+        <pre id="result" tabindex="0" hidden></pre>
+        <div id="session-actions">
+          <button type="button" data-action="cancel" id="cancel">
+            Cancel session
+          </button>
+          <button type="button" data-action="new-session">New session</button>
+          <p class="muted">
+            One instance plays exactly one session, so restart your game for a
+            new one.
+          </p>
+        </div>
+      </section>
+
+      <section id="outage" aria-labelledby="outage-title">
+        <h2 id="outage-title">Outage of the hub</h2>
+        <button type="button" data-action="outage" data-mode="NONE">
+          Hub available
+        </button>
+        <button type="button" data-action="outage" data-mode="UNREACHABLE">
+          No connection
+        </button>
+        <button type="button" data-action="outage" data-mode="UNAVAILABLE">
+          Answers 503
+        </button>
+      </section>
+
+      <section>
+        <h2>Violations of the Game Contract</h2>
+        <ul id="violations" aria-live="polite"></ul>
+        <p id="no-violations" class="muted">None so far.</p>
+      </section>
+
+      <section id="environment-section">
+        <h2>Environment variables for your game</h2>
+        <pre id="environment" tabindex="0"></pre>
+      </section>
+    </main>
+
+    <script type="module">
+      const byId = (id) => document.getElementById(id);
+      const statusText = {
+        RUNNING: "Running",
+        COMPLETED: "Completed, the game submitted its result",
+        ABORTED: "Aborted by the game",
+        CANCELLED: "Cancelled by the host",
+      };
+
+      function setText(element, text) {
+        if (element.textContent !== text) element.textContent = text;
+      }
+
+      // Rebuilds a list only if it changed, so that the keyboard focus stays.
+      function setItems(list, items, render) {
+        const key = JSON.stringify(items);
+        if (list.dataset.key === key) return;
+        list.dataset.key = key;
+        list.replaceChildren(
+          ...items.map((item, index) => {
+            const element = document.createElement("li");
+            render(element, item, index);
+            return element;
+          }),
+        );
+      }
+
+      function show(state) {
+        setText(byId("game"), state.game);
+        setItems(byId("players"), state.players, (element, player, index) => {
+          const name = document.createElement("strong");
+          name.textContent = player.name;
+          const details = document.createElement("span");
+          details.className = "muted";
+          details.textContent = [
+            player.host ? "host" : "",
+            player.joined ? "joined" : "not joined yet",
+          ]
+            .filter(Boolean)
+            .join(", ");
+          const link = document.createElement("a");
+          link.href = `/play/${index + 1}`;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          link.textContent = `Join as ${player.name}`;
+          element.append(name, details, link);
+        });
+        setText(byId("status"), statusText[state.status]);
+        setText(
+          byId("heartbeat"),
+          state.secondsSinceHeartbeat === undefined
+            ? "No heartbeat yet"
+            : `Last heartbeat ${state.secondsSinceHeartbeat} s ago`,
+        );
+        byId("result").hidden = !state.result;
+        setText(
+          byId("result"),
+          state.result ? JSON.stringify(state.result, null, 2) : "",
+        );
+        byId("cancel").disabled = state.status !== "RUNNING";
+        for (const button of document.querySelectorAll("[data-mode]")) {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.mode === state.outage),
+          );
+        }
+        setItems(byId("violations"), state.violations, (element, violation) => {
+          element.className = "error";
+          element.textContent = violation.message;
+        });
+        byId("no-violations").hidden = state.violations.length > 0;
+        // During a check, the mock hub controls the session on its own.
+        const development = Boolean(state.environment);
+        byId("session-actions").hidden = !development;
+        byId("outage").hidden = !development;
+        byId("environment-section").hidden = !development;
+        setText(
+          byId("environment"),
+          Object.entries(state.environment ?? {})
+            .map(([name, value]) => `${name}=${value}`)
+            .join("\n"),
+        );
+        byId("content").hidden = false;
+      }
+
+      async function refresh() {
+        try {
+          const response = await fetch("/state");
+          if (!response.ok) throw new Error(`Status ${response.status}`);
+          show(await response.json());
+          byId("connection").hidden = true;
+        } catch {
+          byId("connection").hidden = false;
+        }
+      }
+
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const { action, mode } = button.dataset;
+        await fetch(`/control/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode }),
+        }).catch(() => {});
+        await refresh();
+      });
+
+      await refresh();
+      setInterval(refresh, 1000);
+    </script>
+  </body>
+</html>

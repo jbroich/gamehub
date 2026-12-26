@@ -62,9 +62,9 @@ Manifest schema, OpenAPI file and developer guide.
 
 ### 1.2 Mock hub (M), after 1.1
 Container that simulates the Game API and issues one-time codes for test players.
-- [ ] A game can be developed without the GameHub
-- [ ] Check mode reports violations for health check, redeeming, heartbeat, result and non-root operation
-- [ ] Hub outages can be simulated
+- [x] A game can be developed without the GameHub
+- [x] Check mode reports violations for health check, redeeming, heartbeat, result and non-root operation
+- [x] Hub outages can be simulated
 
 ### 1.3 Quiz Battle (L), after 1.2
 Separate repository, TypeScript, questions written by us.
@@ -210,5 +210,5 @@ In the suggested order, to be broken down after acceptance:
 |---|---|
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
-| 1 | In progress: 1.1 done except for the first run in CI |
+| 1 | In progress: 1.1 done except for the first run in CI, 1.2 done except for publishing the image, which happens on `main` |
 | 2 to 6 | Open |

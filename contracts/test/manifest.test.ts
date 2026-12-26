@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
-import { readJson } from "./files.js";
+import { readJson } from "../validation/files.ts";
 
 const validate = new Ajv2020({ allErrors: true, strict: true }).compile(
   readJson("game-manifest/v1.schema.json"),

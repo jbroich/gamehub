@@ -64,4 +64,6 @@ npm ci
 npm run check
 ```
 
-This validates the manifest schema, the Game API and every example, including those in the guide.
+This validates the manifest schema, the Game API and every example, including those in the guide. It also tests the mock hub.
+
+`npm run test:container` checks real game containers with the mock hub and needs Docker. How game developers use the mock hub is described in the [guide](contracts/GAME_CONTRACT.md#build-and-test-without-the-gamehub).

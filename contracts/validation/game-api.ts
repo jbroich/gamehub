@@ -1,7 +1,8 @@
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse } from "yaml";
-import { readContractFile } from "./files.js";
+import { describeError } from "./errors.ts";
+import { readContractFile } from "./files.ts";
 
 interface Content {
   content?: Record<string, { examples?: Record<string, { value: unknown }> }>;
@@ -64,10 +65,32 @@ function errors(
   return (validate.errors ?? []).map((e) => `${e.instancePath} ${e.keyword}`);
 }
 
-export function requestErrors(name: string, body: unknown): string[] {
+function requestValidator(name: string): ValidateFunction | undefined {
   const { operation, location } = findOperation(name);
-  const request = operation.requestBody ?? {};
-  return errors(validatorAt([...location, "requestBody"], request), body);
+  return validatorAt([...location, "requestBody"], operation.requestBody ?? {});
+}
+
+export function requestErrors(name: string, body: unknown): string[] {
+  return errors(requestValidator(name), body);
+}
+
+/** Like requestErrors, but worded for the developer of a game. */
+export function describeRequestErrors(name: string, body: unknown): string[] {
+  const validate = requestValidator(name);
+  if (!validate || validate(body)) return [];
+  const all = validate.errors ?? [];
+  // A result matches one of two schemas. Errors of the other one only confuse.
+  const outcome = (body as { outcome?: unknown } | null)?.outcome;
+  const otherSchema = {
+    COMPLETED: "AbortedResult",
+    ABORTED: "CompletedResult",
+  }[String(outcome)];
+  const relevant = otherSchema
+    ? all.filter(
+        (e) => e.keyword !== "oneOf" && !e.schemaPath.includes(otherSchema),
+      )
+    : all;
+  return [...new Set(relevant.map(describeError))];
 }
 
 export function responseErrors(
