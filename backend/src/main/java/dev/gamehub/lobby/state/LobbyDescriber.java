@@ -14,10 +14,12 @@ public class LobbyDescriber {
 
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
+    private final LobbyPresence lobbyPresence;
 
-    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory) {
+    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory, LobbyPresence lobbyPresence) {
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
+        this.lobbyPresence = lobbyPresence;
     }
 
     /** @param viewerUserId the member who gets to see it */
@@ -46,7 +48,8 @@ public class LobbyDescriber {
                         displayNames.get(userId),
                         lobby.isHost(userId),
                         lobby.isReady(userId),
-                        userId.equals(viewerUserId)))
+                        userId.equals(viewerUserId),
+                        lobbyPresence.isConnected(userId, lobby.getJoinedAt(userId))))
                 .toList();
     }
 }

@@ -183,6 +183,10 @@ public class Lobby {
                 .toList();
     }
 
+    public Instant getJoinedAt(UUID userId) {
+        return members.get(userId).joinedAt();
+    }
+
     public UUID getId() {
         return id;
     }

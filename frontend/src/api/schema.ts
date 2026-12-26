@@ -467,6 +467,7 @@ export interface components {
             slug: string;
         };
         LobbyMember: {
+            connected: boolean;
             displayName: string;
             host: boolean;
             ready: boolean;

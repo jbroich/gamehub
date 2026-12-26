@@ -22,6 +22,8 @@ public record LobbyDetails(
     /**
      * @param ready always true for the host
      * @param you whether this is the player who asked
+     * @param connected whether the player has the lobby open. Short interruptions do not count.
      */
-    public record LobbyMember(UUID userId, String displayName, boolean host, boolean ready, boolean you) {}
+    public record LobbyMember(
+            UUID userId, String displayName, boolean host, boolean ready, boolean you, boolean connected) {}
 }
