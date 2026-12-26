@@ -209,6 +209,9 @@
       },
       "LobbyMember" : {
         "properties" : {
+          "connected" : {
+            "type" : "boolean"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -226,7 +229,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "displayName", "host", "ready", "userId", "you" ],
+        "required" : [ "connected", "displayName", "host", "ready", "userId", "you" ],
         "type" : "object"
       },
       "Profile" : {

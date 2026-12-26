@@ -42,6 +42,20 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Der Stand dieser Version hat sich inzwischen geändert.",
     REASON_INVALID:
       "Bitte gib einen Grund mit höchstens 500 Zeichen an, ohne Tabulatoren und unsichtbare Zeichen.",
+    INVITE_CODE_INVALID:
+      "Zu diesem Einladungscode gibt es keine Lobby. Vielleicht ist er falsch geschrieben, oder die Lobby wurde inzwischen geschlossen.",
+    TOO_MANY_ATTEMPTS:
+      "Das waren zu viele falsche Einladungscodes. Bitte warte eine Minute und versuche es dann noch einmal.",
+    LOBBY_FULL: "Diese Lobby ist voll.",
+    REMOVED_FROM_LOBBY:
+      "Der Host hat dich aus dieser Lobby entfernt. Du kannst ihr nicht mehr beitreten.",
+    ALREADY_IN_LOBBY: "Du bist schon in einer anderen Lobby.",
+    NOT_IN_LOBBY: "Du bist in keiner Lobby.",
+    LOBBY_NOT_FOUND: "Du bist nicht mehr in dieser Lobby.",
+    MEMBER_NOT_FOUND: "Dieser Spieler ist nicht mehr in der Lobby.",
+    NOT_THE_HOST: "Das kann nur der Host der Lobby.",
+    LOBBY_IN_GAME: "Das geht nicht, solange ein Spiel läuft.",
+    TOO_MANY_PLAYERS: "Für dieses Spiel sind zu viele Spieler in der Lobby.",
   },
   {
     UNKNOWN: "That did not work. Please try again.",
@@ -66,5 +80,19 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "The status of this version has changed in the meantime.",
     REASON_INVALID:
       "Please enter a reason with at most 500 characters and no tabs or invisible characters.",
+    INVITE_CODE_INVALID:
+      "There is no lobby with this invite code. Maybe it is misspelled, or the lobby has been closed in the meantime.",
+    TOO_MANY_ATTEMPTS:
+      "Those were too many wrong invite codes. Please wait a minute and then try again.",
+    LOBBY_FULL: "This lobby is full.",
+    REMOVED_FROM_LOBBY:
+      "The host removed you from this lobby. You cannot join it anymore.",
+    ALREADY_IN_LOBBY: "You are already in another lobby.",
+    NOT_IN_LOBBY: "You are not in a lobby.",
+    LOBBY_NOT_FOUND: "You are no longer in this lobby.",
+    MEMBER_NOT_FOUND: "This player is no longer in the lobby.",
+    NOT_THE_HOST: "Only the host of the lobby can do that.",
+    LOBBY_IN_GAME: "This is not possible while a game is running.",
+    TOO_MANY_PLAYERS: "There are too many players in the lobby for this game.",
   },
 );

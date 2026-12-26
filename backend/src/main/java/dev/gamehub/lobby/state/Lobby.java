@@ -5,6 +5,7 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
@@ -26,6 +27,7 @@ import org.springframework.http.HttpStatus;
  * Otherwise, two players could take the last free slot at the same time.
  */
 @Entity
+@EntityListeners(LobbyChangePublisher.class)
 @Table(schema = "lobby", name = "lobby")
 public class Lobby {
 
@@ -181,6 +183,15 @@ public class Lobby {
                 .sorted(Comparator.comparing(member -> member.getValue().joinedAt()))
                 .map(Map.Entry::getKey)
                 .toList();
+    }
+
+    /** Players whom the host removed. */
+    public Set<UUID> getRemovedUserIds() {
+        return Set.copyOf(removedUserIds);
+    }
+
+    public Instant getJoinedAt(UUID userId) {
+        return members.get(userId).joinedAt();
     }
 
     public UUID getId() {

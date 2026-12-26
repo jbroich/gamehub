@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Only accepts changes from the pages of the hub. Games run on sibling domains, for which SameSite cookies offer no
+ * Only accepts changes and WebSockets from the pages of the hub. Games run on sibling domains, for which SameSite cookies offer no
  * protection. See ARCHITECTURE.md 8.1.
  */
 class OriginFilter extends OncePerRequestFilter {
@@ -30,12 +30,17 @@ class OriginFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (READ_ONLY_METHODS.contains(request.getMethod())
-                || hubOrigin.equals(request.getHeader(HttpHeaders.ORIGIN))) {
+        if (isHarmless(request) || hubOrigin.equals(request.getHeader(HttpHeaders.ORIGIN))) {
             chain.doFilter(request, response);
         } else {
             problems.sendProblem(
                     response, HttpStatus.FORBIDDEN, "ORIGIN_NOT_ALLOWED", "Request comes from another page");
         }
+    }
+
+    /** A WebSocket starts as a GET. Unlike the answer to a normal one, another page could read what it receives. */
+    private static boolean isHarmless(HttpServletRequest request) {
+        var isWebSocket = "websocket".equalsIgnoreCase(request.getHeader(HttpHeaders.UPGRADE));
+        return READ_ONLY_METHODS.contains(request.getMethod()) && !isWebSocket;
     }
 }
