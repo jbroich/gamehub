@@ -406,7 +406,7 @@ textarea {
 }
 
 .own-game h1,
-.tile .muted {
+.tile .muted:not(:last-child) {
   margin-bottom: var(--space-1);
 }
 
