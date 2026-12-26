@@ -1,0 +1,324 @@
+@font-face {
+  font-family: Outfit;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../brand/outfit.woff2") format("woff2");
+}
+
+/* Keep Keycloak's own form markup, validation and language switch. */
+#keycloak-bg {
+  --pf-v5-global--FontFamily--text: Outfit, sans-serif;
+  --pf-v5-global--FontFamily--heading: Outfit, sans-serif;
+  --pf-v5-global--Color--100: var(--color-text);
+  --pf-v5-global--Color--200: var(--color-text-muted);
+  --pf-v5-global--danger-color--100: var(--color-error);
+  --pf-v5-global--success-color--100: var(--color-success);
+  --scene-height: min(100svh, 55vw, 64rem);
+  --pilot-center: 72%;
+  --form-width: min(27rem, 39vw);
+  background: var(--color-sky);
+  color: var(--color-text);
+  font:
+    1rem/1.5 Outfit,
+    sans-serif;
+  height: auto;
+  color-scheme: dark;
+}
+
+#keycloak-bg .pf-v5-c-login {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  min-height: 100svh;
+  padding: var(--space-10) var(--edge-space);
+  background: radial-gradient(
+    ellipse at 68% 48%,
+    var(--color-violet),
+    transparent 68%
+  );
+  overflow: clip;
+}
+
+/* Both images share the same anchor, including when a long form scrolls. */
+.pf-v5-c-login::before,
+.pf-v5-c-login::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: var(--pilot-center);
+  top: 50%;
+}
+.pf-v5-c-login::before {
+  height: var(--scene-height);
+  aspect-ratio: 1672 / 941;
+  transform: translate(-71%, -50%);
+  background: url("../brand/orbit.webp") center / contain no-repeat;
+  mask-image: radial-gradient(
+    ellipse 29% 54% at 71% 50%,
+    black 70%,
+    transparent
+  );
+}
+.pf-v5-c-login::after {
+  height: calc(var(--scene-height) * 0.79);
+  aspect-ratio: 1400 / 1039;
+  transform: translate(-50%, -60%);
+  background: url("../brand/pilot.webp") center / contain no-repeat;
+}
+
+#keycloak-bg .pf-v5-c-login__container {
+  display: block;
+  width: var(--form-width);
+  max-width: 100%;
+  margin: 0 0 0 max(0px, calc((50% - var(--form-width)) / 2));
+  padding: 0;
+}
+#kc-header {
+  margin: 0 0 var(--space-10);
+  padding: 0;
+}
+#kc-header-wrapper {
+  text-transform: none;
+  display: flex;
+  align-items: center;
+  font:
+    800 1.75rem/1 Outfit,
+    sans-serif;
+  letter-spacing: -0.04em;
+  color: var(--color-text);
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-right: var(--space-2);
+  background: url("../brand/gamehub.svg") center / contain no-repeat;
+}
+#kc-header-wrapper b {
+  color: var(--color-accent);
+  font-weight: inherit;
+}
+
+#keycloak-bg
+  :is(
+    main,
+    .pf-v5-c-login__main-header,
+    .pf-v5-c-login__main-body,
+    .pf-v5-c-login__main-footer,
+    #kc-info
+  ) {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text);
+}
+#kc-page-title {
+  font:
+    800 clamp(2rem, 3.2vw, 2.85rem)/1.1 Outfit,
+    sans-serif;
+  color: var(--color-text);
+  letter-spacing: -0.04em;
+  margin: 0 0 var(--space-8);
+  overflow-wrap: anywhere;
+}
+.pf-v5-c-login__main-header-utilities {
+  position: absolute;
+  margin: 0;
+  width: 7.5rem;
+  top: var(--space-6);
+  right: var(--edge-space);
+}
+#login-select-toggle {
+  background: transparent;
+  color: var(--color-text);
+  padding-inline: var(--space-4) var(--space-8);
+  cursor: pointer;
+  font-size: 0.94rem;
+  height: var(--space-10);
+}
+#login-select-toggle option {
+  background: var(--color-surface);
+}
+#keycloak-bg .pf-v5-c-form-control__toggle-icon {
+  color: var(--color-text-muted);
+}
+#keycloak-bg .pf-v5-c-form {
+  gap: var(--space-5);
+}
+#keycloak-bg .pf-v5-c-form__label-text {
+  color: var(--color-text);
+  font:
+    600 1rem/1.5 Outfit,
+    sans-serif;
+}
+#keycloak-bg :is(input, select, button) {
+  font-family: inherit;
+}
+#keycloak-bg .pf-v5-c-form-control,
+#keycloak-bg .pf-v5-c-input-group {
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-glass);
+}
+#keycloak-bg .pf-v5-c-form-control::before,
+#keycloak-bg .pf-v5-c-form-control::after,
+#keycloak-bg .pf-v5-c-button::after {
+  border: none;
+}
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-form-control,
+#keycloak-bg .pf-v5-c-form-control input.pf-v5-c-form-control {
+  border: 0;
+  background: transparent;
+}
+#form-help-text-after-username {
+  color: var(--color-text-muted);
+  font-size: 0.94rem;
+  margin-top: var(--space-2);
+}
+#keycloak-bg .pf-v5-c-form-control input {
+  height: var(--space-12);
+  padding-inline: var(--space-4);
+  color: var(--color-text);
+  font-size: 1rem;
+  border-radius: var(--radius);
+}
+#keycloak-bg .pf-v5-c-button.pf-m-control {
+  height: 100%;
+  color: var(--color-accent);
+  background: transparent;
+  border-radius: var(--radius);
+}
+#keycloak-bg .pf-v5-c-button.pf-m-primary {
+  width: 100%;
+  min-height: var(--space-12);
+  font-weight: 700;
+  font-size: 1.08rem;
+  background: var(--button-face);
+  color: var(--color-ink);
+  box-shadow:
+    var(--raised),
+    0 var(--space-2) var(--space-8) var(--color-violet);
+  border-radius: var(--round);
+}
+#keycloak-bg .pf-v5-c-button.pf-m-primary:enabled:hover {
+  background: var(--color-text);
+}
+#keycloak-bg :focus-visible {
+  outline: 2px solid var(--color-ice);
+  outline-offset: var(--space-1);
+}
+#keycloak-bg .pf-v5-c-form-control:focus-within {
+  border-color: var(--color-accent);
+}
+#keycloak-bg .pf-v5-c-form-control.pf-m-error,
+#keycloak-bg .pf-v5-c-form-control:has([aria-invalid="true"]),
+#keycloak-bg .pf-v5-c-input-group:has(.pf-m-error) {
+  border-color: var(--color-error);
+}
+#keycloak-bg .pf-v5-c-alert {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  color: var(--color-text);
+}
+#keycloak-bg #kc-info-wrapper,
+#keycloak-bg
+  :is(
+    .kc-feedback-text,
+    .pf-v5-c-helper-text__item-text,
+    .pf-v5-c-alert__title
+  ) {
+  color: var(--color-text-muted);
+}
+#keycloak-bg
+  :is(
+    .kc-feedback-text.pf-m-error,
+    .pf-m-danger,
+    .pf-v5-c-form__label-required
+  ),
+#keycloak-bg :is(.pf-m-error, .pf-m-danger) .kc-feedback-text {
+  color: var(--color-error);
+}
+#keycloak-bg a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-underline-offset: var(--space-1);
+}
+#keycloak-bg a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+#keycloak-bg .pf-v5-c-button.pf-m-secondary {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border-radius: var(--round);
+}
+#kc-deleteaccount-form .pf-v5-c-button.pf-m-primary {
+  background: var(--color-error);
+}
+#keycloak-bg #kc-info {
+  margin-top: var(--space-8);
+  text-align: center;
+}
+.subtitle {
+  margin-bottom: var(--space-4);
+}
+#keycloak-bg:has(#kc-register-form) #kc-header {
+  margin-bottom: var(--space-6);
+}
+#keycloak-bg:has(#kc-register-form) #kc-page-title {
+  margin-bottom: var(--space-4);
+}
+@media (width < 55rem) {
+  #keycloak-bg {
+    --form-width: min(100%, 27rem);
+    --scene-height: clamp(13rem, 61vw, 17rem);
+    --pilot-center: 50%;
+  }
+  #keycloak-bg .pf-v5-c-login {
+    align-items: start;
+    padding-block: var(--space-4) var(--space-8);
+  }
+  #keycloak-bg .pf-v5-c-login__container {
+    margin-inline: auto;
+  }
+  #kc-header {
+    margin-bottom: var(--scene-height);
+  }
+  #keycloak-bg:has(#kc-register-form) {
+    --scene-height: 0px;
+  }
+  #kc-header-wrapper {
+    font-size: 1.35rem;
+  }
+  #kc-header-wrapper::before {
+    width: var(--space-10);
+    height: var(--space-10);
+  }
+  .pf-v5-c-login__main-header-utilities {
+    top: var(--space-4);
+    right: max(var(--edge-space), calc(50% - 13.5rem));
+  }
+  .pf-v5-c-login::before,
+  .pf-v5-c-login::after {
+    top: calc(var(--space-4) + var(--space-10) + var(--scene-height) / 2);
+  }
+  #kc-page-title {
+    font-size: 1.85rem;
+    margin-bottom: var(--space-5);
+  }
+}
+@media (width < 55rem) and (height < 44rem) {
+  #keycloak-bg {
+    --scene-height: 0px;
+  }
+  #kc-header {
+    margin-bottom: var(--space-8);
+  }
+}

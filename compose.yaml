@@ -31,6 +31,11 @@ services:
       - "127.0.0.1:8180:8080"
     volumes:
       - ./local/keycloak:/opt/keycloak/data/import:ro
+      - ./local/themes/gamehub/login/theme.properties:/opt/keycloak/themes/gamehub/login/theme.properties:ro
+      - ./local/themes/gamehub/login/messages:/opt/keycloak/themes/gamehub/login/messages:ro
+      - ./local/themes/gamehub/login/resources/css:/opt/keycloak/themes/gamehub/login/resources/css:ro
+      - ./frontend/public:/opt/keycloak/themes/gamehub/login/resources/brand:ro
+      - ./frontend/src/ui/tokens.css:/opt/keycloak/themes/gamehub/login/resources/tokens.css:ro
     healthcheck:
       # The image does not contain curl.
       test:

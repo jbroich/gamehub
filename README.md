@@ -30,6 +30,15 @@ Test users in the `gamehub` realm: `mia` and `jonas` (players), `dev` (developer
 - Reload the realm: `docker compose up --wait --force-recreate keycloak`. Users created in Keycloak are lost.
 - Check the environment (Bash with `curl` and `jq`): `./scripts/check-local-env.sh`
 
+### GameHub login theme
+
+Open the login from the hub to preview the theme in German or English. Only the
+`gamehub` realm uses it. The forms and authentication flow come from Keycloak's
+`keycloak.v2` theme. The styles and translations live in `local/themes/gamehub/login`.
+Compose and the login tests mount or copy `frontend/public` as `resources/brand`
+and `frontend/src/ui/tokens.css` as `resources/tokens.css` inside the theme.
+No frontend build is required.
+
 ## Backend
 
 Requirement: JDK 21.
