@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Brings the instances in line with the sessions in the database, again and again (ADR 004). It remembers nothing
- * between two runs. So it does not matter where an earlier one was interrupted, for example because the hub crashed.
+ * about them between two runs. So it does not matter where an earlier one was interrupted, for example because the hub
+ * crashed.
  */
 @Component
 @EnableConfigurationProperties(ReconcilerProperties.class)
@@ -34,7 +35,10 @@ class Reconciler {
     private final SessionComparison sessionComparison;
     private final InstanceSpecFactory instanceSpecFactory;
     private final SessionLifecycle sessionLifecycle;
-    private final Instant hubStartedAt;
+    private final Clock clock;
+
+    /** When the first run began. The web server starts just before it, so games cannot have reached the hub earlier. */
+    private Instant hubStartedAt;
 
     /** @param configuredOrchestrator empty as long as there is no adapter for the environment of the hub */
     Reconciler(
@@ -47,12 +51,13 @@ class Reconciler {
         this.sessionComparison = sessionComparison;
         this.instanceSpecFactory = instanceSpecFactory;
         this.sessionLifecycle = sessionLifecycle;
-        this.hubStartedAt = clock.instant();
+        this.clock = clock;
         if (configuredOrchestrator.isEmpty()) log.warn("Nothing can start games, so they stay in STARTING");
     }
 
     @Scheduled(fixedDelayString = "${gamehub.reconciler.interval}")
     void reconcile() {
+        if (hubStartedAt == null) hubStartedAt = clock.instant();
         configuredOrchestrator.ifPresent(this::reconcileInstances);
     }
 
@@ -63,8 +68,11 @@ class Reconciler {
             instancesBySessionId = orchestrator.listInstances().stream()
                     .collect(Collectors.toMap(instance -> instance.sessionId().value(), Function.identity()));
         } catch (RuntimeException exception) {
-            // Says nothing about the instances, so no session may end because of it.
+            // Says nothing about the instances, so no session may end because of a missing one.
             log.error("Could not list the instances", exception);
+            for (var sessionId : sessionComparison.findSessionIds()) {
+                continueWithNextOnFailure(sessionId, () -> sessionComparison.applyTimeLimits(sessionId, hubStartedAt));
+            }
             return;
         }
         var sessionIds = sessionComparison.findSessionIds();

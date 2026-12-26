@@ -269,14 +269,14 @@ A process in the `session` module compares desired and actual state every two se
 | `STARTING` | missing or incomplete | Create the missing resources |
 | `STARTING` | ready and reachable through Traefik | Set to `RUNNING` |
 | `STARTING` | failed or timed out | Set to `FAILED` |
-| `RUNNING` | missing or crashed | Set to `ABORTED`, **never** restart |
+| `RUNNING` | missing, incomplete or crashed | Set to `ABORTED`, **never** restart |
 | `RUNNING` | heartbeat or maximum duration exceeded, or nobody joined | Set to `ABORTED` |
 | ended, grace period over | present | Delete |
 | unknown | present | Delete |
 
 - The grace period only applies to games that were running. Nobody was in an instance that never got ready, so it goes right away.
 - `resources_released_at` is only set once the instance is really gone, not when the hub asks for it.
-- If the orchestrator does not answer, nothing is known about the instances. Then no session ends, and the next run tries again.
+- If the orchestrator does not answer, nothing is known about the instances. Then no session ends because of a missing instance, but the time limits still apply.
 - The orchestrator never waits for an instance, for example while an image is loading. Otherwise one session would delay all others.
 
 Idempotency:
@@ -288,7 +288,7 @@ Idempotency:
 Behavior when the hub is down:
 
 - Running games continue and retry their heartbeat and result.
-- The heartbeat deadline counts from the last heartbeat or the hub start, whichever is later. Otherwise every hub deployment would abort all sessions. The time for the first player to join also counts from there, and a game that reached its latest end in the meantime gets as long as a heartbeat may take to deliver its result.
+- The heartbeat deadline counts from the last heartbeat or the hub start, whichever is later. The hub start is the moment from which games can reach it. Otherwise every hub deployment would abort all sessions. The time for the first player to join also counts from there, and a game that reached its latest end in the meantime gets as long as a heartbeat may take to deliver its result.
 - `activeDeadlineSeconds` terminates pods even if the hub never comes back.
 
 ### 5.3 Time Limits

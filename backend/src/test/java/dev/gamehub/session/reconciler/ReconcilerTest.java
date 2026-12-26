@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -233,11 +234,11 @@ class ReconcilerTest extends SessionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true", "false"})
-    void aRunningGameThatCrashesIsNeverStartedAgain(boolean isInstanceGone) {
+    @ValueSource(strings = {"GONE", "ENDED", "INCOMPLETE"})
+    void aRunningGameThatCrashesIsNeverStartedAgain(String state) {
         var sessionId = startReadyGame();
-        if (isInstanceGone) orchestrator.loseInstance(sessionId);
-        else orchestrator.setState(sessionId, InstanceState.ENDED);
+        if (state.equals("GONE")) orchestrator.loseInstance(sessionId);
+        else orchestrator.setState(sessionId, InstanceState.valueOf(state));
 
         reconciler.reconcile();
         clock.advance(GRACE_PERIOD.plus(A_MOMENT));
@@ -357,6 +358,26 @@ class ReconcilerTest extends SessionTest {
         assertThat(readStatus()).isEqualTo("RUNNING");
     }
 
+    /** The limits do not depend on the instance, and players should not wait for the end of an outage. */
+    @Test
+    void timeLimitsAlsoApplyWhileTheOrchestratorDoesNotAnswer() {
+        orchestrator.failWith(new IllegalStateException("not available"));
+        startGame(mia, lobby);
+        reconciler.reconcile();
+        assertThat(readStatus()).isEqualTo("STARTING");
+        clock.advance(START_LIMIT.plus(A_MOMENT));
+        reconciler.reconcile();
+        assertThat(readEndReason()).isEqualTo("START_TIMEOUT");
+
+        orchestrator.work();
+        setReady(jonas, lobby, true);
+        startReadyGame();
+        orchestrator.failWith(new IllegalStateException("not available"));
+        clock.advance(HEARTBEAT_LIMIT.plus(A_MOMENT));
+        reconciler.reconcile();
+        assertThat(readEndReason()).isEqualTo("HEARTBEAT_LOST");
+    }
+
     /** The first one in the list cannot be stopped. */
     @Test
     void oneBrokenInstanceDoesNotKeepTheOthersWaiting() {
@@ -397,10 +418,25 @@ class ReconcilerTest extends SessionTest {
         assertThat(readStatus()).isEqualTo("COMPLETED");
     }
 
+    /** Games cannot reach the hub before its web server has started, and the first run comes after that. */
+    @Test
+    void aSlowRestartGivesGamesTheSameTime() {
+        startReadyGame();
+
+        restartHub();
+        clock.advance(HEARTBEAT_LIMIT.multipliedBy(2));
+        reconciler.reconcile();
+        clock.advance(HEARTBEAT_LIMIT.minusSeconds(5));
+        reconciler.reconcile();
+
+        assertThat(readStatus()).isEqualTo("RUNNING");
+    }
+
     @Test
     void aGameThatDiedDuringTheRestartIsNoticedAfterwards() {
         startReadyGame();
         restartHub();
+        reconciler.reconcile();
 
         clock.advance(HEARTBEAT_LIMIT.plus(A_MOMENT));
         reconciler.reconcile();

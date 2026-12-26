@@ -74,6 +74,21 @@ class SessionComparison {
         };
     }
 
+    /** For the time in which nobody knows how the instances are doing. The limits apply anyway. */
+    @Transactional
+    void applyTimeLimits(UUID sessionId, Instant hubStartedAt) {
+        var session = sessionRepository.findByIdForUpdate(sessionId).orElseThrow();
+        switch (session.getStatus()) {
+            case STARTING -> {
+                if (isStartOverdue(session)) sessionLifecycle.failSession(sessionId, EndReason.START_TIMEOUT);
+            }
+            case RUNNING ->
+                findExceededLimit(session, hubStartedAt)
+                        .ifPresent(reason -> sessionLifecycle.abortSession(sessionId, reason));
+            case COMPLETED, FAILED, ABORTED -> {}
+        }
+    }
+
     private InstanceTask continueStart(GameSession session, Optional<InstanceSnapshot> instance) {
         var state = instance.map(InstanceSnapshot::state).orElse(InstanceState.INCOMPLETE);
         switch (state) {
@@ -82,7 +97,7 @@ class SessionComparison {
             case ENDED -> sessionLifecycle.failSession(session.getId(), EndReason.INSTANCE_CRASHED);
             case IMAGE_UNAVAILABLE -> sessionLifecycle.failSession(session.getId(), EndReason.IMAGE_UNAVAILABLE);
             case INCOMPLETE, STARTING -> {
-                if (isOver(session.getCreatedAt(), sessionProperties.startLimit())) {
+                if (isStartOverdue(session)) {
                     sessionLifecycle.failSession(session.getId(), EndReason.START_TIMEOUT);
                 } else if (state == InstanceState.INCOMPLETE) {
                     return InstanceTask.START;
@@ -92,12 +107,21 @@ class SessionComparison {
         return InstanceTask.NONE;
     }
 
+    private boolean isStartOverdue(GameSession session) {
+        return isOver(session.getCreatedAt(), sessionProperties.startLimit());
+    }
+
     /** Never starts a missing instance again, because the state of the game was only in its memory (ADR 005). */
     private Optional<EndReason> findReasonToAbort(
             GameSession session, Optional<InstanceSnapshot> instance, Instant hubStartedAt) {
-        if (instance.isEmpty() || instance.get().state() == InstanceState.ENDED) {
-            return Optional.of(EndReason.INSTANCE_CRASHED);
-        }
+        var isDamaged = instance.map(InstanceSnapshot::state)
+                // An incomplete one was complete before, because players could enter it.
+                .map(state -> state == InstanceState.ENDED || state == InstanceState.INCOMPLETE)
+                .orElse(true);
+        return isDamaged ? Optional.of(EndReason.INSTANCE_CRASHED) : findExceededLimit(session, hubStartedAt);
+    }
+
+    private Optional<EndReason> findExceededLimit(GameSession session, Instant hubStartedAt) {
         var lastSignOfLife = findLatest(session.getStartedAt(), session.getLastHeartbeatAt(), hubStartedAt);
         if (isOver(lastSignOfLife, properties.heartbeatLimit())) return Optional.of(EndReason.HEARTBEAT_LOST);
 
