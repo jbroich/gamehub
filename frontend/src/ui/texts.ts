@@ -30,7 +30,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SLUG_INVALID:
       "Eine Kennung hat 3 bis 40 Kleinbuchstaben, Ziffern und einzelne Bindestriche und beginnt mit einem Buchstaben.",
     SLUG_TAKEN: "Diese Kennung gehört schon einem anderen Spiel.",
-    DESCRIPTION_INVALID: "Eine Beschreibung hat höchstens 500 Zeichen.",
+    DESCRIPTION_INVALID:
+      "Eine Beschreibung hat höchstens 500 Zeichen und enthält keine Tabulatoren oder unsichtbaren Zeichen.",
     IMAGE_INVALID:
       "Ein Vorschaubild ist eine PNG-, JPEG- oder WebP-Datei mit höchstens 1 MB.",
     MANIFEST_INVALID: "Das Manifest ist nicht in Ordnung:",
@@ -39,7 +40,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     VERSION_NOT_FOUND: "Diese Version gibt es nicht.",
     VERSION_STATUS_CONFLICT:
       "Der Stand dieser Version hat sich inzwischen geändert.",
-    REASON_INVALID: "Bitte gib einen Grund mit höchstens 500 Zeichen an.",
+    REASON_INVALID:
+      "Bitte gib einen Grund mit höchstens 500 Zeichen an, ohne Tabulatoren und unsichtbare Zeichen.",
   },
   {
     UNKNOWN: "That did not work. Please try again.",
@@ -52,7 +54,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SLUG_INVALID:
       "A slug has 3 to 40 lowercase letters, digits and single hyphens and starts with a letter.",
     SLUG_TAKEN: "Another game already has this slug.",
-    DESCRIPTION_INVALID: "A description has at most 500 characters.",
+    DESCRIPTION_INVALID:
+      "A description has at most 500 characters and no tabs or invisible characters.",
     IMAGE_INVALID:
       "A preview image is a PNG, JPEG or WebP file with at most 1 MB.",
     MANIFEST_INVALID: "The manifest is not valid:",
@@ -61,6 +64,7 @@ export const errorTexts = defineTexts<Record<string, string>>(
     VERSION_NOT_FOUND: "This version does not exist.",
     VERSION_STATUS_CONFLICT:
       "The status of this version has changed in the meantime.",
-    REASON_INVALID: "Please enter a reason with at most 500 characters.",
+    REASON_INVALID:
+      "Please enter a reason with at most 500 characters and no tabs or invisible characters.",
   },
 );

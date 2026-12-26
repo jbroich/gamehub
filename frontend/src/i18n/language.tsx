@@ -20,9 +20,22 @@ export function defineTexts<Texts>(
   return { DE: german, EN: english };
 }
 
+/** Some browsers block the storage. The choice then lasts until reloading. */
+function accessStorage<Result>(
+  access: (storage: Storage) => Result,
+): Result | undefined {
+  try {
+    return access(window.localStorage);
+  } catch {
+    return undefined;
+  }
+}
+
 /** What a visitor chose last on this device, otherwise what the browser prefers. */
 function findInitialLanguage(): Language {
-  const storedLanguage = localStorage.getItem(storageKey);
+  const storedLanguage = accessStorage((storage) =>
+    storage.getItem(storageKey),
+  );
   if (storedLanguage === "DE" || storedLanguage === "EN") return storedLanguage;
   return navigator.language.toLowerCase().startsWith("de") ? "DE" : "EN";
 }
@@ -43,7 +56,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language.toLowerCase();
-    localStorage.setItem(storageKey, language);
+    accessStorage((storage) => storage.setItem(storageKey, language));
   }, [language]);
 
   return (

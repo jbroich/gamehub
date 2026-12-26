@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
-import { createLoginUrl, HubError, type Profile, type Role } from "../api/hub";
+import { createLoginUrl, type Profile, type Role } from "../api/hub";
 import { useLanguage, useTexts } from "../i18n/language";
-import { ErrorMessage, LoadingMessage } from "../ui/states";
-import { commonTexts } from "../ui/texts";
+import { LoadingMessage } from "../ui/states";
 import { useLogin } from "./LoginProvider";
 import { loginTexts } from "./texts";
 
@@ -18,23 +17,16 @@ export function RequireLogin({
   role?: Role;
   children: (profile: Profile) => ReactNode;
 }) {
-  const { login, generation, refreshLogin } = useLogin();
+  const { login, generation } = useLogin();
   const { language } = useLanguage();
   const texts = useTexts(loginTexts);
-  const common = useTexts(commonTexts);
 
   switch (login.state) {
     case "LOADING":
       return <LoadingMessage />;
     case "UNREACHABLE":
-      return (
-        <>
-          <ErrorMessage error={new HubError("UNREACHABLE")} />
-          <button type="button" onClick={() => void refreshLogin()}>
-            {common.tryAgain}
-          </button>
-        </>
-      );
+      // The layout explains it above every page.
+      return null;
     case "LOGGED_OUT":
       return (
         <div className="empty">

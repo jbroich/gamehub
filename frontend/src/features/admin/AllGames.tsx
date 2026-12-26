@@ -5,6 +5,7 @@ import {
   withdrawVersion,
   type GameDetails,
   type GameStatus,
+  type VersionDetails,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useListChange } from "../../login/useListChange";
@@ -16,10 +17,18 @@ import { WithdrawalConfirmation } from "../../ui/WithdrawalConfirmation";
 import { adminTexts, type Done } from "./texts";
 
 /** What the admin still has to confirm, and for which game. */
-interface Question {
-  about: "DISABLE" | "WITHDRAW";
-  slug: string;
-}
+type Question =
+  | { about: "DISABLE"; slug: string }
+  | { about: "WITHDRAW"; slug: string; version: VersionDetails };
+
+const findActiveVersion = (game: GameDetails) =>
+  game.versions.find(({ version }) => version === game.activeVersion);
+
+/** Another version may have become active since the question was asked. */
+const isStillAsked = (question: Question | undefined, game: GameDetails) =>
+  question?.slug === game.slug &&
+  (question.about === "DISABLE" ||
+    question.version.id === findActiveVersion(game)?.id);
 
 export function AllGames({
   games,
@@ -40,16 +49,17 @@ export function AllGames({
     setQuestion(undefined);
   }
 
-  async function withdrawActiveVersion(game: GameDetails) {
-    const activeVersion = game.versions.find(
-      ({ version }) => version === game.activeVersion,
-    );
-    if (!activeVersion) return;
-    await change((csrf) => withdrawVersion(csrf, activeVersion.id), {
+  async function withdraw(slug: string, version: VersionDetails) {
+    await change((csrf) => withdrawVersion(csrf, version.id), {
       what: "withdrawn",
-      subject: `${game.slug} ${activeVersion.version}`,
+      subject: `${slug} ${version.version}`,
     });
     setQuestion(undefined);
+  }
+
+  function askToWithdraw(game: GameDetails) {
+    const version = findActiveVersion(game);
+    if (version) setQuestion({ about: "WITHDRAW", slug: game.slug, version });
   }
 
   if (games.length === 0) {
@@ -82,11 +92,9 @@ export function AllGames({
                 setQuestion({ about: "DISABLE", slug: game.slug })
               }
               onEnable={() => void changeStatus(game.slug, "ACTIVE")}
-              onWithdraw={() =>
-                setQuestion({ about: "WITHDRAW", slug: game.slug })
-              }
+              onWithdraw={() => askToWithdraw(game)}
             />
-            {question?.slug === game.slug && (
+            {question && isStillAsked(question, game) && (
               <WideRow columnCount={headings.length}>
                 {question.about === "DISABLE" ? (
                   <Confirmation
@@ -100,9 +108,9 @@ export function AllGames({
                 ) : (
                   <WithdrawalConfirmation
                     game={game}
-                    version={game.activeVersion}
+                    version={question.version.version}
                     isRunning={isRunning}
-                    onConfirm={() => void withdrawActiveVersion(game)}
+                    onConfirm={() => void withdraw(game.slug, question.version)}
                     onCancel={() => setQuestion(undefined)}
                   />
                 )}

@@ -45,17 +45,21 @@ export function LoadedContent<Content>({
 }) {
   const texts = useTexts(commonTexts);
   if (loading.state === "LOADING") return <LoadingMessage />;
-  if (loading.state === "FAILED") {
-    return (
-      <>
-        <ErrorMessage error={loading.error} />
-        <button type="button" onClick={() => void reload()}>
-          {texts.tryAgain}
-        </button>
-      </>
-    );
-  }
-  return children(loading.content);
+  const error =
+    loading.state === "FAILED" ? loading.error : loading.reloadError;
+  return (
+    <>
+      {error && (
+        <>
+          <ErrorMessage error={error} />
+          <button type="button" onClick={() => void reload()}>
+            {texts.tryAgain}
+          </button>
+        </>
+      )}
+      {loading.state === "LOADED" && children(loading.content)}
+    </>
+  );
 }
 
 /** Says why a list is empty and what comes next. */

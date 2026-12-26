@@ -78,6 +78,14 @@ class ReviewTest extends RegistryTest {
         assertThat(approve(submittedVersion).getCode()).isEqualTo("VERSION_STATUS_CONFLICT");
     }
 
+    @Test
+    void anEmojiInAReasonCountsAsOneCharacter() {
+        createGame();
+
+        assertThat(reject(submitVersion("1.0.0"), "🎲".repeat(500))).isEqualTo(204);
+        assertThat(reject(submitVersion("2.0.0"), "🎲".repeat(501))).isEqualTo(400);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "  ", "a\u0000b"})
     void aRejectionNeedsAReason(String reason) {

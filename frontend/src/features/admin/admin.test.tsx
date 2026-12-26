@@ -310,3 +310,25 @@ describe("all games", () => {
     await waitFor(() => expect(getButton("Disable: quiz")).toBeEnabled());
   });
 });
+
+test("an open question never turns into one about another version", async () => {
+  const hub = startHubWith({
+    versions: [reviewedVersion],
+    games: [publishedGame],
+  });
+  openPage("/admin");
+  fireEvent.click(await findButton("Withdraw version: quiz 1.0.0"));
+  expect(getButton("Withdraw for good")).toBeInTheDocument();
+
+  hub.answers[`POST /admin/versions/${reviewedVersion.version.id}/approve`] =
+    () => {
+      hub.show([], [{ ...publishedGame, activeVersion: "1.1.0" }]);
+      return createEmptyAnswer();
+    };
+  fireEvent.click(screen.getByRole("button", { name: /^Approve: / }));
+
+  await findButton("Withdraw version: quiz 1.1.0");
+  expect(
+    screen.queryByRole("button", { name: "Withdraw for good" }),
+  ).not.toBeInTheDocument();
+});

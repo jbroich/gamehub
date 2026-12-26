@@ -54,6 +54,37 @@ describe("login", () => {
   });
 });
 
+describe("trouble while the hub is open", () => {
+  test("a login that ended is offered again instead of an error", async () => {
+    const hub = startHub({ roles: ["PLAYER", "DEVELOPER"] });
+    openPage("/");
+    fireEvent.click(await screen.findByRole("link", { name: "My games" }));
+    await screen.findByRole("alert");
+
+    hub.profile = undefined;
+    hub.answers["GET /developer/games"] = () =>
+      createProblem(401, "UNAUTHENTICATED");
+    fireEvent.click(getButton("Try again"));
+
+    expect(
+      await screen.findByText("Please log in to see this page."),
+    ).toBeInTheDocument();
+  });
+
+  test("a login that could not be loaded can be loaded on every page", async () => {
+    const hub = startHub();
+    hub.answers["GET /me"] = failToConnect;
+    openPage("/");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "cannot be reached",
+    );
+    delete hub.answers["GET /me"];
+    fireEvent.click(getButton("Try again"));
+    expect(await findButton("Log out")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
 describe("navigation", () => {
   test.each([
     { roles: ["PLAYER"], links: ["Games"] },
@@ -125,6 +156,33 @@ describe("language", () => {
     fireEvent.click(getButton("Deutsch"));
     expect(await findButton("Abmelden")).toBeInTheDocument();
     await waitFor(() => expect(hub.profile?.language).toBe("DE"));
+  });
+
+  test("a choice made before the login is known wins", async () => {
+    const hub = startHub();
+    let sendProfile = () => {};
+    hub.answers["GET /me"] = () =>
+      new Promise((resolve) => {
+        sendProfile = () => resolve(Response.json(hub.profile));
+      });
+    openPage("/");
+    fireEvent.click(getButton("Deutsch"));
+    sendProfile();
+    expect(await findButton("Abmelden")).toBeInTheDocument();
+    await waitFor(() => expect(hub.profile?.language).toBe("DE"));
+  });
+
+  test("a browser that blocks storage still shows the hub", async () => {
+    const storage = vi
+      .spyOn(window, "localStorage", "get")
+      .mockImplementation(() => {
+        throw new DOMException("Blocked", "SecurityError");
+      });
+    startHub({ isLoggedIn: false });
+    openPage("/");
+    fireEvent.click(await findButton("Deutsch"));
+    expect(screen.getByRole("heading", { name: "Spiele" })).toBeInTheDocument();
+    storage.mockRestore();
   });
 
   test("a new account takes over what the visitor saw", async () => {

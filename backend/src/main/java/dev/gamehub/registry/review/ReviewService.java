@@ -84,7 +84,7 @@ class ReviewService {
     void rejectVersion(String keycloakSubject, UUID versionId, String enteredReason) {
         var reason = enteredReason == null ? "" : enteredReason.strip();
         var isReadable = VisibleText.isCompletelyVisible(reason.replaceAll("[\\r\\n]", ""));
-        if (reason.isEmpty() || reason.length() > MAX_REASON_LENGTH || !isReadable) {
+        if (reason.isEmpty() || reason.codePointCount(0, reason.length()) > MAX_REASON_LENGTH || !isReadable) {
             throw new ProblemException(
                     HttpStatus.BAD_REQUEST, "REASON_INVALID", "A rejection needs a reason with at most 500 characters");
         }

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -68,13 +69,23 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     hasLoginFailed() ? "LOGIN_FAILED" : undefined,
   );
 
+  /** Chosen before the hub said who is logged in. */
+  const earlyChoice = useRef<Language>(undefined);
+
   function showLogin(newLogin: Login) {
     setLogin(newLogin);
     if (newLogin.state !== "LOGGED_IN") return;
     const { profile } = newLogin;
-    // The account decides. A new one takes over what the visitor saw so far.
-    if (profile.language) setLanguage(profile.language);
-    else void changeProfile(profile.csrf, { language }).catch(() => undefined);
+    // Usually the account decides. A new one takes over what the visitor saw.
+    if (profile.language && !earlyChoice.current) {
+      setLanguage(profile.language);
+      return;
+    }
+    const newLanguage = earlyChoice.current ?? language;
+    earlyChoice.current = undefined;
+    void changeProfile(profile.csrf, { language: newLanguage }).catch(
+      () => undefined,
+    );
   }
 
   async function refreshLogin() {
@@ -113,6 +124,9 @@ export function LoginProvider({ children }: { children: ReactNode }) {
 
   async function chooseLanguage(newLanguage: Language) {
     setLanguage(newLanguage);
+    if (login.state === "LOADING" || login.state === "UNREACHABLE") {
+      earlyChoice.current = newLanguage;
+    }
     if (login.state !== "LOGGED_IN") return;
     await changeProfile(login.profile.csrf, { language: newLanguage }).catch(
       // Still applies on this device.

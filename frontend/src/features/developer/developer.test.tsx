@@ -343,6 +343,20 @@ describe("changing the preview image", () => {
     expect(hub.calls).not.toContain(imageCall);
   });
 
+  test("another format is explained without uploading it", async () => {
+    const hub = startHubWith(createGameDetails());
+    openPage("/developer/games/quiz");
+    await screen.findByLabelText("Choose image");
+    chooseFile(
+      "Choose image",
+      new File(["GIF89a"], "cover.gif", { type: "image/gif" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "PNG, JPEG or WebP",
+    );
+    expect(hub.calls).not.toContain(imageCall);
+  });
+
   test("a file that is no image is explained", async () => {
     const hub = startHubWith(createGameDetails());
     hub.answers[imageCall] = () => createProblem(400, "IMAGE_INVALID");
@@ -543,4 +557,24 @@ describe("versions", () => {
       screen.queryByRole("button", { name: /Withdraw/ }),
     ).not.toBeInTheDocument();
   });
+});
+
+test("a reload that fails keeps the page and what was typed", async () => {
+  const hub = startHubWith(createGameDetails());
+  openPage("/developer/games/quiz");
+  fireEvent.change(await screen.findByLabelText("Description"), {
+    target: { value: "Not saved yet" },
+  });
+  hub.answers["POST /developer/games/quiz/versions"] = () => {
+    hub.answers["GET /developer/games"] = failToConnect;
+    return createEmptyAnswer();
+  };
+  fireEvent.change(screen.getByLabelText("Manifest (JSON)"), {
+    target: { value: "{}" },
+  });
+  fireEvent.click(getButton("Submit"));
+
+  expect(await screen.findByText(/^Submitted/)).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("cannot be reached");
+  expect(screen.getByLabelText("Description")).toHaveValue("Not saved yet");
 });

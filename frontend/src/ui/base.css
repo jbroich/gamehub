@@ -206,6 +206,13 @@ button.primary,
   font-weight: 600;
 }
 
+button[type="submit"]:enabled:hover,
+button.primary:enabled:hover,
+.button.primary:hover {
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+
 button.danger {
   border-color: var(--color-error);
   color: var(--color-error);

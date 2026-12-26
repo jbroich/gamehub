@@ -11,6 +11,7 @@ import { getGameName } from "./GameState";
 import { developerTexts } from "./texts";
 
 const maxImageBytes = 1024 * 1024;
+const imageTypes = ["image/png", "image/jpeg", "image/webp"];
 
 export function ImageForm({
   game,
@@ -29,7 +30,9 @@ export function ImageForm({
     setIsSaved(false);
     const hasWorked = await run(async (csrf) => {
       // The hub would refuse it as well, but only after the whole upload.
-      if (image.size > maxImageBytes) throw new HubError("IMAGE_INVALID");
+      if (image.size > maxImageBytes || !imageTypes.includes(image.type)) {
+        throw new HubError("IMAGE_INVALID");
+      }
       await changeImage(csrf, game.slug, image);
       await reload();
     });
@@ -54,7 +57,7 @@ export function ImageForm({
       <FileButton
         id="image"
         label={texts.chooseImage}
-        accept="image/png,image/jpeg,image/webp"
+        accept={imageTypes.join(",")}
         isDisabled={isRunning}
         describedBy={error ? "image-hint image-error" : "image-hint"}
         isInvalid={error !== undefined}

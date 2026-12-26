@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
-import { createLoginUrl, type Language, type Role } from "./api/hub";
+import { createLoginUrl, HubError, type Language, type Role } from "./api/hub";
 import { defineTexts, useLanguage, useTexts } from "./i18n/language";
 import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
+import { ErrorMessage } from "./ui/states";
+import { commonTexts } from "./ui/texts";
 
 const layoutTexts = defineTexts(
   {
@@ -56,10 +58,11 @@ function LanguageSwitch() {
 }
 
 export function Layout() {
-  const { login, notice, logOut } = useLogin();
+  const { login, notice, logOut, refreshLogin } = useLogin();
   const { language } = useLanguage();
   const texts = useTexts(layoutTexts);
   const loginText = useTexts(loginTexts);
+  const common = useTexts(commonTexts);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const previousPathname = useRef(pathname);
@@ -117,6 +120,14 @@ export function Layout() {
           <p className="error notice" role="alert">
             {loginText[notice]}
           </p>
+        )}
+        {login.state === "UNREACHABLE" && (
+          <div className="notice">
+            <ErrorMessage error={new HubError("UNREACHABLE")} />
+            <button type="button" onClick={() => void refreshLogin()}>
+              {common.tryAgain}
+            </button>
+          </div>
         )}
         <Outlet />
       </main>
