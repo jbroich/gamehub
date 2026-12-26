@@ -3,6 +3,7 @@ package dev.gamehub.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.gamehub.support.HubTest;
+import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
@@ -16,7 +17,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -58,13 +58,10 @@ class OpenApiTest extends HubTest {
                     .servers(List.of());
         }
 
-        /** The hub always sends and expects every field. */
+        /** Only fields marked as nullable may be missing. */
         @Bean
-        OpenApiCustomizer everyFieldIsRequired() {
-            return api -> api.getComponents().getSchemas().values().stream()
-                    .filter(schema -> schema.getProperties() != null)
-                    .forEach(schema -> schema.setRequired(List.copyOf(
-                            new TreeSet<String>(schema.getProperties().keySet()))));
+        ModelConverter requiredFields() {
+            return new RequiredFieldsConverter();
         }
 
         /** Otherwise images are described as an object or as encoded text. */

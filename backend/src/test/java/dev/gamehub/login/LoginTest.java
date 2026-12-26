@@ -8,6 +8,8 @@ import dev.gamehub.support.HubTest;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 
@@ -37,6 +39,15 @@ class LoginTest extends HubTest {
                         .results()
                         .map(input -> input.group(1)))
                 .containsExactlyInAnyOrder("locale", "username", "password", "password-confirm");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"de, Benutzername", "en, Username"})
+    void theLoginPageFollowsTheChosenLanguage(String language, String label) {
+        var browser = openBrowser();
+        browser.open("/oauth2/authorization/keycloak?language=" + language);
+
+        assertThat(browser.getPage().body()).contains(label);
     }
 
     @Test

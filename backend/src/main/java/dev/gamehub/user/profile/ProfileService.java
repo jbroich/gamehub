@@ -4,7 +4,10 @@ import dev.gamehub.platform.LoginSessions;
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.user.AccountDeleted;
 import java.time.Clock;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,19 +38,35 @@ public class ProfileService {
         userRepository.insertIfMissing(UUID.randomUUID(), keycloakSubject, username, clock.instant());
     }
 
+    /** @param language null until the player or their browser has chosen one */
+    record Preferences(String displayName, Language language) {}
+
     @Transactional(readOnly = true)
-    String getDisplayName(String keycloakSubject) {
-        return findUser(keycloakSubject).getDisplayName();
+    Preferences getPreferences(String keycloakSubject) {
+        var user = findUser(keycloakSubject);
+        return new Preferences(user.getDisplayName(), user.getLanguage());
     }
 
+    /** Leaves everything unchanged that is null. */
     @Transactional
-    void changeDisplayName(String keycloakSubject, String newDisplayName) {
-        var displayName = DisplayName.parse(newDisplayName)
+    void changePreferences(String keycloakSubject, String newDisplayName, Language newLanguage) {
+        var user = findUser(keycloakSubject);
+        if (newDisplayName != null) user.changeDisplayName(parseDisplayName(newDisplayName));
+        if (newLanguage != null) user.changeLanguage(newLanguage);
+    }
+
+    private static DisplayName parseDisplayName(String enteredName) {
+        return DisplayName.parse(enteredName)
                 .orElseThrow(() -> new ProblemException(
                         HttpStatus.BAD_REQUEST,
                         "DISPLAY_NAME_INVALID",
                         "A display name has 2 to 20 visible characters and at least one letter or digit"));
-        findUser(keycloakSubject).changeDisplayName(displayName);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, String> findDisplayNames(Collection<UUID> userIds) {
+        return userRepository.findByIdIn(userIds).stream()
+                .collect(Collectors.toMap(AppUser::getId, AppUser::getDisplayName));
     }
 
     @Transactional(readOnly = true)

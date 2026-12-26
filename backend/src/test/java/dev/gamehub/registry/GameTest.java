@@ -126,6 +126,24 @@ class GameTest extends RegistryTest {
     }
 
     @Test
+    void theDeveloperIsNamedWithTheCurrentDisplayName() {
+        createGame();
+        approveVersion("1.0.0");
+        submitVersion("1.1.0");
+        developer.callApi("PATCH", "/api/v1/me", toJson(Map.of("displayName", "Dana the Developer")));
+
+        var gameInCatalog = openBrowser().callApi("/api/v1/games/" + slug).parseJson();
+        assertThat(gameInCatalog.path("developerName").asString()).isEqualTo("Dana the Developer");
+        assertThat(findOwnGame().path("developerName").asString()).isEqualTo("Dana the Developer");
+        assertThat(admin.callApi("/api/v1/admin/versions?status=SUBMITTED")
+                        .parseJson()
+                        .valueStream()
+                        .filter(submitted -> submitted.path("slug").asString().equals(slug))
+                        .map(submitted -> submitted.path("developerName").asString()))
+                .containsExactly("Dana the Developer");
+    }
+
+    @Test
     void theCatalogIsPublicAndSortedByName() {
         createGame();
         approveVersion("1.0.0");

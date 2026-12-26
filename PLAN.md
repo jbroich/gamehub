@@ -94,10 +94,11 @@ Create games, submit a manifest, resolve the digest, approve, disable.
 - [x] Withdrawing a version brings back the one approved before it, if its image still exists
 
 ### 2.3 Frontend foundation and catalog (M), after 2.2
-Dark theme, navigation, game overview, detail page, simple pages for submission and approval.
-- [ ] Usable from a width of 360 pixels and entirely by keyboard
-- [ ] Loading, empty and error states are designed
-- [ ] An approved game appears without restarting the hub
+Dark theme, navigation, game overview, detail page, simple pages for submission and approval. In German and English. Designed for PC screens first, because most games are played there.
+- [x] Usable from a width of 360 pixels and entirely by keyboard
+- [x] Loading, empty and error states are designed
+- [x] An approved game appears without restarting the hub
+- [x] German and English, stored in the account
 
 ## Phase 3: Lobby
 
@@ -209,6 +210,7 @@ In the suggested order, to be broken down after acceptance:
 6. Achievements, which require an extension of the contract
 7. Copying images to our own registry and preloading them on the nodes
 8. Multiple hub replicas
+9. A more playful user interface, for example a 3D lobby or a 3D game selection
 
 ## Progress
 
@@ -217,5 +219,5 @@ In the suggested order, to be broken down after acceptance:
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
-| 2 | In progress: 2.1 and 2.2 done |
+| 2 | Done |
 | 3 to 6 | Open |

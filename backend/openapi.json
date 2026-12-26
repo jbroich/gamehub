@@ -6,6 +6,9 @@
           "description" : {
             "type" : "string"
           },
+          "developerName" : {
+            "type" : "string"
+          },
           "hasImage" : {
             "type" : "boolean"
           },
@@ -71,6 +74,9 @@
           "description" : {
             "type" : "string"
           },
+          "developerName" : {
+            "type" : "string"
+          },
           "hasImage" : {
             "type" : "boolean"
           },
@@ -110,6 +116,10 @@
           "displayName" : {
             "type" : "string"
           },
+          "language" : {
+            "enum" : [ "DE", "EN" ],
+            "type" : "string"
+          },
           "roles" : {
             "items" : {
               "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
@@ -125,9 +135,12 @@
         "properties" : {
           "displayName" : {
             "type" : "string"
+          },
+          "language" : {
+            "enum" : [ "DE", "EN" ],
+            "type" : "string"
           }
         },
-        "required" : [ "displayName" ],
         "type" : "object"
       },
       "Rejection" : {
@@ -141,6 +154,9 @@
       },
       "ReviewedVersion" : {
         "properties" : {
+          "developerName" : {
+            "type" : "string"
+          },
           "slug" : {
             "type" : "string"
           },
