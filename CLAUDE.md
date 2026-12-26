@@ -89,6 +89,7 @@ A new game must never require a change to the hub. No game name, no game ID and 
 ## Git and Documentation
 
 - One branch and one pull request per work package. Commits follow Conventional Commits, for example `feat(lobby): hand over host when leaving`.
+- The project owner is the author of every commit, also in repositories of games built for this project. Claude only appears as `Co-Authored-By`. Before the first commit, take over name and address from the merge commits: `git log -1 --merges --format='%an <%ae>' origin/main`, then set `git config author.name` and `git config author.email`. Do not rewrite existing history for this.
 - ADRs go in `docs/adr/NNN-title.md` with context, decision, alternatives and consequences. Accepted ADRs are superseded, not rewritten.
 - Everything in the repository is in English: code, comments, documentation, commits and pull requests.
 - Comments explain why.
