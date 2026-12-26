@@ -1,9 +1,15 @@
 :root {
   color-scheme: dark;
   --color-bg: #11151c;
+  --color-surface: #1c222d;
+  --color-border: #66718a;
   --color-text: #edf0f5;
   --color-text-muted: #a7b0bf;
+  --color-accent: #8ab4f8;
+  --color-error: #ff9c94;
+  --space-2: 0.5rem;
   --space-4: 1rem;
   --space-8: 2rem;
+  --radius: 0.5rem;
   --page-width: 72rem;
 }

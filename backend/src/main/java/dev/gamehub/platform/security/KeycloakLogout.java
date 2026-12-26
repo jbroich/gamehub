@@ -1,0 +1,62 @@
+package dev.gamehub.platform.security;
+
+import dev.gamehub.platform.web.Problems;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+
+/** Logs out of Keycloak too, otherwise the next click on "Log in" would need no password. */
+@Component
+class KeycloakLogout implements LogoutHandler, LogoutSuccessHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(KeycloakLogout.class);
+    private static final String FAILED = KeycloakLogout.class.getName() + ".failed";
+
+    private final OAuth2AuthorizedClientRepository authorizedClients;
+    private final KeycloakClient keycloak;
+    private final Problems problems;
+
+    KeycloakLogout(OAuth2AuthorizedClientRepository authorizedClients, KeycloakClient keycloak, Problems problems) {
+        this.authorizedClients = authorizedClients;
+        this.keycloak = keycloak;
+        this.problems = problems;
+    }
+
+    @Override
+    public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        if (authentication == null) return;
+        OAuth2AuthorizedClient client =
+                authorizedClients.loadAuthorizedClient(LoginConfiguration.KEYCLOAK, authentication, request);
+        if (client == null || client.getRefreshToken() == null) return;
+        try {
+            keycloak.logout(client.getRefreshToken().getTokenValue());
+        } catch (RestClientException e) {
+            log.warn("Keycloak did not confirm a logout: {}", e.getMessage());
+            request.setAttribute(FAILED, true);
+        }
+    }
+
+    @Override
+    public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
+            throws IOException {
+        if (request.getAttribute(FAILED) == null) {
+            response.setStatus(HttpStatus.NO_CONTENT.value());
+        } else {
+            problems.send(
+                    response,
+                    HttpStatus.BAD_GATEWAY,
+                    "LOGOUT_INCOMPLETE",
+                    "Logged out of the GameHub, but the login service did not answer");
+        }
+    }
+}

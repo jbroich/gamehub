@@ -1,0 +1,30 @@
+package dev.gamehub.user.profile;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+/** Deliberately without email address and real name, see ADR 017. */
+@Entity
+@Table(schema = "user_account", name = "app_user")
+class AppUser {
+
+    @Id
+    private UUID id;
+
+    private String keycloakSubject;
+    private String displayName;
+    private Instant createdAt;
+
+    protected AppUser() {}
+
+    String displayName() {
+        return displayName;
+    }
+
+    void rename(DisplayName name) {
+        displayName = name.value();
+    }
+}

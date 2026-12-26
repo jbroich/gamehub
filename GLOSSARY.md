@@ -4,6 +4,14 @@ Platform on which groups of players meet and play independently developed browse
 
 ## Language
 
+**Username**:
+Name with which a person logs in. It is unique, never changes, and nobody else needs to know it.
+_Avoid_: Login, account name
+
+**Display Name**:
+Name under which other players see a person. It can be changed and does not have to be unique.
+_Avoid_: Nickname, username
+
 **Lobby**:
 Group of players who meet before a game and return to after it.
 _Avoid_: Room, party

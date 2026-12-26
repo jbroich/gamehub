@@ -23,7 +23,7 @@ docker compose up --wait
 | Keycloak | http://localhost:8180 | `admin` / `admin-local` |
 | Traefik for game instances | `http://gs-<id>.play.localhost:8088` | |
 
-Test users in the `gamehub` realm, each with their username as password: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). All credentials are only valid locally, and the services are only reachable from your own machine.
+Test users in the `gamehub` realm: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). The password is the username followed by `-local`, for example `mia-local`. All credentials are only valid locally, and the services are only reachable from your own machine.
 
 - Stop: `docker compose down`
 - Reset the database: `docker compose down --volumes`
@@ -40,6 +40,15 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
+The tests need Docker, they start their own PostgreSQL and Keycloak. `spring-boot:run` needs the local environment from above and uses the profile `local`.
+
+After a change to the API, update its description and the types of the frontend:
+
+```sh
+./mvnw test -Dtest=OpenApiTest -Dopenapi.update=true
+cd ../frontend && npm run generate:api
+```
+
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 ## Frontend
@@ -51,6 +60,8 @@ cd frontend
 npm ci
 npm run dev
 ```
+
+Then open http://localhost:5173. The development server forwards requests to the hub. The login needs a browser that accepts secure cookies on `localhost`, such as Chrome, Edge or Firefox. Safari does not.
 
 `npm run check` runs the format check, lint, tests and build.
 

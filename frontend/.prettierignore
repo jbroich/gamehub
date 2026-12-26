@@ -1,2 +1,4 @@
 dist
 package-lock.json
+# Generated, see generate:api
+src/api/schema.ts

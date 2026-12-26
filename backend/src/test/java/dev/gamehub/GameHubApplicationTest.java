@@ -2,20 +2,19 @@ package dev.gamehub;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.gamehub.support.HubTest;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.api.model.Quantity;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
 @AutoConfigureMockMvc
-class GameHubApplicationTest {
+class GameHubApplicationTest extends HubTest {
 
     @Autowired
     private MockMvcTester mvc;
