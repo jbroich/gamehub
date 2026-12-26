@@ -1,0 +1,10 @@
+#!/bin/sh
+# What the instance knows and what it may do, one "name=value" per line.
+printf 'Status: 200 OK\r\nContent-Type: text/plain\r\n\r\n'
+env
+echo "user=$(id -u)"
+echo "capabilities=$(sed -n 's/^CapBnd:\t//p' /proc/self/status)"
+echo "no-new-privileges=$(sed -n 's/^NoNewPrivs:\t//p' /proc/self/status)"
+echo "memory-limit=$(cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null | head -n 1)"
+if touch /www/written 2>/dev/null; then echo "root-writable=yes"; else echo "root-writable=no"; fi
+if touch /tmp/written 2>/dev/null; then echo "tmp-writable=yes"; else echo "tmp-writable=no"; fi

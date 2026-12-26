@@ -1,0 +1,7 @@
+#!/bin/sh
+# The variable is only for the tests: a game that needs forever to get ready.
+if [ "$NEVER_READY" = "true" ]; then
+  printf 'Status: 503 Service Unavailable\r\n\r\n'
+else
+  printf 'Status: 200 OK\r\n\r\n'
+fi

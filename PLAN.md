@@ -136,12 +136,8 @@ Tested against a simulated orchestrator.
 - [x] A hub restart does not abort any running session
 
 ### 4.3 Docker adapter (M), after 0.2 and 4.2
-- [ ] The shared orchestrator test suite is green
-- [ ] Game addresses work in Chrome, Firefox and Edge
-
-From 4.1: `SessionProperties.createInstanceAddress` creates the address of an instance, and the hub listens for games on port 8081.
-
-From 4.2: the adapter implements `GameInstanceOrchestrator`. Until then nothing starts games, and the hub says so when it starts. `ensureStarted` must not wait for the download of an image. A session ID says everything about the names (`SessionId.toInstanceName`).
+- [x] The shared orchestrator test suite is green
+- [x] Game addresses work in Chrome, Firefox and Edge
 
 ### 4.4 Start and return in the frontend (S), after 3.2, 4.3 and 1.3
 - [ ] Automated browser test: two players log in, play the quiz and see the result in the lobby
@@ -157,6 +153,8 @@ From 4.1: the reason of a game (`abortReason`) is untrusted text. The name of a 
 - [ ] After a stop, the Secret, Pod, Service and Ingress are gone
 - [ ] An exhausted quota results in `CAPACITY_EXHAUSTED`, a missing image in `IMAGE_UNAVAILABLE`
 - [ ] `RUNNING` is only set once the instance responds through Traefik
+
+From 4.3: the adapter extends `OrchestratorTest`, which contains everything the reconciler relies on. `CAPACITY_EXHAUSTED` and the end of an instance after its maximum lifetime are not in there yet, because Docker offers neither.
 
 ### 5.2 Games namespace (M), after 0.4
 In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod security.
@@ -230,5 +228,5 @@ In the suggested order, to be broken down after acceptance:
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
-| 4 | In progress: 4.1 and 4.2 done |
+| 4 | In progress: 4.1 to 4.3 done |
 | 5 to 6 | Open |
