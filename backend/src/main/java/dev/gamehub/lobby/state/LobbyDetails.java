@@ -1,5 +1,6 @@
 package dev.gamehub.lobby.state;
 
+import dev.gamehub.session.Participation;
 import dev.gamehub.session.SessionDetails;
 import java.util.List;
 import java.util.UUID;
@@ -39,12 +40,20 @@ public record LobbyDetails(
      * @param ready always true for the host
      * @param you whether this is the player who asked
      * @param connected whether the player has the lobby open. Short interruptions do not count.
+     * @param participation whether the player can enter the active session
      */
     public record LobbyMember(
-            UUID userId, String displayName, boolean host, boolean ready, boolean you, boolean connected) {
+            UUID userId,
+            String displayName,
+            boolean host,
+            boolean ready,
+            boolean you,
+            boolean connected,
+            Participation participation) {
 
         private LobbyMember showTo(UUID viewerUserId) {
-            return new LobbyMember(userId, displayName, host, ready, userId.equals(viewerUserId), connected);
+            return new LobbyMember(
+                    userId, displayName, host, ready, userId.equals(viewerUserId), connected, participation);
         }
     }
 }

@@ -4,6 +4,7 @@ import dev.gamehub.lobby.state.LobbyDetails.LobbyGame;
 import dev.gamehub.lobby.state.LobbyDetails.LobbyMember;
 import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.GameSessions;
+import dev.gamehub.session.Participation;
 import dev.gamehub.user.UserDirectory;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +51,7 @@ public class LobbyDescriber {
     private List<LobbyMember> describeMembers(Lobby lobby, UUID viewerUserId) {
         var userIds = lobby.getUserIdsByJoining();
         var displayNames = userDirectory.findDisplayNames(userIds);
+        var participations = gameSessions.findParticipations(lobby.getId());
         return userIds.stream()
                 .map(userId -> new LobbyMember(
                         userId,
@@ -57,7 +59,8 @@ public class LobbyDescriber {
                         lobby.isHost(userId),
                         lobby.isReady(userId),
                         userId.equals(viewerUserId),
-                        lobbyPresence.isConnected(userId, lobby.getJoinedAt(userId))))
+                        lobbyPresence.isConnected(userId, lobby.getJoinedAt(userId)),
+                        participations.getOrDefault(userId, Participation.NONE)))
                 .toList();
     }
 }

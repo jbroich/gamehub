@@ -56,6 +56,12 @@ export const errorTexts = defineTexts<Record<string, string>>(
     NOT_THE_HOST: "Das kann nur der Host der Lobby.",
     LOBBY_IN_GAME: "Das geht nicht, solange ein Spiel läuft.",
     TOO_MANY_PLAYERS: "Für dieses Spiel sind zu viele Spieler in der Lobby.",
+    TOO_FEW_PLAYERS: "Für dieses Spiel sind zu wenige Spieler in der Lobby.",
+    LOBBY_NOT_READY: "Es sind nicht mehr alle bereit.",
+    GAME_NOT_PLAYABLE:
+      "Dieses Spiel kann gerade nicht gespielt werden. Such ein anderes aus.",
+    SESSION_NOT_FOUND: "Bei diesem Spiel bist du nicht dabei.",
+    SESSION_NOT_RUNNING: "Dieses Spiel läuft gerade nicht.",
   },
   {
     UNKNOWN: "That did not work. Please try again.",
@@ -94,5 +100,11 @@ export const errorTexts = defineTexts<Record<string, string>>(
     NOT_THE_HOST: "Only the host of the lobby can do that.",
     LOBBY_IN_GAME: "This is not possible while a game is running.",
     TOO_MANY_PLAYERS: "There are too many players in the lobby for this game.",
+    TOO_FEW_PLAYERS: "There are too few players in the lobby for this game.",
+    LOBBY_NOT_READY: "Not everyone is ready anymore.",
+    GAME_NOT_PLAYABLE:
+      "This game cannot be played at the moment. Choose another one.",
+    SESSION_NOT_FOUND: "You do not take part in this game.",
+    SESSION_NOT_RUNNING: "This game is not running at the moment.",
   },
 );

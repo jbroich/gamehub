@@ -14,21 +14,29 @@ import { LobbyEnded } from "./LobbyEnded";
 import { LobbyStatus } from "./LobbyStatus";
 import { MemberList } from "./MemberList";
 import { ReadyButton } from "./ReadyButton";
+import { SessionPanel } from "./SessionPanel";
+import { StartGame } from "./StartGame";
 import { lobbyTexts } from "./texts";
+import { useGameEntry } from "./useGameEntry";
 import { useLobbyConnection } from "./useLobbyConnection";
 import { useLobbyNews } from "./useLobbyNews";
 
-export function LobbyPage() {
+export function LobbyPage({
+  leaveTo,
+}: {
+  /** Opens a page outside of the hub, here the game. */
+  leaveTo: (address: string) => void;
+}) {
   const texts = useTexts(lobbyTexts);
   return (
     <>
       <h1>{texts.title}</h1>
-      <RequireLogin>{() => <CurrentLobby />}</RequireLogin>
+      <RequireLogin>{() => <CurrentLobby leaveTo={leaveTo} />}</RequireLogin>
     </>
   );
 }
 
-function CurrentLobby() {
+function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
   const texts = useTexts(lobbyTexts);
   const { loading, reload } = useLoading(findCurrentLobby);
   // The player may come back into the same lobby, which then starts over.
@@ -47,6 +55,7 @@ function CurrentLobby() {
             key={reloadCount}
             loadedLobby={loadedLobby}
             loadAgain={loadAgain}
+            leaveTo={leaveTo}
           />
         ) : (
           <EmptyMessage>
@@ -65,9 +74,11 @@ function CurrentLobby() {
 function JoinedLobby({
   loadedLobby,
   loadAgain,
+  leaveTo,
 }: {
   loadedLobby: LobbyDetails;
   loadAgain: () => Promise<void>;
+  leaveTo: (address: string) => void;
 }) {
   const view = useLobbyConnection(loadedLobby);
   const leaving = useAction();
@@ -88,7 +99,11 @@ function JoinedLobby({
   }
   const isInterrupted = view.state === "INTERRUPTED";
   return (
-    <LobbyContent lobby={view.lobby} isInterrupted={isInterrupted}>
+    <LobbyContent
+      lobby={view.lobby}
+      isInterrupted={isInterrupted}
+      leaveTo={leaveTo}
+    >
       <LeaveLobby
         lobby={view.lobby}
         error={leaving.error}
@@ -102,15 +117,20 @@ function JoinedLobby({
 function LobbyContent({
   lobby,
   isInterrupted,
+  leaveTo,
   children,
 }: {
   lobby: LobbyDetails;
   isInterrupted: boolean;
+  leaveTo: (address: string) => void;
   /** How to leave the lobby. */
   children: ReactNode;
 }) {
   const texts = useTexts(lobbyTexts);
   const news = useLobbyNews(lobby);
+  // Not in the panel, which only appears together with the game. It could not
+  // tell a game that just got ready from one the player came back from.
+  const gameEntry = useGameEntry(lobby, leaveTo);
   const you = lobby.members.find((member) => member.you);
   const isHost = you?.host ?? false;
   return (
@@ -122,6 +142,15 @@ function LobbyContent({
       <p role="status" className="lobby-news">
         {news.map(({ about, name }) => texts.news[about](name)).join(" ")}
       </p>
+      {lobby.session && (
+        <SessionPanel
+          lobby={lobby}
+          session={lobby.session}
+          isHost={isHost}
+          isInterrupted={isInterrupted}
+          gameEntry={gameEntry}
+        />
+      )}
       <div className="columns">
         <section className="panel">
           <h2>{texts.members(lobby.members.length, lobby.game.maxPlayers)}</h2>
@@ -131,6 +160,7 @@ function LobbyContent({
             isHost={isHost}
             isInterrupted={isInterrupted}
           />
+          {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
           {you && !isHost && (
             <ReadyButton
               lobbyId={lobby.id}

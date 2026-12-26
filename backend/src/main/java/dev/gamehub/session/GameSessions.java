@@ -3,12 +3,15 @@ package dev.gamehub.session;
 import dev.gamehub.registry.GameVersionSummary;
 import dev.gamehub.session.lifecycle.GameSession;
 import dev.gamehub.session.lifecycle.GameSessionRepository;
+import dev.gamehub.session.lifecycle.Participant;
 import dev.gamehub.session.lifecycle.SessionDescriber;
 import dev.gamehub.session.lifecycle.SessionLifecycle;
 import dev.gamehub.session.ticket.TicketService;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +61,19 @@ public class GameSessions {
                 // Only then by time, because the clock of a server can be set back.
                 .or(() -> sessionRepository.findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId))
                 .map(SessionDescriber::describeSession);
+    }
+
+    /** Everyone who may enter the active session of the lobby, by their user ID. Empty if there is none. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Participation> findParticipations(UUID lobbyId) {
+        return sessionRepository.findActiveByLobbyId(lobbyId).stream()
+                .flatMap(session -> session.getParticipants().values().stream())
+                // Without players who deleted their account.
+                .filter(participant -> participant.getUserId() != null && !participant.isAccessRevoked())
+                .collect(Collectors.toMap(
+                        Participant::getUserId,
+                        participant ->
+                                participant.getJoinedAt() == null ? Participation.NOT_ENTERED : Participation.ENTERED));
     }
 
     /** Locks the session and returns the ID of its lobby. Refuses with {@code SESSION_NOT_FOUND}. */

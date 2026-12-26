@@ -230,6 +230,10 @@
           "host" : {
             "type" : "boolean"
           },
+          "participation" : {
+            "enum" : [ "NONE", "NOT_ENTERED", "ENTERED" ],
+            "type" : "string"
+          },
           "ready" : {
             "type" : "boolean"
           },
@@ -241,7 +245,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "connected", "displayName", "host", "ready", "userId", "you" ],
+        "required" : [ "connected", "displayName", "host", "participation", "ready", "userId", "you" ],
         "type" : "object"
       },
       "ParticipantResult" : {

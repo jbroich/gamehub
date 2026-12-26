@@ -12,6 +12,7 @@ export function createMember(
     ready: false,
     you: false,
     connected: true,
+    participation: "NONE",
     ...changes,
   };
 }

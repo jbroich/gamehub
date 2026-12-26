@@ -28,7 +28,7 @@ export function App({
               <Route index element={<CatalogPage />} />
               <Route path="games/:slug" element={<GamePage />} />
               <Route path="join/:inviteCode" element={<JoinPage />} />
-              <Route path="lobby" element={<LobbyPage />} />
+              <Route path="lobby" element={<LobbyPage leaveTo={leaveTo} />} />
               <Route path="developer" element={<DeveloperPage />} />
               <Route
                 path="developer/games/:slug"
