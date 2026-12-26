@@ -57,7 +57,7 @@ Throwaway prototype for the biggest infrastructure risks. **Needs:** domain, DNS
 
 ### 1.1 Contract v1 (M), after 0.1
 Manifest schema, OpenAPI file and developer guide.
-- [ ] CI validates the schema, OpenAPI and all examples
+- [x] CI validates the schema, OpenAPI and all examples
 - [x] The guide covers every obligation with an example that uses only HTTP, without an SDK
 
 ### 1.2 Mock hub (M), after 1.1
@@ -210,5 +210,5 @@ In the suggested order, to be broken down after acceptance:
 |---|---|
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
-| 1 | In progress: 1.1 done except for the first run in CI |
+| 1 | In progress: 1.1 done |
 | 2 to 6 | Open |
