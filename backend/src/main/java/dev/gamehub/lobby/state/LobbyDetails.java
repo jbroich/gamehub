@@ -21,6 +21,13 @@ public record LobbyDetails(
         List<LobbyMember> members,
         @Nullable SessionDetails session) {
 
+    /** The same lobby from the view of this member. */
+    public LobbyDetails showTo(UUID viewerUserId) {
+        var membersForViewer =
+                members.stream().map(member -> member.showTo(viewerUserId)).toList();
+        return new LobbyDetails(id, inviteCode, status, revision, game, membersForViewer, session);
+    }
+
     /**
      * @param playable false if the game was disabled or has no approved version anymore, so that the host has to choose
      *     another one
@@ -31,6 +38,13 @@ public record LobbyDetails(
     /**
      * @param ready always true for the host
      * @param you whether this is the player who asked
+     * @param connected whether the player has the lobby open. Short interruptions do not count.
      */
-    public record LobbyMember(UUID userId, String displayName, boolean host, boolean ready, boolean you) {}
+    public record LobbyMember(
+            UUID userId, String displayName, boolean host, boolean ready, boolean you, boolean connected) {
+
+        private LobbyMember showTo(UUID viewerUserId) {
+            return new LobbyMember(userId, displayName, host, ready, userId.equals(viewerUserId), connected);
+        }
+    }
 }

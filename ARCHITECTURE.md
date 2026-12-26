@@ -538,7 +538,7 @@ There are also technical tables for Spring Session and Spring Modulith. Friendsh
 
 Base path `/api/v1`, authentication through the session cookie. The OpenAPI description `backend/openapi.json` is generated from the code, and the TypeScript types are generated from it. Tests notice if one of them is outdated.
 
-The login starts at `/oauth2/authorization/keycloak`, optionally with `?language=de` or `en`, and ends on the start page.
+The login starts at `/oauth2/authorization/keycloak`, optionally with `?language=de` or `en`, and ends on the start page. With `returnTo`, it ends on the page of a game or in the lobby of an invitation link (`/join/<code>`) instead. Other addresses are ignored, so that no link leads to a fake page.
 
 Fields without a value are left out of answers. The OpenAPI description lists them as not required.
 
@@ -578,7 +578,16 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/versions/{id}/withdraw` | Withdraw an approved version | admin |
 | `PUT /admin/games/{slug}/status` | Enable or disable | admin |
 
-**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state with its `revision` after every change. After a lost connection, reconnecting is enough. Each client fetches its one-time code itself, it is never distributed over the WebSocket.
+**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). The hub closes connections with these codes:
+
+| Code | Reason |
+|---|---|
+| 4000 | The login has to be checked again, connect right away |
+| 4001 | The host removed the player |
+| 4002 | The lobby was closed |
+| 4003 | The player left the lobby, for example in another tab |
+
+Each client fetches its one-time code itself, it is never distributed over the WebSocket.
 
 **Errors:** `application/problem+json` according to RFC 9457 with an additional, stable `code` field:
 
@@ -600,6 +609,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - Members set their own ready status, nobody can do it for others. The host always counts as ready.
 - A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all.
 - The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
+- Whoever closes the page or loses the connection stays a member. The others see it after about 5 seconds, or after 15 if the network disappears without ending the connection.
 - Players can join while a game is running. They wait for the next session.
 - If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good.
 - The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.

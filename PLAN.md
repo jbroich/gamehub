@@ -109,12 +109,12 @@ Create, join by code, ready status, host permissions, leave.
 - [x] Join attempts are rate-limited
 
 ### 3.2 Real time and lobby view (M), after 2.3 and 3.1
-- [ ] Changes appear for all members within one second
-- [ ] After a lost connection, the state is correct again
-- [ ] Non-members and foreign origins cannot connect
-- [ ] An open connection notices a disabled account and an ended login within a minute (ADR 018)
-- [ ] Invitation by code and link, the link survives a required login
-- [ ] Changes that do not come from the lobby itself also appear: display names, a new version of the game, a disabled game, closing after inactivity
+- [x] Changes appear for all members within one second
+- [x] After a lost connection, the state is correct again
+- [x] Non-members and foreign origins cannot connect
+- [x] An open connection notices a disabled account and an ended login within a minute (ADR 018)
+- [x] Invitation by code and link, the link survives a required login
+- [x] Changes that do not come from the lobby itself also appear: display names, a new version of the game, a disabled game, closing after inactivity
 
 ## Phase 4: Local Session
 
@@ -229,6 +229,6 @@ In the suggested order, to be broken down after acceptance:
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
-| 3 | In progress: 3.1 done |
+| 3 | Done |
 | 4 | In progress: 4.1 done |
 | 5 to 6 | Open |

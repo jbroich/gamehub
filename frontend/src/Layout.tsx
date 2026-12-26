@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
-import { createLoginUrl, HubError, type Language, type Role } from "./api/hub";
+import { HubError, type Language, type Role } from "./api/hub";
 import { defineTexts, useLanguage, useTexts } from "./i18n/language";
 import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
+import { useLoginUrl } from "./login/useLoginUrl";
 import { ErrorMessage } from "./ui/states";
 import { commonTexts } from "./ui/texts";
 
@@ -13,6 +14,7 @@ const layoutTexts = defineTexts(
     skip: "Zum Inhalt",
     navigation: "Hauptnavigation",
     games: "Spiele",
+    lobby: "Lobby",
     developer: "Meine Spiele",
     admin: "Freigaben",
     profile: "Profil",
@@ -22,6 +24,7 @@ const layoutTexts = defineTexts(
     skip: "Skip to content",
     navigation: "Main navigation",
     games: "Games",
+    lobby: "Lobby",
     developer: "My games",
     admin: "Approvals",
     profile: "Profile",
@@ -59,7 +62,7 @@ function LanguageSwitch() {
 
 export function Layout() {
   const { login, notice, logOut, refreshLogin } = useLogin();
-  const { language } = useLanguage();
+  const loginUrl = useLoginUrl();
   const texts = useTexts(layoutTexts);
   const loginText = useTexts(loginTexts);
   const common = useTexts(commonTexts);
@@ -89,6 +92,9 @@ export function Layout() {
           <NavLink to="/" end>
             {texts.games}
           </NavLink>
+          {login.state === "LOGGED_IN" && (
+            <NavLink to="/lobby">{texts.lobby}</NavLink>
+          )}
           {roles.includes("DEVELOPER") && (
             <NavLink to="/developer">{texts.developer}</NavLink>
           )}
@@ -109,7 +115,7 @@ export function Layout() {
             </>
           )}
           {login.state === "LOGGED_OUT" && (
-            <a className="button primary" href={createLoginUrl(language)}>
+            <a className="button primary" href={loginUrl}>
               {loginText.logIn}
             </a>
           )}

@@ -1,6 +1,7 @@
 package dev.gamehub.registry.game;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
@@ -10,6 +11,7 @@ import java.util.UUID;
 
 /** A game with a permanent slug. Its name is part of the versions, because it needs an approval. */
 @Entity
+@EntityListeners(GameChangePublisher.class)
 @Table(schema = "registry", name = "game")
 public class Game {
 

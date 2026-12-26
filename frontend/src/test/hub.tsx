@@ -80,12 +80,18 @@ export function startHub({
   return hub;
 }
 
-/** Opens the hub like a browser at the given address. */
-export function openPage(path: string) {
+/**
+ * Opens the hub like a browser at the given address.
+ *
+ * @param isStrict whether React runs every effect twice, like during development
+ */
+export function openPage(path: string, { isStrict = false } = {}) {
   window.history.replaceState(null, "", path);
   const leaveTo = vi.fn();
-  render(<App leaveTo={leaveTo} />);
-  return { leaveTo };
+  const { unmount } = render(<App leaveTo={leaveTo} />, {
+    reactStrictMode: isStrict,
+  });
+  return { leaveTo, closePage: unmount };
 }
 
 export const getButton = (name: string) => screen.getByRole("button", { name });

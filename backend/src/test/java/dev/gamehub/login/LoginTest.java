@@ -63,6 +63,33 @@ class LoginTest extends HubTest {
         assertThat(browser.getPage().address()).hasToString(Browser.HUB + "/");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "/join/ABCD2345, /join/ABCD2345",
+        "/games/quiz-battle, /games/quiz-battle",
+        "//evil.example/join/ABCD2345, /",
+        "https://evil.example, /",
+        "/join/..%2F..%2Fapi, /",
+        "/profile, /"
+    })
+    void theLoginLeadsBackToKnownPagesOnly(String wantedPath, String reachedPath) {
+        var browser = openBrowser();
+        browser.open("/oauth2/authorization/keycloak?returnTo=" + wantedPath);
+        browser.submit(Map.of("username", "mia", "password", "mia-local"));
+
+        assertThat(browser.getPage().address()).hasToString(Browser.HUB + reachedPath);
+    }
+
+    @Test
+    void anInterruptedLoginDoesNotDecideWhereTheNextOneLeads() {
+        var browser = openBrowser();
+        browser.open("/oauth2/authorization/keycloak?returnTo=/join/ABCD2345");
+
+        browser.login("mia");
+
+        assertThat(browser.getPage().address()).hasToString(Browser.HUB + "/");
+    }
+
     @Test
     void rolesComeFromKeycloak() {
         var admin = openBrowser().login("admin");

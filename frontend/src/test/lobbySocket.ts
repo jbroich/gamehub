@@ -1,0 +1,97 @@
+import { act } from "@testing-library/react";
+import { vi } from "vitest";
+
+import type { LobbyDetails } from "../api/hub";
+
+/** The close code of a browser if the connection just breaks. */
+const abnormalClosure = 1006;
+
+/**
+ * Stands in for the WebSocket of the browser. Like there, nothing happens
+ * before the code that opened it has finished.
+ */
+class FakeWebSocket {
+  readyState: number = WebSocket.CONNECTING;
+  onmessage: ((message: { data: string }) => void) | null = null;
+  onclose: ((closing: { code: number }) => void) | null = null;
+
+  constructor(readonly url: string) {}
+
+  /** The browser ends the connection. */
+  close() {
+    if (this.readyState === WebSocket.CLOSED) return;
+    this.readyState = WebSocket.CLOSING;
+    queueMicrotask(() => this.end(abnormalClosure));
+  }
+
+  receive(lobby: LobbyDetails) {
+    if (this.readyState !== WebSocket.OPEN) return;
+    this.onmessage?.({ data: JSON.stringify(lobby) });
+  }
+
+  end(code: number) {
+    if (this.readyState === WebSocket.CLOSED) return;
+    this.readyState = WebSocket.CLOSED;
+    this.onclose?.({ code });
+  }
+}
+
+/** The side of the hub: decides what becomes of every new connection. */
+export function startLobbySocket(lobby: LobbyDetails) {
+  const lobbySocket = {
+    /** What a new connection gets to see first. */
+    lobby,
+    /** What happens to new connections. */
+    answer: "SEND_LOBBY" as "SEND_LOBBY" | "STAY_SILENT" | "REFUSE",
+    /** Every connection so far. */
+    connections: [] as FakeWebSocket[],
+
+    countOpen: () =>
+      lobbySocket.connections.filter(
+        ({ readyState }) => readyState === WebSocket.OPEN,
+      ).length,
+
+    /** Something has changed, so everyone gets the new lobby. */
+    send: (changes: Partial<LobbyDetails>) =>
+      act(async () => {
+        lobbySocket.lobby = { ...lobbySocket.lobby, ...changes };
+        for (const connection of lobbySocket.connections) {
+          connection.receive(lobbySocket.lobby);
+        }
+      }),
+
+    /** Ends every connection, without a code as if the network was gone. */
+    close: (code = abnormalClosure) =>
+      act(async () => {
+        for (const connection of [...lobbySocket.connections]) {
+          connection.end(code);
+        }
+      }),
+  };
+
+  function answerConnection(connection: FakeWebSocket) {
+    if (connection.readyState !== WebSocket.CONNECTING) return;
+    if (lobbySocket.answer === "REFUSE") {
+      connection.end(abnormalClosure);
+      return;
+    }
+    connection.readyState = WebSocket.OPEN;
+    if (lobbySocket.answer === "SEND_LOBBY") {
+      connection.receive(lobbySocket.lobby);
+    }
+  }
+
+  vi.stubGlobal(
+    "WebSocket",
+    Object.assign(
+      function openWebSocket(url: string) {
+        const connection = new FakeWebSocket(url);
+        lobbySocket.connections.push(connection);
+        queueMicrotask(() => answerConnection(connection));
+        return connection;
+      },
+      { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 },
+    ),
+  );
+  return lobbySocket;
+}

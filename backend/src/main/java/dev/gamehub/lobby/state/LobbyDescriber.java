@@ -15,15 +15,21 @@ public class LobbyDescriber {
 
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
+    private final LobbyPresence lobbyPresence;
     private final GameSessions gameSessions;
 
-    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory, GameSessions gameSessions) {
+    LobbyDescriber(
+            GameDirectory gameDirectory,
+            UserDirectory userDirectory,
+            LobbyPresence lobbyPresence,
+            GameSessions gameSessions) {
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
+        this.lobbyPresence = lobbyPresence;
         this.gameSessions = gameSessions;
     }
 
-    /** @param viewerUserId the member who gets to see it */
+    /** @param viewerUserId the member who gets to see it, or null if that is decided later */
     public LobbyDetails describeLobby(Lobby lobby, UUID viewerUserId) {
         return new LobbyDetails(
                 lobby.getId(),
@@ -50,7 +56,8 @@ public class LobbyDescriber {
                         displayNames.get(userId),
                         lobby.isHost(userId),
                         lobby.isReady(userId),
-                        userId.equals(viewerUserId)))
+                        userId.equals(viewerUserId),
+                        lobbyPresence.isConnected(userId, lobby.getJoinedAt(userId))))
                 .toList();
     }
 }

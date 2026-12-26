@@ -55,7 +55,7 @@ class SecurityConfiguration {
                         .hasRole("DEVELOPER")
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("ADMIN")
-                        .requestMatchers("/api/v1/**")
+                        .requestMatchers("/api/v1/**", "/ws/**")
                         .authenticated()
                         .anyRequest()
                         .denyAll())
@@ -68,7 +68,7 @@ class SecurityConfiguration {
                                     .setMaxInactiveInterval(Math.toIntExact(
                                             properties.loginLifetime().toSeconds()));
                             createCsrfToken(request);
-                            response.sendRedirect(startPage);
+                            response.sendRedirect(properties.publicUrl() + loginRequests.getReturnPath(request));
                         })
                         .failureHandler(
                                 (request, response, exception) -> response.sendRedirect(startPage + "?login=failed")))

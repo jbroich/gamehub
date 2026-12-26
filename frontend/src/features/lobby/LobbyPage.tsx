@@ -1,0 +1,154 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+
+import { findCurrentLobby, leaveLobby, type LobbyDetails } from "../../api/hub";
+import { useTexts } from "../../i18n/language";
+import { RequireLogin } from "../../login/RequireLogin";
+import { useAction } from "../../login/useAction";
+import { EmptyMessage, LoadedContent } from "../../ui/states";
+import { useLoading } from "../../ui/useLoading";
+import { GamePanel } from "./GamePanel";
+import { InvitePanel } from "./InvitePanel";
+import { LeaveLobby } from "./LeaveLobby";
+import { LobbyEnded } from "./LobbyEnded";
+import { LobbyStatus } from "./LobbyStatus";
+import { MemberList } from "./MemberList";
+import { ReadyButton } from "./ReadyButton";
+import { lobbyTexts } from "./texts";
+import { useLobbyConnection } from "./useLobbyConnection";
+import { useLobbyNews } from "./useLobbyNews";
+
+export function LobbyPage() {
+  const texts = useTexts(lobbyTexts);
+  return (
+    <>
+      <h1>{texts.title}</h1>
+      <RequireLogin>{() => <CurrentLobby />}</RequireLogin>
+    </>
+  );
+}
+
+function CurrentLobby() {
+  const texts = useTexts(lobbyTexts);
+  const { loading, reload } = useLoading(findCurrentLobby);
+  // The player may come back into the same lobby, which then starts over.
+  const [reloadCount, setReloadCount] = useState(0);
+
+  async function loadAgain() {
+    await reload();
+    setReloadCount((count) => count + 1);
+  }
+
+  return (
+    <LoadedContent loading={loading} reload={reload}>
+      {(loadedLobby) =>
+        loadedLobby ? (
+          <JoinedLobby
+            key={reloadCount}
+            loadedLobby={loadedLobby}
+            loadAgain={loadAgain}
+          />
+        ) : (
+          <EmptyMessage>
+            <p>{texts.noLobby}</p>
+            <p>{texts.noLobbyHint}</p>
+            <Link className="button primary" to="/">
+              {texts.toGames}
+            </Link>
+          </EmptyMessage>
+        )
+      }
+    </LoadedContent>
+  );
+}
+
+function JoinedLobby({
+  loadedLobby,
+  loadAgain,
+}: {
+  loadedLobby: LobbyDetails;
+  loadAgain: () => Promise<void>;
+}) {
+  const view = useLobbyConnection(loadedLobby);
+  const leaving = useAction();
+  const [hasLeft, setHasLeft] = useState(false);
+
+  const leave = () =>
+    leaving.run(async (csrf) => {
+      await leaveLobby(csrf, loadedLobby.id);
+      setHasLeft(true);
+    });
+
+  // The connection may end before the hub has answered the request to leave.
+  if (hasLeft || (leaving.isRunning && view.state === "ENDED")) {
+    return <LobbyEnded ending="LEFT" loadAgain={loadAgain} />;
+  }
+  if (view.state === "ENDED") {
+    return <LobbyEnded ending={view.ending} loadAgain={loadAgain} />;
+  }
+  const isInterrupted = view.state === "INTERRUPTED";
+  return (
+    <LobbyContent lobby={view.lobby} isInterrupted={isInterrupted}>
+      <LeaveLobby
+        lobby={view.lobby}
+        error={leaving.error}
+        isDisabled={leaving.isRunning || isInterrupted}
+        onLeave={() => void leave()}
+      />
+    </LobbyContent>
+  );
+}
+
+function LobbyContent({
+  lobby,
+  isInterrupted,
+  children,
+}: {
+  lobby: LobbyDetails;
+  isInterrupted: boolean;
+  /** How to leave the lobby. */
+  children: ReactNode;
+}) {
+  const texts = useTexts(lobbyTexts);
+  const news = useLobbyNews(lobby);
+  const you = lobby.members.find((member) => member.you);
+  const isHost = you?.host ?? false;
+  return (
+    <>
+      {/* Always there, because screen readers only notice changes in them. */}
+      <div role="status">
+        {isInterrupted && <p className="notice">{texts.interrupted}</p>}
+      </div>
+      <p role="status" className="lobby-news">
+        {news.map(({ about, name }) => texts.news[about](name)).join(" ")}
+      </p>
+      <div className="columns">
+        <section className="panel">
+          <h2>{texts.members(lobby.members.length, lobby.game.maxPlayers)}</h2>
+          <LobbyStatus lobby={lobby} />
+          <MemberList
+            lobby={lobby}
+            isHost={isHost}
+            isInterrupted={isInterrupted}
+          />
+          {you && !isHost && (
+            <ReadyButton
+              lobbyId={lobby.id}
+              isReady={you.ready}
+              isInterrupted={isInterrupted}
+            />
+          )}
+          {children}
+        </section>
+        <div>
+          <GamePanel
+            lobby={lobby}
+            isHost={isHost}
+            isInterrupted={isInterrupted}
+          />
+          <InvitePanel inviteCode={lobby.inviteCode} />
+        </div>
+      </div>
+    </>
+  );
+}
