@@ -27,7 +27,12 @@ public interface GameSessionRepository extends Repository<GameSession, UUID> {
             where session.lobbyId = :lobbyId and session.status in (STARTING, RUNNING)""")
     Optional<GameSession> findActiveByLobbyIdForUpdate(UUID lobbyId);
 
-    /** The active session, or the one that ended last. */
+    /** Like {@link #findActiveByLobbyIdForUpdate}, but only to read. */
+    @Query("""
+            select session from GameSession session
+            where session.lobbyId = :lobbyId and session.status in (STARTING, RUNNING)""")
+    Optional<GameSession> findActiveByLobbyId(UUID lobbyId);
+
     Optional<GameSession> findFirstByLobbyIdOrderByCreatedAtDesc(UUID lobbyId);
 
     /** Locks every session the user took part in, always in the same order. */

@@ -172,4 +172,21 @@ class StartTest extends SessionTest {
                 .hasSize(2);
         assertThat(requestEntry(lea, sessionId).getCode()).isEqualTo("SESSION_NOT_FOUND");
     }
+
+    /** The clock of a server can be set back. */
+    @Test
+    void theActiveSessionCountsEvenIfAnEarlierOneLooksNewer() {
+        var lobby = createReadyLobby(mia, jonas);
+        var earlierSessionId = startGame(mia, lobby);
+        requestCancel(mia, earlierSessionId);
+        jdbc.sql("update session.game_session set created_at = created_at + interval '1 hour' where id = :sessionId")
+                .param("sessionId", UUID.fromString(earlierSessionId))
+                .update();
+        setReady(jonas, lobby, true);
+
+        var activeSessionId = startGame(mia, lobby);
+
+        assertThat(getId(getSession(jonas, lobby))).isEqualTo(activeSessionId);
+        assertThat(startGame(mia, lobby)).as("a repeated start").isEqualTo(activeSessionId);
+    }
 }

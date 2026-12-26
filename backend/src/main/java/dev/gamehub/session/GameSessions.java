@@ -43,10 +43,7 @@ public class GameSessions {
 
     @Transactional(readOnly = true)
     public Optional<StartedSession> findActiveSession(UUID lobbyId) {
-        return sessionRepository
-                .findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId)
-                .filter(session -> !session.isEnded())
-                .map(GameSessions::describeStart);
+        return sessionRepository.findActiveByLobbyId(lobbyId).map(GameSessions::describeStart);
     }
 
     private static StartedSession describeStart(GameSession session) {
@@ -56,7 +53,11 @@ public class GameSessions {
     /** The active session of the lobby, or the one that ended last. */
     @Transactional(readOnly = true)
     public Optional<SessionDetails> findLastSession(UUID lobbyId) {
-        return sessionRepository.findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId).map(SessionDescriber::describeSession);
+        return sessionRepository
+                .findActiveByLobbyId(lobbyId)
+                // Only then by time, because the clock of a server can be set back.
+                .or(() -> sessionRepository.findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId))
+                .map(SessionDescriber::describeSession);
     }
 
     /** Locks the session and returns the ID of its lobby. Refuses with {@code SESSION_NOT_FOUND}. */

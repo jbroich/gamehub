@@ -17,6 +17,9 @@ class GameApiConnector implements WebServerFactoryCustomizer<TomcatServletWebSer
 
     private final Connector connector = new Connector();
 
+    /** The configuration may leave the choice of the port to the operating system. */
+    private volatile int openedPort;
+
     GameApiConnector(GameApiProperties properties) {
         connector.setPort(properties.port());
     }
@@ -31,6 +34,9 @@ class GameApiConnector implements WebServerFactoryCustomizer<TomcatServletWebSer
      * port in {@code getServerPort} comes from a header that the caller can choose.
      */
     boolean hasReceived(HttpServletRequest request) {
-        return request.getLocalPort() == connector.getLocalPort();
+        var currentPort = connector.getLocalPort();
+        // While the hub shuts down, the connector has no port anymore, but still answers the last requests.
+        if (currentPort > 0) openedPort = currentPort;
+        return request.getLocalPort() == openedPort;
     }
 }
