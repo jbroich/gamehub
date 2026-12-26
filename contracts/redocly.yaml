@@ -1,0 +1,6 @@
+extends:
+  - recommended-strict
+telemetry: off
+rules:
+  # The repository has no license yet.
+  info-license: off

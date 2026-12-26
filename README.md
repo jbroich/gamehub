@@ -6,6 +6,8 @@ Modular platform for multiplayer browser games. Games are standalone containers 
 - [Implementation plan](PLAN.md)
 - [Development guidelines](CLAUDE.md)
 - [Architecture decisions](docs/adr/)
+- [Glossary](GLOSSARY.md)
+- [Guide for game developers](contracts/GAME_CONTRACT.md)
 
 ## Local Environment
 
@@ -51,3 +53,15 @@ npm run dev
 ```
 
 `npm run check` runs the format check, lint, tests and build.
+
+## Game Contract
+
+Requirement: Node.js 22.13 or later.
+
+```sh
+cd contracts
+npm ci
+npm run check
+```
+
+This validates the manifest schema, the Game API and every example, including those in the guide.

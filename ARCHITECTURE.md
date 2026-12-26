@@ -35,6 +35,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 012 | Reference game in TypeScript | Java: would not prove that the contract is language-independent |
 | 013 | Central GitOps repository for all projects in the cluster | Manifests in each project repository: no overall view, no clear place for shared infrastructure |
 | 014 | Shared Keycloak with one realm per project, one PostgreSQL per project | Keycloak per project: too much RAM. Shared PostgreSQL: updates and restores affect everyone |
+| 015 | Games own their settings and rules, only the placement decides who won | Settings, teams or ranking by score in the hub: every kind of game would need a hub change |
 
 ## 2. Overview
 
@@ -158,6 +159,7 @@ gamehub/
 │   ├── game-manifest/v1.schema.json
 │   ├── game-api/v1.openapi.yaml
 │   ├── GAME_CONTRACT.md          Guide for game developers
+│   ├── test/                     Checks the schema, OpenAPI and all examples
 │   └── mock-hub/                 Simulated hub for development and testing
 └── docs/adr/
 
@@ -282,7 +284,7 @@ Behavior when the hub is down:
 
 ## 6. Game Contract v1
 
-A game is **one container** that serves its frontend and backend on one port. The JSON schema and the OpenAPI file in `contracts/` will be authoritative.
+A game is **one container** that serves its frontend and backend on one port. The JSON schema and the OpenAPI file in `contracts/` are authoritative.
 
 ### 6.1 Manifest
 
@@ -358,8 +360,10 @@ Request to `PUT /result`:
 }
 ```
 
-- For `COMPLETED`, every participant must appear exactly once. Ties are allowed, `score` is optional.
-- For `ABORTED`, `players` is omitted and `reason` is required.
+- For `COMPLETED`, every participant must appear exactly once. `placement` alone decides who won, ties are allowed. `score` is an optional whole number and only displayed.
+- `finished: false` optionally marks participants who left early or never joined.
+- For `ABORTED`, `players` is omitted and `reason` is required, a short text for the players.
+- Settings, teams and rules belong to the game, the hub does not know them (ADR 015).
 - Sending the same result again returns `200`, a different one returns `409`.
 - `playerId` is only valid for this session. Games receive neither email addresses nor hub or Keycloak IDs.
 
@@ -480,7 +484,7 @@ Unique: (`game_id`, `version`)
 Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 
 **`session.session_participant`**
-`session_id`, `user_id`, `player_id`, `display_name`, `host`, `joined_at`, `placement`, `score`
+`session_id`, `user_id`, `player_id`, `display_name`, `host`, `joined_at`, `placement`, `score`, `finished`
 
 **`session.join_ticket`**
 `token_hash`, `session_id`, `user_id`, `expires_at`, `used_at`

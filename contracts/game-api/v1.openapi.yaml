@@ -1,0 +1,398 @@
+openapi: 3.1.0
+info:
+  title: GameHub Game API
+  version: 1.0.0
+  description: |
+    Calls from a game backend to the hub. The guide for game developers is `GAME_CONTRACT.md`.
+
+    The instance token determines the session, so no call contains a session ID.
+
+    Within v1, responses may gain optional fields. Games ignore fields they do not know.
+servers:
+  - url: "{gameHubApiUrl}"
+    description: Address from the environment variable GAMEHUB_API_URL. It already includes the version.
+    variables:
+      gameHubApiUrl:
+        default: http://hub:8081/game-api/v1
+security:
+  - instanceToken: []
+tags:
+  - name: Session
+    description: Everything a running game instance exchanges with the hub.
+
+paths:
+  /session:
+    get:
+      operationId: getSession
+      tags: [Session]
+      summary: Get the session and its participants
+      description: Available as soon as the instance starts. The participants never change during a session.
+      responses:
+        "200":
+          description: The session this instance was started for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                twoPlayers:
+                  value:
+                    sessionId: 6f1c0b0e-3b0a-4a53-9f3f-0d6a4f2f7a11
+                    gameId: quiz-battle
+                    gameVersion: 1.0.0
+                    endsAt: "2027-01-10T21:30:00Z"
+                    players:
+                      - playerId: p_8Kx2
+                        displayName: Mia
+                        host: true
+                      - playerId: p_Qz71
+                        displayName: Jonas
+                        host: false
+        "401":
+          $ref: "#/components/responses/TokenInvalid"
+
+  /tickets/redeem:
+    post:
+      operationId: redeemTicket
+      tags: [Session]
+      summary: Exchange a one-time code for a player identity
+      description: |
+        A code works exactly once and only for a short time. A player who comes back through the lobby brings a new code and gets the same `playerId`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketRedemption"
+            examples:
+              ticket:
+                value:
+                  ticket: kq3VbTn0Zy5sXo8RfLw1CmHd7Ue2PaGj9Ii4NtBxQzE
+      responses:
+        "200":
+          description: The code was valid and is now used up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+              examples:
+                mia:
+                  value:
+                    playerId: p_8Kx2
+                    displayName: Mia
+                    host: true
+        "400":
+          $ref: "#/components/responses/RequestInvalid"
+        "401":
+          $ref: "#/components/responses/TokenInvalid"
+        "409":
+          description: The session has already ended.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                sessionEnded:
+                  $ref: "#/components/examples/SessionEnded"
+        "422":
+          description: The code is unknown, expired, already used or belongs to another session. The response does not say which.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                ticketInvalid:
+                  value:
+                    type: about:blank
+                    title: One-time code is not valid
+                    status: 422
+                    code: TICKET_INVALID
+
+  /heartbeat:
+    post:
+      operationId: sendHeartbeat
+      tags: [Session]
+      summary: Report that the game is alive
+      description: Sent every 15 seconds from the start of the instance. If heartbeats stop, the hub aborts the session.
+      responses:
+        "200":
+          description: Heartbeat received.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatResponse"
+              examples:
+                running:
+                  value:
+                    action: CONTINUE
+                ended:
+                  value:
+                    action: SHUTDOWN
+        "401":
+          $ref: "#/components/responses/TokenInvalid"
+
+  /result:
+    put:
+      operationId: submitResult
+      tags: [Session]
+      summary: End the session and submit its result
+      description: |
+        End of game and result are one call. Sending the same result again succeeds, so games can safely retry. The order of the players does not matter for this comparison.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Result"
+            examples:
+              completed:
+                value:
+                  outcome: COMPLETED
+                  players:
+                    - playerId: p_8Kx2
+                      placement: 1
+                      score: 1200
+                    - playerId: p_Qz71
+                      placement: 2
+                      score: 950
+              playerLeft:
+                summary: Jonas left halfway through
+                value:
+                  outcome: COMPLETED
+                  players:
+                    - playerId: p_8Kx2
+                      placement: 1
+                      score: 1200
+                    - playerId: p_Qz71
+                      placement: 2
+                      finished: false
+              aborted:
+                value:
+                  outcome: ABORTED
+                  reason: Not enough players joined
+      responses:
+        "200":
+          description: Result stored, or the same result was already stored.
+        "400":
+          $ref: "#/components/responses/RequestInvalid"
+        "401":
+          $ref: "#/components/responses/TokenInvalid"
+        "409":
+          description: A different result is already stored, or the session ended without one.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                resultConflict:
+                  value:
+                    type: about:blank
+                    title: A different result is already stored
+                    status: 409
+                    code: RESULT_CONFLICT
+                sessionEnded:
+                  $ref: "#/components/examples/SessionEnded"
+        "422":
+          description: The players in the result are not exactly the participants of the session.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                resultInvalid:
+                  value:
+                    type: about:blank
+                    title: Result does not match the participants
+                    status: 422
+                    code: RESULT_INVALID
+                    detail: Player p_Qz71 is missing.
+
+components:
+  securitySchemes:
+    instanceToken:
+      type: http
+      scheme: bearer
+      description: Value of the environment variable GAMEHUB_INSTANCE_TOKEN. Only valid for this session.
+
+  responses:
+    RequestInvalid:
+      description: The request body does not match the schema.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            requestInvalid:
+              value:
+                type: about:blank
+                title: Request is not valid
+                status: 400
+                code: REQUEST_INVALID
+                detail: "players[0].placement: must be at least 1"
+    TokenInvalid:
+      description: The instance token is missing or not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            tokenInvalid:
+              value:
+                type: about:blank
+                title: Instance token is not valid
+                status: 401
+                code: TOKEN_INVALID
+
+  examples:
+    SessionEnded:
+      value:
+        type: about:blank
+        title: Session has already ended
+        status: 409
+        code: SESSION_ENDED
+
+  schemas:
+    PlayerId:
+      description: Identifies a player within this session only. The same person gets a different ID in every session.
+      type: string
+      minLength: 1
+      maxLength: 64
+
+    Player:
+      type: object
+      required: [playerId, displayName, host]
+      properties:
+        playerId:
+          $ref: "#/components/schemas/PlayerId"
+        displayName:
+          description: Chosen by the player. Treat it as untrusted text and escape it.
+          type: string
+          minLength: 1
+        host:
+          description: Whether this player started the session. Useful if one player should choose the settings.
+          type: boolean
+
+    Session:
+      type: object
+      required: [sessionId, gameId, gameVersion, endsAt, players]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        gameId:
+          description: ID from the manifest.
+          type: string
+        gameVersion:
+          description: Version from the manifest.
+          type: string
+        endsAt:
+          description: The hub ends the session at this time at the latest, in UTC.
+          type: string
+          format: date-time
+        players:
+          description: Everyone who was in the lobby at the start, whether or not they open the game.
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Player"
+
+    TicketRedemption:
+      type: object
+      additionalProperties: false
+      required: [ticket]
+      properties:
+        ticket:
+          description: Value of `gamehub_ticket` from the URL fragment, unchanged.
+          type: string
+          minLength: 1
+          maxLength: 512
+
+    HeartbeatResponse:
+      type: object
+      required: [action]
+      properties:
+        action:
+          description: |
+            `CONTINUE`: keep going. `SHUTDOWN`: the session has ended, the instance will be removed shortly.
+          type: string
+          enum: [CONTINUE, SHUTDOWN]
+
+    Result:
+      oneOf:
+        - $ref: "#/components/schemas/CompletedResult"
+        - $ref: "#/components/schemas/AbortedResult"
+      discriminator:
+        propertyName: outcome
+        mapping:
+          COMPLETED: "#/components/schemas/CompletedResult"
+          ABORTED: "#/components/schemas/AbortedResult"
+
+    CompletedResult:
+      type: object
+      additionalProperties: false
+      required: [outcome, players]
+      properties:
+        outcome:
+          type: string
+          const: COMPLETED
+        players:
+          description: Every participant exactly once, including those who left or never joined.
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/PlayerResult"
+
+    PlayerResult:
+      type: object
+      additionalProperties: false
+      required: [playerId, placement]
+      properties:
+        playerId:
+          $ref: "#/components/schemas/PlayerId"
+        placement:
+          description: Decided by the rules of the game, 1 is the best. Ties are allowed, and members of a team get the same placement.
+          type: integer
+          minimum: 1
+        score:
+          description: Shown to players only, it does not affect who won.
+          type: integer
+          # Largest whole numbers that JavaScript represents exactly.
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        finished:
+          description: Set to false if the player left early or never joined.
+          type: boolean
+          default: true
+
+    AbortedResult:
+      type: object
+      additionalProperties: false
+      required: [outcome, reason]
+      properties:
+        outcome:
+          type: string
+          const: ABORTED
+        reason:
+          description: Short text for the players. No technical details and no personal data.
+          type: string
+          maxLength: 200
+          pattern: '^\S([\s\S]*\S)?$'
+
+    Problem:
+      description: Error according to RFC 9457. Games react to `code`, all texts may change.
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          examples:
+            - TOKEN_INVALID
+        detail:
+          type: string

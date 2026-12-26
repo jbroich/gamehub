@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GameHub game manifest v1",
+  "description": "Describes one version of a game. The hub additionally checks that minPlayers does not exceed maxPlayers, that the registry is allowed, that the resources stay within the platform limits, that the image supports the CPU architecture of the platform, and that the version has not been submitted before.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "id",
+    "name",
+    "version",
+    "image",
+    "minPlayers",
+    "maxPlayers",
+    "port",
+    "healthEndpoint",
+    "resources",
+    "maxSessionDurationMinutes"
+  ],
+  "properties": {
+    "contractVersion": {
+      "description": "Major version of the Game Contract the game implements.",
+      "const": "1"
+    },
+    "id": {
+      "description": "Permanent ID of the game. It stays the same across all versions.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "description": "Name shown to players.",
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "version": {
+      "description": "Semantic version without build metadata. Every submission needs a new one.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "image": {
+      "description": "Public container image with registry and tag. The hub resolves the tag to a digest at submission. Moving the tag later has no effect.",
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^(localhost|[a-z0-9-]+(\\.[a-z0-9-]+)+)(:[0-9]{1,5})?(/[a-z0-9]+([._-]+[a-z0-9]+)*)+:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$"
+    },
+    "minPlayers": {
+      "description": "Fewest players the lobby can start a session with.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxPlayers": {
+      "description": "Most players a session can have. Must not be lower than minPlayers.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "port": {
+      "description": "Port on which the container serves its frontend and backend. Ports below 1024 are not possible because the container does not run as root.",
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "healthEndpoint": {
+      "description": "Path that returns 200 once players can join.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$"
+    },
+    "resources": {
+      "description": "Hard limits for the container. The hub rejects values above the platform limits.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": {
+          "description": "CPU in thousandths of a core, for example 250m.",
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[1-9][0-9]*m$"
+        },
+        "memory": {
+          "description": "Memory in mebibytes, for example 256Mi. Files in /tmp may count towards it.",
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[1-9][0-9]*Mi$"
+        }
+      }
+    },
+    "maxSessionDurationMinutes": {
+      "description": "The hub aborts a session that runs longer.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    }
+  }
+}
