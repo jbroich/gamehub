@@ -14,6 +14,13 @@ public final class GameProblems {
         return new ProblemException(HttpStatus.NOT_FOUND, "GAME_NOT_FOUND", "This game does not exist");
     }
 
+    public static ProblemException createGameNotPlayable() {
+        return new ProblemException(
+                HttpStatus.CONFLICT,
+                "GAME_NOT_PLAYABLE",
+                "This game cannot be played at the moment, choose another one");
+    }
+
     public static ProblemException createVersionNotFound() {
         return new ProblemException(HttpStatus.NOT_FOUND, "VERSION_NOT_FOUND", "This version does not exist");
     }

@@ -6,6 +6,7 @@ import dev.gamehub.registry.game.GameProblems;
 import dev.gamehub.registry.game.GameRepository;
 import dev.gamehub.registry.game.GameVersionRepository;
 import dev.gamehub.registry.manifest.ManifestValidator;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,6 +49,37 @@ public class GameDirectory {
     @Transactional(readOnly = true)
     public GameSummary getGame(UUID gameId) {
         return gameRepository.findById(gameId).map(this::describeGame).orElseThrow(GameProblems::createGameNotFound);
+    }
+
+    /** The version that new sessions use. Refuses with {@code GAME_NOT_PLAYABLE} if there is none. */
+    @Transactional(readOnly = true)
+    public GameVersionSummary getPlayableVersion(UUID gameId) {
+        return gameRepository
+                .findById(gameId)
+                .filter(Game::isPublished)
+                .map(game -> describeVersion(game, game.getActiveVersionId()))
+                .orElseThrow(GameProblems::createGameNotPlayable);
+    }
+
+    /** Also describes a version that was withdrawn, because running sessions keep it. */
+    @Transactional(readOnly = true)
+    public GameVersionSummary getVersion(UUID gameId, UUID versionId) {
+        return gameRepository
+                .findById(gameId)
+                .map(game -> describeVersion(game, versionId))
+                .orElseThrow(GameProblems::createGameNotFound);
+    }
+
+    private GameVersionSummary describeVersion(Game game, UUID versionId) {
+        var version = versionRepository.findById(versionId).orElseThrow(GameProblems::createVersionNotFound);
+        return new GameVersionSummary(
+                version.getId(),
+                game.getId(),
+                game.getSlug(),
+                version.getVersion(),
+                version.getMinPlayers(),
+                version.getMaxPlayers(),
+                Duration.ofMinutes(version.getMaxDurationMinutes()));
     }
 
     private GameSummary describeGame(Game game) {
