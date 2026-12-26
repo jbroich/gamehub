@@ -522,6 +522,16 @@ textarea.code {
   color: var(--color-error);
 }
 
+.badge.ready {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.badge.not-connected {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
 .review-note {
   margin: var(--space-1) 0 0;
   white-space: pre-line;
@@ -577,6 +587,73 @@ textarea.code {
 .file-button input:disabled + label {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Lobby */
+
+.members {
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.members > li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.member p,
+.panel .member .row {
+  margin: 0;
+}
+
+.member-name {
+  margin-right: var(--space-2);
+  font-weight: 600;
+}
+
+.members .confirmation,
+.game .confirmation {
+  margin-top: var(--space-3);
+}
+
+/* Keeps its place, so that no button moves away when there are news. */
+.lobby-news {
+  min-height: 1lh;
+  margin-top: calc(-1 * var(--space-4));
+}
+
+/* Cancels the choice of a game, also while the games are still loading. */
+.panel form + button {
+  margin-top: var(--space-2);
+}
+
+.leave-lobby {
+  margin-top: var(--space-4);
+}
+
+.invite-code {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+/* Only gets the focus so that keyboard and screen readers continue there. */
+.lobby-ending:focus {
+  outline: none;
+}
+
+.empty .row {
+  justify-content: center;
 }
 
 @media (width < 64rem) {

@@ -6,6 +6,7 @@ import { useTexts } from "../../i18n/language";
 import { GameImage } from "../../ui/GameImage";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { CreateLobby } from "../lobby/CreateLobby";
 import { catalogTexts } from "./texts";
 
 export function GamePage() {
@@ -47,6 +48,7 @@ function GameInformation({ game }: { game: CatalogGame }) {
         ) : (
           <p className="muted">{texts.noDescription}</p>
         )}
+        <CreateLobby gameSlug={game.slug} />
       </div>
     </article>
   );
