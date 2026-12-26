@@ -57,7 +57,7 @@ Throwaway prototype for the biggest infrastructure risks. **Needs:** domain, DNS
 
 ### 1.1 Contract v1 (M), after 0.1
 Manifest schema, OpenAPI file and developer guide.
-- [ ] CI validates the schema, OpenAPI and all examples
+- [x] CI validates the schema, OpenAPI and all examples
 - [x] The guide covers every obligation with an example that uses only HTTP, without an SDK
 
 ### 1.2 Mock hub (M), after 1.1
@@ -67,12 +67,12 @@ Container that simulates the Game API and issues one-time codes for test players
 - [x] Hub outages can be simulated
 
 ### 1.3 Quiz Battle (L), after 1.2
-Separate repository, TypeScript, questions written by us.
-- [ ] Two to eight players answer questions at the same time and see a ranking
-- [ ] Reloading returns the player to the session
-- [ ] A session with too few players is reported as `ABORTED`
-- [ ] The mock hub's check mode runs in the quiz CI and is green
-- [ ] The image is public on GHCR, for amd64 and arm64
+Separate repository [`gamehub-quiz-battle`](https://github.com/jbroich/gamehub-quiz-battle), TypeScript, questions written by us. Its README contains the rules.
+- [x] Two to eight players answer questions at the same time and see a ranking
+- [x] Reloading returns the player to the session
+- [x] A session with too few players is reported as `ABORTED`
+- [x] The mock hub's check mode runs in the quiz CI and is green
+- [x] The image is public on GHCR, for amd64 and arm64
 
 ## Phase 2: Login and Catalog
 
@@ -210,5 +210,5 @@ In the suggested order, to be broken down after acceptance:
 |---|---|
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
-| 1 | In progress: 1.1 done except for the first run in CI, 1.2 done except for publishing the image, which happens on `main` |
+| 1 | Done, milestone M1 reached |
 | 2 to 6 | Open |
