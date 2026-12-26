@@ -488,7 +488,7 @@ All times are in UTC, primary keys are UUIDs.
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`registry.game`**
-`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `created_at`
+`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
 
 **`registry.game_version`**
 `id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
@@ -504,7 +504,7 @@ Unique: (`game_id`, `version`)
 `user_id` (primary key, so one lobby per player), `lobby_id`, `ready`, `joined_at`
 
 **`lobby.removed_player`**
-`lobby_id`, `user_id`. Players whom the host removed and who cannot come back.
+`lobby_id`, `user_id`. Players whom the host removed and who cannot come back. Whoever deletes their profile and logs in again is a new player for the hub and could come back, because nothing about them is kept.
 
 A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 

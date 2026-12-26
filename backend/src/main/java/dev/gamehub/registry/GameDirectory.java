@@ -4,9 +4,7 @@ import dev.gamehub.registry.game.Game;
 import dev.gamehub.registry.game.GameImageRepository;
 import dev.gamehub.registry.game.GameProblems;
 import dev.gamehub.registry.game.GameRepository;
-import dev.gamehub.registry.game.GameVersion;
 import dev.gamehub.registry.game.GameVersionRepository;
-import dev.gamehub.registry.game.VersionStatus;
 import dev.gamehub.registry.manifest.ManifestValidator;
 import java.util.List;
 import java.util.Optional;
@@ -53,7 +51,9 @@ public class GameDirectory {
     }
 
     private GameSummary describeGame(Game game) {
-        var version = findActiveOrLastVersion(game).orElseThrow(GameProblems::createGameNotFound);
+        var version = Optional.ofNullable(game.getLastActiveVersionId())
+                .flatMap(versionRepository::findById)
+                .orElseThrow(GameProblems::createGameNotFound);
         // Players can only load the image while the game is in the catalog.
         var hasImage = game.isPublished()
                 && !imageRepository.findGameIdsWithImage(List.of(game.getId())).isEmpty();
@@ -65,13 +65,5 @@ public class GameDirectory {
                 version.getMaxPlayers(),
                 hasImage,
                 game.isPublished());
-    }
-
-    private Optional<GameVersion> findActiveOrLastVersion(Game game) {
-        if (game.getActiveVersionId() != null) return versionRepository.findById(game.getActiveVersionId());
-        return versionRepository
-                .findByGameIdAndStatusOrderByReviewedAtDesc(game.getId(), VersionStatus.RETIRED)
-                .stream()
-                .findFirst();
     }
 }

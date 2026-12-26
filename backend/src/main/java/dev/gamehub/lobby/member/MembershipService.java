@@ -74,7 +74,7 @@ class MembershipService {
     LobbyDetails joinLobby(String keycloakSubject, String enteredInviteCode, boolean mayLeaveCurrentLobby) {
         var userId = lobbyLocks.lockPlayer(keycloakSubject);
         // While the player is locked, so that codes tried at the same time all count.
-        wrongInviteCodes.requireAttemptLeft(userId);
+        wrongInviteCodes.requireAttemptLeft(keycloakSubject);
         var lobbyIdToJoin = InviteCode.parse(enteredInviteCode)
                 .flatMap(inviteCode -> lobbyRepository.findIdByInviteCode(inviteCode.value()));
         var currentLobbyId = lobbyRepository.findIdByMember(userId);
@@ -86,7 +86,7 @@ class MembershipService {
                 .filter(lobby -> lobbyIdToJoin.filter(lobby.getId()::equals).isPresent())
                 .filter(lobby -> !lobby.isClosed())
                 .findFirst()
-                .orElseThrow(() -> refuseInviteCode(userId));
+                .orElseThrow(() -> refuseInviteCode(keycloakSubject));
         if (!lobbyToJoin.hasMember(userId)) {
             var maxPlayers = gameDirectory.getGame(lobbyToJoin.getGameId()).maxPlayers();
             // First, so that nobody is asked to give up their current lobby for nothing.
@@ -99,8 +99,8 @@ class MembershipService {
         return lobbyDescriber.describeLobby(lobbyToJoin, userId);
     }
 
-    private ProblemException refuseInviteCode(UUID userId) {
-        wrongInviteCodes.recordWrongCode(userId);
+    private ProblemException refuseInviteCode(String keycloakSubject) {
+        wrongInviteCodes.recordWrongCode(keycloakSubject);
         return new ProblemException(
                 HttpStatus.NOT_FOUND, "INVITE_CODE_INVALID", "There is no lobby with this invite code");
     }

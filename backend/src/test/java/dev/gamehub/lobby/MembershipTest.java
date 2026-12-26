@@ -2,6 +2,7 @@ package dev.gamehub.lobby;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -282,6 +283,23 @@ class MembershipTest extends LobbyTest {
 
     private static byte[] createPng() {
         return new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0};
+    }
+
+    @Test
+    void aGameWithoutAVersionIsStillWhatWasPlayedLast() {
+        var mia = registerPlayer("mia");
+        var lobby = createLobby(mia, publishGame(4));
+        clock.advance(Duration.ofSeconds(1));
+        approveVersion("1.1.0", 2);
+
+        withdrawAsDeveloper("1.1.0");
+        withdrawAsDeveloper("1.0.0");
+
+        var game = getLobby(mia, lobby).path("game");
+        assertThat(game.path("playable").asBoolean(true)).isFalse();
+        assertThat(game.path("maxPlayers").asInt()).isEqualTo(4);
+        joinLobby(registerPlayer("jonas"), lobby);
+        joinLobby(registerPlayer("lena"), lobby);
     }
 
     @Test

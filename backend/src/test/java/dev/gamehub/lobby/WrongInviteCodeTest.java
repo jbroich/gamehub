@@ -46,6 +46,17 @@ class WrongInviteCodeTest extends LobbyTest {
     }
 
     @Test
+    void aFreshProfileDoesNotGiveNewAttempts() {
+        var guesser = registerPlayer("guesser");
+        tryWrongCodes(guesser, ALLOWED_WRONG_CODES);
+
+        assertThat(guesser.callApi("DELETE", "/api/v1/me", null).status()).isEqualTo(204);
+        guesser.openLogin();
+
+        assertThat(requestToJoin(guesser, "ABCDEFGH", false).getCode()).isEqualTo("TOO_MANY_ATTEMPTS");
+    }
+
+    @Test
     void codesTriedAtTheSameTimeAllCount() {
         var guesser = registerPlayer("guesser");
 
