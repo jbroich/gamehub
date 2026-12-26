@@ -15,8 +15,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** What developers and admins do with games. Each test works on a game of its own. */
-abstract class RegistryTest extends HubTest {
+/** What developers and admins do with games. Each test works on a game of its own. Other modules get their games here. */
+public abstract class RegistryTest extends HubTest {
 
     protected static final ImageRegistryContainer IMAGE_REGISTRY = new ImageRegistryContainer();
 
@@ -97,6 +97,11 @@ abstract class RegistryTest extends HubTest {
     protected Browser.Page approve(JsonNode version) {
         return admin.callApi(
                 "POST", "/api/v1/admin/versions/" + version.path("id").asString() + "/approve", null);
+    }
+
+    protected void setGameStatus(String status) {
+        var answer = admin.callApi("PUT", "/api/v1/admin/games/" + slug + "/status", toJson(Map.of("status", status)));
+        assertThat(answer.status()).isEqualTo(204);
     }
 
     protected Browser.Page withdrawAsDeveloper(String version) {

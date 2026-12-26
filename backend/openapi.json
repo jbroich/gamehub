@@ -51,6 +51,15 @@
         "required" : [ "description" ],
         "type" : "object"
       },
+      "GameChoice" : {
+        "properties" : {
+          "gameSlug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "gameSlug" ],
+        "type" : "object"
+      },
       "GameCreation" : {
         "properties" : {
           "description" : {
@@ -101,7 +110,119 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "HostChange" : {
+        "properties" : {
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "userId" ],
+        "type" : "object"
+      },
       "JsonNode" : { },
+      "LobbyCreation" : {
+        "properties" : {
+          "gameSlug" : {
+            "type" : "string"
+          },
+          "leaveCurrentLobby" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "gameSlug" ],
+        "type" : "object"
+      },
+      "LobbyDetails" : {
+        "properties" : {
+          "game" : {
+            "$ref" : "#/components/schemas/LobbyGame"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "inviteCode" : {
+            "type" : "string"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LobbyMember"
+            },
+            "type" : "array"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "OPEN", "IN_GAME", "CLOSED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "game", "id", "inviteCode", "members", "revision", "status" ],
+        "type" : "object"
+      },
+      "LobbyEntry" : {
+        "properties" : {
+          "inviteCode" : {
+            "type" : "string"
+          },
+          "leaveCurrentLobby" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "inviteCode" ],
+        "type" : "object"
+      },
+      "LobbyGame" : {
+        "properties" : {
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "maxPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "playable" : {
+            "type" : "boolean"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hasImage", "maxPlayers", "minPlayers", "name", "playable", "slug" ],
+        "type" : "object"
+      },
+      "LobbyMember" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "host" : {
+            "type" : "boolean"
+          },
+          "ready" : {
+            "type" : "boolean"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "you" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "displayName", "host", "ready", "userId", "you" ],
+        "type" : "object"
+      },
       "Profile" : {
         "properties" : {
           "csrf" : {
@@ -135,6 +256,15 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "ReadyChange" : {
+        "properties" : {
+          "ready" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ready" ],
         "type" : "object"
       },
       "Rejection" : {
@@ -418,7 +548,7 @@
     },
     "/api/v1/developer/games/{slug}" : {
       "patch" : {
-        "operationId" : "changeGame",
+        "operationId" : "changeGame_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "slug",
@@ -634,6 +764,227 @@
         "tags" : [ "catalog-controller" ]
       }
     },
+    "/api/v1/lobbies" : {
+      "post" : {
+        "operationId" : "createLobby",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LobbyCreation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LobbyDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/join" : {
+      "post" : {
+        "operationId" : "joinLobby",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LobbyEntry"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LobbyDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}" : {
+      "get" : {
+        "operationId" : "getLobby",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LobbyDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/game" : {
+      "put" : {
+        "operationId" : "changeGame",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GameChoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "host-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/host" : {
+      "put" : {
+        "operationId" : "handOverHost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HostChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "host-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/members/me" : {
+      "delete" : {
+        "operationId" : "leaveLobby",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/members/me/ready" : {
+      "put" : {
+        "operationId" : "changeReady",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadyChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/members/{userId}" : {
+      "delete" : {
+        "operationId" : "removeMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "host-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "operationId" : "deleteProfile",
@@ -678,6 +1029,24 @@
           }
         },
         "tags" : [ "profile-controller" ]
+      }
+    },
+    "/api/v1/me/lobby" : {
+      "get" : {
+        "operationId" : "getCurrentLobby",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LobbyDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "membership-controller" ]
       }
     }
   },

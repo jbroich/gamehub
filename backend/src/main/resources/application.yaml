@@ -60,6 +60,13 @@ gamehub:
       - name: quay.io
         api-url: https://quay.io
         token-url: https://quay.io/v2/auth?service=quay.io
+  lobby:
+    # A lobby without any change for this long is closed, unless a game is running.
+    inactivity-limit: 2h
+    inactivity-check-interval: 1m
+    # Nobody should find a lobby by trying out invite codes.
+    max-wrong-invite-codes: 10
+    wrong-invite-code-period: 1m
 
 management:
   endpoints:

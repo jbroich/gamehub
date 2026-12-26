@@ -31,11 +31,6 @@ class ReviewTest extends RegistryTest {
                 .status();
     }
 
-    private void setGameStatus(String status) {
-        var answer = admin.callApi("PUT", "/api/v1/admin/games/" + slug + "/status", toJson(Map.of("status", status)));
-        assertThat(answer.status()).isEqualTo(204);
-    }
-
     @Test
     void anApprovedVersionIsInTheCatalogRightAway() {
         createGame();

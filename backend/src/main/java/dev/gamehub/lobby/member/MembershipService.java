@@ -1,0 +1,154 @@
+package dev.gamehub.lobby.member;
+
+import dev.gamehub.lobby.state.InviteCode;
+import dev.gamehub.lobby.state.Lobby;
+import dev.gamehub.lobby.state.LobbyDescriber;
+import dev.gamehub.lobby.state.LobbyDetails;
+import dev.gamehub.lobby.state.LobbyLocks;
+import dev.gamehub.lobby.state.LobbyProblems;
+import dev.gamehub.lobby.state.LobbyRepository;
+import dev.gamehub.platform.ProblemException;
+import dev.gamehub.registry.GameDirectory;
+import dev.gamehub.user.UserDirectory;
+import java.time.Clock;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What every player can do: get into a lobby, look at it, get ready and leave. */
+@Service
+class MembershipService {
+
+    private final LobbyRepository lobbyRepository;
+    private final LobbyLocks lobbyLocks;
+    private final LobbyDescriber lobbyDescriber;
+    private final WrongInviteCodes wrongInviteCodes;
+    private final GameDirectory gameDirectory;
+    private final UserDirectory userDirectory;
+    private final Clock clock;
+
+    MembershipService(
+            LobbyRepository lobbyRepository,
+            LobbyLocks lobbyLocks,
+            LobbyDescriber lobbyDescriber,
+            WrongInviteCodes wrongInviteCodes,
+            GameDirectory gameDirectory,
+            UserDirectory userDirectory,
+            Clock clock) {
+        this.lobbyRepository = lobbyRepository;
+        this.lobbyLocks = lobbyLocks;
+        this.lobbyDescriber = lobbyDescriber;
+        this.wrongInviteCodes = wrongInviteCodes;
+        this.gameDirectory = gameDirectory;
+        this.userDirectory = userDirectory;
+        this.clock = clock;
+    }
+
+    @Transactional
+    LobbyDetails createLobby(String keycloakSubject, String gameSlug, boolean mayLeaveCurrentLobby) {
+        var userId = lobbyLocks.lockPlayer(keycloakSubject);
+        var game = gameDirectory.getPlayableGame(gameSlug);
+        lobbyRepository
+                .findIdByMember(userId)
+                .flatMap(lobbyLocks::lockLobby)
+                .ifPresent(currentLobby -> leaveForAnotherLobby(currentLobby, userId, mayLeaveCurrentLobby));
+        var lobby = lobbyRepository.save(new Lobby(userId, game.id(), generateUnusedInviteCode(), clock.instant()));
+        return lobbyDescriber.describeLobby(lobby, userId);
+    }
+
+    /** A collision is almost impossible. If it happens in the same moment, the database refuses the second lobby. */
+    private InviteCode generateUnusedInviteCode() {
+        var inviteCode = InviteCode.generate();
+        while (lobbyRepository.existsByInviteCode(inviteCode.value())) {
+            inviteCode = InviteCode.generate();
+        }
+        return inviteCode;
+    }
+
+    /** If anything fails, the transaction also takes back that the player left their current lobby. */
+    @Transactional
+    LobbyDetails joinLobby(String keycloakSubject, String enteredInviteCode, boolean mayLeaveCurrentLobby) {
+        var userId = lobbyLocks.lockPlayer(keycloakSubject);
+        // While the player is locked, so that codes tried at the same time all count.
+        wrongInviteCodes.requireAttemptLeft(userId);
+        var lobbyIdToJoin = InviteCode.parse(enteredInviteCode)
+                .flatMap(inviteCode -> lobbyRepository.findIdByInviteCode(inviteCode.value()));
+        var currentLobbyId = lobbyRepository.findIdByMember(userId);
+        var lockedLobbies = lobbyRepository.findByIdsForUpdate(Stream.of(lobbyIdToJoin, currentLobbyId)
+                .flatMap(Optional::stream)
+                .toList());
+
+        var lobbyToJoin = lockedLobbies.stream()
+                .filter(lobby -> lobbyIdToJoin.filter(lobby.getId()::equals).isPresent())
+                .filter(lobby -> !lobby.isClosed())
+                .findFirst()
+                .orElseThrow(() -> refuseInviteCode(userId));
+        if (!lobbyToJoin.hasMember(userId)) {
+            var maxPlayers = gameDirectory.getGame(lobbyToJoin.getGameId()).maxPlayers();
+            // First, so that nobody is asked to give up their current lobby for nothing.
+            lobbyToJoin.requireRoomFor(userId, maxPlayers);
+            lockedLobbies.stream()
+                    .filter(lobby -> lobby != lobbyToJoin)
+                    .forEach(currentLobby -> leaveForAnotherLobby(currentLobby, userId, mayLeaveCurrentLobby));
+            lobbyToJoin.join(userId, maxPlayers, clock.instant());
+        }
+        return lobbyDescriber.describeLobby(lobbyToJoin, userId);
+    }
+
+    private ProblemException refuseInviteCode(UUID userId) {
+        wrongInviteCodes.recordWrongCode(userId);
+        return new ProblemException(
+                HttpStatus.NOT_FOUND, "INVITE_CODE_INVALID", "There is no lobby with this invite code");
+    }
+
+    /** @param isAllowed whether the player confirmed that they want to leave */
+    private void leaveForAnotherLobby(Lobby currentLobby, UUID userId, boolean isAllowed) {
+        // The host may have removed the player while this request was waiting for the lobby.
+        if (!currentLobby.hasMember(userId)) return;
+        if (!isAllowed) {
+            throw new ProblemException(HttpStatus.CONFLICT, "ALREADY_IN_LOBBY", "You are already in another lobby");
+        }
+        currentLobby.leave(userId, clock.instant());
+        // Right away, because the database only accepts the player in the next lobby after they left this one.
+        lobbyRepository.flush();
+    }
+
+    /** Sees everything as of one moment, so that the members always match the revision. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    LobbyDetails getCurrentLobby(String keycloakSubject) {
+        var userId = userDirectory.getUserId(keycloakSubject);
+        return lobbyRepository
+                .findIdByMember(userId)
+                .flatMap(lobbyRepository::findById)
+                .map(lobby -> lobbyDescriber.describeLobby(lobby, userId))
+                .orElseThrow(
+                        () -> new ProblemException(HttpStatus.NOT_FOUND, "NOT_IN_LOBBY", "You are not in a lobby"));
+    }
+
+    /** Like {@link #getCurrentLobby}. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    LobbyDetails getLobby(String keycloakSubject, UUID lobbyId) {
+        var userId = userDirectory.getUserId(keycloakSubject);
+        return lobbyRepository
+                .findById(lobbyId)
+                .filter(lobby -> lobby.hasMember(userId))
+                .map(lobby -> lobbyDescriber.describeLobby(lobby, userId))
+                .orElseThrow(LobbyProblems::createLobbyNotFound);
+    }
+
+    @Transactional
+    void changeReady(String keycloakSubject, UUID lobbyId, boolean ready) {
+        var userId = userDirectory.getUserId(keycloakSubject);
+        lobbyLocks.lockLobbyOfMember(lobbyId, userId).changeReady(userId, ready, clock.instant());
+    }
+
+    @Transactional
+    void leaveLobby(String keycloakSubject, UUID lobbyId) {
+        var userId = userDirectory.getUserId(keycloakSubject);
+        lobbyLocks.lockLobbyOfMember(lobbyId, userId).leave(userId, clock.instant());
+    }
+}
