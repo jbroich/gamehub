@@ -74,6 +74,9 @@ public class GameSession {
 
     private Instant endedAt;
 
+    /** When the instance was gone for good. Separate from the status, so that cleaning up never changes a result. */
+    private Instant resourcesReleasedAt;
+
     /** By their player ID, the only one the game knows. Fixed from the start. */
     @ElementCollection
     @CollectionTable(schema = "session", name = "session_participant", joinColumns = @JoinColumn(name = "session_id"))
@@ -169,6 +172,17 @@ public class GameSession {
         participants.get(playerId).revokeAccess();
     }
 
+    /** The instance is gone. */
+    public void markResourcesReleased(Instant now) {
+        if (!isEnded()) throw new IllegalStateException("A session that is " + status + " still needs its instance");
+        resourcesReleasedAt = now;
+    }
+
+    /** Whether at least one participant has opened the game. */
+    public boolean wasEntered() {
+        return participants.values().stream().anyMatch(participant -> participant.getJoinedAt() != null);
+    }
+
     public boolean isEnded() {
         return status.isFinal();
     }
@@ -218,6 +232,20 @@ public class GameSession {
     /** Untrusted text. Null unless the game aborted the session. */
     public String getAbortReason() {
         return abortReason;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    /** Null if the instance never got ready. */
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    /** Null before the first one. */
+    public Instant getLastHeartbeatAt() {
+        return lastHeartbeatAt;
     }
 
     public Instant getDeadlineAt() {

@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Behaves like the backend of a game. Compares every answer of the hub with the contract, so each test that uses it
  * also proves that the hub keeps to it.
  */
-class GameInstance {
+public class GameInstance {
 
     private static final JsonMapper JSON = new JsonMapper();
 
@@ -32,29 +32,29 @@ class GameInstance {
         this.authorization = authorization;
     }
 
-    Page getSession() {
+    public Page getSession() {
         return call("GET /session", null);
     }
 
-    Page redeem(String oneTimeCode) {
+    public Page redeem(String oneTimeCode) {
         return call("POST /tickets/redeem", JSON.writeValueAsString(Map.of("ticket", oneTimeCode)));
     }
 
-    Page sendHeartbeat() {
+    public Page sendHeartbeat() {
         return call("POST /heartbeat", null);
     }
 
-    Page submitResult(String jsonBody) {
+    public Page submitResult(String jsonBody) {
         return call("PUT /result", jsonBody);
     }
 
     /** The player ID of the participant who started the session. */
-    String findHostPlayerId() {
+    public String findHostPlayerId() {
         return findPlayerId(true);
     }
 
     /** The player ID of the only other participant. */
-    String findOtherPlayerId() {
+    public String findOtherPlayerId() {
         return findPlayerId(false);
     }
 
@@ -70,11 +70,11 @@ class GameInstance {
     }
 
     /** @param operation as in the contract, for example {@code GET /session} */
-    Page call(String operation, String jsonBody) {
+    public Page call(String operation, String jsonBody) {
         return call(operation, jsonBody, "application/json");
     }
 
-    Page call(String operation, String body, String contentType) {
+    public Page call(String operation, String body, String contentType) {
         var methodAndPath = operation.split(" ");
         var answer = send(methodAndPath[0], "/game-api/v1" + methodAndPath[1], body, contentType);
         // The guide tells games to try again after these, whatever they contain.
@@ -94,7 +94,7 @@ class GameInstance {
     }
 
     /** Without the contract, for everything that is not part of it. */
-    Page send(String method, String path, String body, String contentType) {
+    public Page send(String method, String path, String body, String contentType) {
         var request = HttpRequest.newBuilder(URI.create(hubAddress + path))
                 .method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body));
         if (body != null && contentType != null) request.header("Content-Type", contentType);

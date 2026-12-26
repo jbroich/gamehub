@@ -131,17 +131,17 @@ State machine, one-time codes, instance token, heartbeat, result, separate port.
 
 ### 4.2 Reconciler (M), after 4.1
 Tested against a simulated orchestrator.
-- [ ] Every row of the table in ARCHITECTURE.md 5.2 has a test
-- [ ] A crash after any single step leaves no orphaned instance behind
-- [ ] A hub restart does not abort any running session
-
-From 4.1: `SessionLifecycle` already has every transition, and `InstanceTokens` creates the token of an instance. Nothing sets a session to `RUNNING` yet, so until 4.2 a started game stays at `STARTING` until the host cancels it. The token outlives the session by 5 minutes. If the instance is removed later than that, its last heartbeats are answered with `401`.
+- [x] Every row of the table in ARCHITECTURE.md 5.2 has a test
+- [x] A crash after any single step leaves no orphaned instance behind
+- [x] A hub restart does not abort any running session
 
 ### 4.3 Docker adapter (M), after 0.2 and 4.2
 - [ ] The shared orchestrator test suite is green
 - [ ] Game addresses work in Chrome, Firefox and Edge
 
 From 4.1: `SessionProperties.createInstanceAddress` creates the address of an instance, and the hub listens for games on port 8081.
+
+From 4.2: the adapter implements `GameInstanceOrchestrator`. Until then nothing starts games, and the hub says so when it starts. `ensureStarted` must not wait for the download of an image. A session ID says everything about the names (`SessionId.toInstanceName`).
 
 ### 4.4 Start and return in the frontend (S), after 3.2, 4.3 and 1.3
 - [ ] Automated browser test: two players log in, play the quiz and see the result in the lobby
@@ -230,5 +230,5 @@ In the suggested order, to be broken down after acceptance:
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
-| 4 | In progress: 4.1 done |
+| 4 | In progress: 4.1 and 4.2 done |
 | 5 to 6 | Open |
