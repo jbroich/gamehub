@@ -154,6 +154,44 @@ test("a login that ended in the meantime leads back to the start", async () => {
   expect(
     await screen.findByRole("link", { name: "Log in or register" }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("login has changed");
+});
+
+test.each([
+  ["Save", "PATCH /api/v1/me"],
+  ["Delete permanently", "DELETE /api/v1/me"],
+])("%s never affects an account from another tab", async (name, call) => {
+  const leaveTo = vi.fn();
+  render(<App leaveTo={leaveTo} />);
+  fireEvent.change(await screen.findByLabelText("Display name"), {
+    target: { value: "Mia the Great" },
+  });
+  fireEvent.click(button("Delete account"));
+
+  hub.displayName = "jonas";
+  hub.answers[call] = () => problem(403, "CSRF_TOKEN_INVALID");
+  fireEvent.click(button(name));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "login has changed",
+  );
+  await vi.waitFor(() =>
+    expect(screen.getByLabelText("Display name")).toHaveValue("jonas"),
+  );
+  // Starts over instead of offering the same click again.
+  expect(
+    screen.queryByRole("button", { name: "Delete permanently" }),
+  ).not.toBeInTheDocument();
+  expect(leaveTo).not.toHaveBeenCalled();
+});
+
+test("holding Enter does not confirm the deletion", async () => {
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Delete account" }),
+  );
+  expect(document.activeElement).toHaveTextContent("cannot be undone");
+  expect(document.activeElement?.tagName).toBe("P");
 });
 
 test("deletes the account only after a confirmation", async () => {

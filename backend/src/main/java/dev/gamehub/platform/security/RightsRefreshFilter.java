@@ -18,6 +18,8 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -64,14 +66,25 @@ class RightsRefreshFilter extends OncePerRequestFilter {
             return token != null;
         } catch (ClientAuthorizationException e) {
             if (OAuth2ErrorCodes.INVALID_GRANT.equals(e.getError().getErrorCode())) return false;
-            // An outage must not throw everyone out of their lobbies. Asking again right away would only slow down
-            // every request.
-            nextAttempt = clock.instant().plus(pauseAfterOutage);
-            log.warn("Keycloak did not renew a login, the last known roles stay valid: {}", e.getMessage());
+            waitForKeycloak(e);
             return true;
         } catch (OAuth2AuthenticationException e) {
+            if (e.getCause() instanceof JwtException && !(e.getCause() instanceof BadJwtException)) {
+                // The token itself may be fine, but the hub could not get the keys to check it.
+                waitForKeycloak(e);
+                return true;
+            }
             log.warn("Keycloak renewed a login with an unusable token: {}", e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * An outage must not throw everyone out of their lobbies. Asking again right away would only slow down every
+     * request.
+     */
+    private void waitForKeycloak(Exception e) {
+        nextAttempt = clock.instant().plus(pauseAfterOutage);
+        log.warn("Keycloak did not renew a login, the last known roles stay valid: {}", e.getMessage());
     }
 }

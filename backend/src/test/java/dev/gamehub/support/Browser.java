@@ -10,9 +10,14 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.web.util.HtmlUtils;
@@ -30,7 +35,7 @@ public class Browser {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final Map<String, Map<String, String>> cookies = new HashMap<>();
-    private final List<String> received = new ArrayList<>();
+    private final List<String> received = Collections.synchronizedList(new ArrayList<>());
     private int hubPort;
     private Page page;
 
@@ -126,6 +131,22 @@ public class Browser {
         if (json != null) request.header("Content-Type", "application/json");
         headers.forEach(request::header);
         return send(URI.create(HUB + path), request);
+    }
+
+    /** Several tabs that load at the same time. Returns the status of each answer. */
+    public List<Integer> apiInParallel(String path, int tabs) {
+        var start = new CyclicBarrier(tabs);
+        Callable<Integer> load = () -> {
+            start.await();
+            return api(path).status();
+        };
+        try (var threads = Executors.newFixedThreadPool(tabs)) {
+            var statuses = new ArrayList<Integer>();
+            for (var answer : threads.invokeAll(Collections.nCopies(tabs, load))) statuses.add(answer.get());
+            return statuses;
+        } catch (InterruptedException | ExecutionException e) {
+            throw new AssertionError(e);
+        }
     }
 
     public Map<String, String> hubCookies() {

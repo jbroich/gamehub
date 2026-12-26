@@ -48,10 +48,11 @@ class ProfileService {
         sessions.endAll(subject);
     }
 
-    /** Only missing if the account was deleted in the meantime, for example on another device. */
+    /** Only missing if a login overlapped with the deletion on another device. The next login creates a new one. */
     private AppUser find(String subject) {
-        return users.findByKeycloakSubject(subject)
-                .orElseThrow(
-                        () -> new ProblemException(HttpStatus.NOT_FOUND, "PROFILE_DELETED", "Profile was deleted"));
+        return users.findByKeycloakSubject(subject).orElseThrow(() -> {
+            sessions.endAll(subject);
+            return new ProblemException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Not logged in");
+        });
     }
 }

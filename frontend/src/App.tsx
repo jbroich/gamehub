@@ -23,6 +23,9 @@ const logoutIncomplete =
 const hasLoginFailed = () =>
   new URLSearchParams(window.location.search).get("login") === "failed";
 
+const loginChanged =
+  "Your login has changed in the meantime. Nothing was saved or deleted.";
+
 async function loadLogin(): Promise<Login> {
   try {
     const profile = await getProfile();
@@ -38,6 +41,8 @@ export function App({
   leaveTo?: (address: string) => void;
 }) {
   const [login, setLogin] = useState<Login>({ state: "LOADING" });
+  /** Changes with the login, so that no form keeps input from the old one. */
+  const [generation, setGeneration] = useState(0);
   const [notice, setNotice] = useState(() =>
     hasLoginFailed() ? loginFailed : undefined,
   );
@@ -53,6 +58,13 @@ export function App({
     }
     void loadLogin().then(setLogin);
   }, []);
+
+  /** For example because someone else logged in on another tab. */
+  async function handleLoginChanged() {
+    setNotice(loginChanged);
+    await refresh();
+    setGeneration((current) => current + 1);
+  }
 
   async function handleLogout(profile: Profile) {
     setNotice(undefined);
@@ -110,8 +122,10 @@ export function App({
         )}
         {login.state === "LOGGED_IN" && (
           <ProfileSection
+            key={generation}
             profile={login.profile}
             refresh={refresh}
+            onLoginChanged={handleLoginChanged}
             leaveTo={leaveTo}
           />
         )}

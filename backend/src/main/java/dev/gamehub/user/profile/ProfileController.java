@@ -1,6 +1,5 @@
 package dev.gamehub.user.profile;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -58,8 +57,7 @@ class ProfileController {
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(Authentication user, HttpServletRequest request) {
+    void delete(Authentication user) {
         profiles.delete(user.getName());
-        request.getSession().invalidate();
     }
 }

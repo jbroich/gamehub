@@ -10,6 +10,7 @@ import org.springframework.core.convert.support.GenericConversionService;
 import org.springframework.core.serializer.support.DeserializingConverter;
 import org.springframework.core.serializer.support.SerializationFailedException;
 import org.springframework.core.serializer.support.SerializingConverter;
+import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCustomizer;
 
 @Configuration
 class SessionConfiguration implements BeanClassLoaderAware {
@@ -21,6 +22,12 @@ class SessionConfiguration implements BeanClassLoaderAware {
     @Override
     public void setBeanClassLoader(ClassLoader classLoader) {
         this.classLoader = classLoader;
+    }
+
+    /** Otherwise one of two tabs that load right after the login fails, because both store the CSRF token. */
+    @Bean
+    PostgreSqlJdbcIndexedSessionRepositoryCustomizer parallelSessionUpdates() {
+        return new PostgreSqlJdbcIndexedSessionRepositoryCustomizer();
     }
 
     /**

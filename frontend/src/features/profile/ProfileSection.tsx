@@ -10,18 +10,17 @@ import {
 
 interface Props {
   profile: Profile;
-  /** Loads the profile again, also if the login has ended. */
   refresh: () => Promise<void>;
+  /** The login this page was opened with is no longer valid. */
+  onLoginChanged: () => Promise<void>;
   leaveTo: (address: string) => void;
 }
 
-/** The login ended or was replaced, for example on another tab. */
-function isOutdated(error: unknown): boolean {
+/** Trying again could then affect the account of someone else. */
+function isLoginChanged(error: unknown): boolean {
   return (
     error instanceof HubError &&
-    ["UNAUTHENTICATED", "CSRF_TOKEN_INVALID", "PROFILE_DELETED"].includes(
-      error.code,
-    )
+    ["UNAUTHENTICATED", "CSRF_TOKEN_INVALID"].includes(error.code)
   );
 }
 
@@ -35,7 +34,7 @@ export function ProfileSection(props: Props) {
   );
 }
 
-function DisplayNameForm({ profile, refresh }: Props) {
+function DisplayNameForm({ profile, refresh, onLoginChanged }: Props) {
   const [name, setName] = useState(profile.displayName);
   const [state, setState] = useState<
     "IDLE" | "SAVING" | "SAVED" | "INVALID" | "FAILED"
@@ -48,7 +47,7 @@ function DisplayNameForm({ profile, refresh }: Props) {
       await refresh();
       setState("SAVED");
     } catch (error) {
-      if (isOutdated(error)) await refresh();
+      if (isLoginChanged(error)) return onLoginChanged();
       const invalid =
         error instanceof HubError && error.code === "DISPLAY_NAME_INVALID";
       setState(invalid ? "INVALID" : "FAILED");
@@ -100,7 +99,7 @@ function DisplayNameForm({ profile, refresh }: Props) {
   );
 }
 
-function DeleteAccount({ profile, refresh, leaveTo }: Props) {
+function DeleteAccount({ profile, onLoginChanged, leaveTo }: Props) {
   const [state, setState] = useState<
     "IDLE" | "CONFIRMING" | "DELETING" | "FAILED"
   >("IDLE");
@@ -111,7 +110,7 @@ function DeleteAccount({ profile, refresh, leaveTo }: Props) {
       await deleteProfile(profile.csrf);
       leaveTo(deleteLoginUrl);
     } catch (error) {
-      if (isOutdated(error)) await refresh();
+      if (isLoginChanged(error)) return onLoginChanged();
       setState("FAILED");
     }
   }
@@ -126,7 +125,8 @@ function DeleteAccount({ profile, refresh, leaveTo }: Props) {
       )}
       {state === "CONFIRMING" || state === "DELETING" ? (
         <>
-          <p>
+          {/* Not the button, or holding Enter would confirm right away. */}
+          <p ref={(text) => text?.focus()} tabIndex={-1}>
             Your profile is deleted right away. The login service then asks you
             to confirm that your login is deleted as well. This cannot be
             undone.
@@ -135,7 +135,6 @@ function DeleteAccount({ profile, refresh, leaveTo }: Props) {
             <button
               type="button"
               className="danger"
-              autoFocus
               disabled={state === "DELETING"}
               onClick={() => void deleteAccount()}
             >

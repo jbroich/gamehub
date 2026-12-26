@@ -20,6 +20,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import tools.jackson.core.PrettyPrinter;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -28,6 +31,10 @@ import tools.jackson.databind.json.JsonMapper;
 class OpenApiTest extends HubTest {
 
     private static final Path FILE = Path.of("openapi.json");
+
+    /** The same line breaks on Windows. */
+    private static final PrettyPrinter LINES =
+            new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n"));
 
     static {
         // Comes from the session, not from the caller.
@@ -60,11 +67,10 @@ class OpenApiTest extends HubTest {
     @Test
     void theStoredDescriptionMatchesTheCode() throws IOException {
         var json = JsonMapper.builder()
-                .enable(SerializationFeature.INDENT_OUTPUT)
                 .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
                 .build();
         var answer = mvc.get().uri("/v3/api-docs").exchange().getResponse().getContentAsString();
-        var current = json.writeValueAsString(json.readValue(answer, TreeMap.class)) + "\n";
+        var current = json.writer().with(LINES).writeValueAsString(json.readValue(answer, TreeMap.class)) + "\n";
 
         if (Boolean.getBoolean("openapi.update")) Files.writeString(FILE, current);
 

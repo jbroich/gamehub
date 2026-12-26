@@ -151,6 +151,17 @@ class LoginTest extends HubTest {
                         set last_access_time = last_access_time - :ms, expiry_time = expiry_time - :ms""").param("ms", hours * 3_600_000L).update();
     }
 
+    @Test
+    void severalTabsMayLoadAtTheSameTimeRightAfterTheLogin() {
+        for (var round = 0; round < 5; round++) {
+            var browser = browser().login("mia");
+
+            var answers = browser.apiInParallel("/api/v1/me", 8);
+
+            assertThat(answers).containsOnly(200);
+        }
+    }
+
     /** For example after an update of a library changed the stored classes. */
     @Test
     void anUnreadableSessionOnlyMeansLoggingInAgain() {

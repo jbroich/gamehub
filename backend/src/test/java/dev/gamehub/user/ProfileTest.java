@@ -12,9 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 class ProfileTest extends HubTest {
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private static Browser.Page rename(Browser browser, String name) {
         return browser.api("PATCH", "/api/v1/me", new JsonMapper().writeValueAsString(Map.of("displayName", name)));
@@ -115,6 +120,19 @@ class ProfileTest extends HubTest {
 
         assertThat(nameOf(browser)).isEqualTo("undecided");
         assertThat(KEYCLOAK.user("undecided").isMissingNode()).isFalse();
+    }
+
+    /** Possible if the login on one device overlaps with the deletion on another. */
+    @Test
+    void aLoginWithoutAProfileEnds() {
+        var browser = browser().register("orphan", "correct horse");
+        jdbc.sql("delete from user_account.app_user where display_name = 'orphan'")
+                .update();
+
+        assertThat(browser.api("/api/v1/me").code()).isEqualTo("UNAUTHENTICATED");
+
+        browser.openLogin();
+        assertThat(nameOf(browser)).isEqualTo("orphan");
     }
 
     /** Keycloak wants to know the password again, unless the player has only just entered it. */

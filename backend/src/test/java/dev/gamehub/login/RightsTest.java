@@ -1,22 +1,33 @@
 package dev.gamehub.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.reset;
 
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.HubTest;
 import java.time.Duration;
-import java.util.Map;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** Changes in Keycloak take effect after one minute at most, see ADR 018. */
 class RightsTest extends HubTest {
 
     private static final Duration TOKEN_LIFETIME = Duration.ofSeconds(61);
 
+    @MockitoSpyBean
+    private JwtDecoderFactory<ClientRegistration> tokenDecoders;
+
     @AfterEach
     void restoreKeycloak() {
+        reset(tokenDecoders);
         KEYCLOAK.setEnabled("dev", true);
         KEYCLOAK.grantRole("dev", "DEVELOPER");
     }
@@ -63,10 +74,7 @@ class RightsTest extends HubTest {
         var dev = browser().login("dev");
         clock.advance(TOKEN_LIFETIME);
 
-        var answers = IntStream.range(0, 8)
-                .parallel()
-                .mapToObj(i -> dev.api("GET", "/api/v1/me", null, Map.of()))
-                .map(Browser.Page::status);
+        var answers = dev.apiInParallel("/api/v1/me", 8);
 
         assertThat(answers).containsOnly(200);
     }
@@ -90,6 +98,36 @@ class RightsTest extends HubTest {
 
         clock.advance(Duration.ofSeconds(11));
         assertThat(roles(dev)).isEqualTo("[\"PLAYER\"]");
+    }
+
+    /** Keycloak issues a token, but the hub cannot get the keys to check it. */
+    @Test
+    void missingKeysAreAnOutageAndNoRefusal() {
+        var dev = browser().login("dev");
+        clock.advance(TOKEN_LIFETIME);
+        JwtDecoder unavailable = token -> {
+            throw new JwtException("Couldn't retrieve remote JWK set");
+        };
+        doReturn(unavailable).when(tokenDecoders).createDecoder(any());
+
+        assertThat(roles(dev)).contains("DEVELOPER");
+
+        reset(tokenDecoders);
+        clock.advance(Duration.ofSeconds(11));
+        assertThat(roles(dev)).contains("DEVELOPER");
+    }
+
+    /** A token that is really wrong must not extend a login. */
+    @Test
+    void anInvalidTokenEndsTheLogin() {
+        var dev = browser().login("dev");
+        clock.advance(TOKEN_LIFETIME);
+        JwtDecoder rejecting = token -> {
+            throw new BadJwtException("Signed JWT rejected: Invalid signature");
+        };
+        doReturn(rejecting).when(tokenDecoders).createDecoder(any());
+
+        assertThat(dev.api("/api/v1/me").status()).isEqualTo(401);
     }
 
     private static String roles(Browser browser) {

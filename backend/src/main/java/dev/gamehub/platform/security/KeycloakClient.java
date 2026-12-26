@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
 
 /** Calls Keycloak with a time limit, so that its outage does not block the hub. */
 @Component
@@ -25,6 +26,11 @@ class KeycloakClient {
 
     RestClient.Builder builder() {
         return RestClient.builder().requestFactory(requests);
+    }
+
+    /** For parts of Spring Security that do not support RestClient. */
+    RestTemplate template() {
+        return new RestTemplate(requests);
     }
 
     /**
