@@ -17,6 +17,11 @@ public final class VisibleText {
         return !INVISIBLE.matcher(text).find();
     }
 
+    /** For text that is not worth an error. Line breaks and tabs become spaces. */
+    public static String removeInvisible(String text) {
+        return INVISIBLE.matcher(text.replaceAll("\\s+", " ")).replaceAll("").strip();
+    }
+
     public static boolean hasLetterOrDigit(String text) {
         return LETTER_OR_DIGIT.matcher(text).find();
     }

@@ -130,6 +130,7 @@ Rules:
 
 - A module only uses the public API of another module, never its entities, repositories or tables.
 - Feedback against the direction of dependencies goes through events. Events that must not be lost are stored by Spring Modulith's Event Publication Registry.
+- `AccountDeleted`, `SessionReady` and `SessionEnded` do not need it. Their listeners run within the transaction that causes them, so both sides change together or not at all.
 - Each module has its own PostgreSQL schema. References across module boundaries are IDs without foreign keys.
 - A test verifies the module boundaries on every build.
 
@@ -241,9 +242,9 @@ stateDiagram-v2
     [*] --> STARTING
     STARTING --> RUNNING: Instance ready
     STARTING --> FAILED: Error or timeout
-    STARTING --> ABORTED: Host cancels
+    STARTING --> ABORTED: Cancellation, or the game gives up
     RUNNING --> COMPLETED: Result received
-    RUNNING --> ABORTED: Crash, timeout or cancellation
+    RUNNING --> ABORTED: Crash, timeout, cancellation, or the game gives up
     COMPLETED --> [*]
     FAILED --> [*]
     ABORTED --> [*]
@@ -251,7 +252,13 @@ stateDiagram-v2
 
 Final states never change. Whether resources have been released is tracked separately in `resources_released_at`, so a cleanup error never alters the game result.
 
-Reasons for ending without a result: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `ABORTED_BY_GAME`.
+Reasons for ending without a result: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `CANCELLED_BY_ADMIN`, `ABORTED_BY_GAME`.
+
+- **Participants** are fixed at the start: everyone who is in the lobby. Whoever leaves the lobby on their own may finish the game and also enter it again. Whoever the host removes gets no new one-time code, and an unused one stops working. Both stay in the result.
+- **Cancelling:** The current host of the lobby can cancel a session while it is starting and while it is running, even if somebody else started it. An admin can do it in an emergency, also if the lobby is closed. A cancelled session has no result.
+- **The latest end** (`deadline_at`) is fixed at the start, because games learn it before they are ready: creation, plus the limit for the start, plus the maximum duration of the version.
+- **The end** opens the lobby in the same transaction. If the lobby was closed in the meantime, it stays closed, and the session still ends properly.
+- **A result before `RUNNING`** can happen, because the hub notices a moment later than the game that it is ready. `ABORTED` is accepted. `COMPLETED` is answered with `503`, so that the game tries again.
 
 ### 5.2 Reconciler
 
@@ -288,6 +295,7 @@ Behavior when the hub is down:
 | Heartbeat interval / deadline | 15 s / 60 s |
 | Nobody joins | 5 min |
 | Grace period for showing the result | 60 s |
+| Instance token after the end of the session | 5 min |
 | Maximum duration | Value from the manifest, at most 240 min |
 
 ## 6. Game Contract v1
@@ -451,11 +459,15 @@ The same risk affects all other projects under the same main domain. If more are
 | Keycloak tokens | Hub backend only | 1 minute, renewed on use | Never leave the server |
 | Session cookie | Browser | Until logout or 7 days without use | `__Host-`, `HttpOnly` |
 | One-time code | Browser, then game | 60 s, single use | 256 bits of randomness, stored only as a hash, bound to session and player |
-| Instance token | Game backend | While the session is active | Derived from the session ID and a server key using HMAC |
+| Instance token | Game backend | Until 5 minutes after the end of the session | Derived from the session ID and a server key using HMAC |
 
 - The one-time code is in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
 - Redeeming is a single atomic `UPDATE`. Two simultaneous attempts cannot both succeed.
-- The derived instance token makes the start repeatable without storing plaintext tokens in the database.
+- Only the latest one-time code of a player works. All codes of a session are deleted when it ends. Whatever is wrong with a code, the answer is always the same.
+- The derived instance token makes the start repeatable without storing plaintext tokens in the database. It consists of the session ID and the signature, so the hub knows which session it means without searching for it.
+- The instance token outlives the session, because a game only learns from its next heartbeat that the session was cancelled, and it repeats its result if the answer got lost. The contract asks games to do that for at least five minutes, also across a restart of the hub. After that, nobody needs the token anymore.
+- The key for the instance tokens is configuration (`gamehub.session.instance-token-key`) without a default. Whoever changes it locks out all running games.
+- The Game API has its own port on the same web server. Which rules apply depends on the port that the connection arrived at, never on a header. Neither port answers the calls of the other one.
 
 ### 8.3 Kubernetes
 
@@ -509,14 +521,16 @@ Unique: (`game_id`, `version`)
 A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 
 **`session.game_session`**
-`id`, `lobby_id`, `game_id`, `game_version_id`, `status`, `end_reason`, `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
+`id`, `lobby_id`, `game_id`, `game_version_id`, `status`, `end_reason`, `abort_reason` (text of the game for the players), `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
 Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 
 **`session.session_participant`**
-`session_id`, `user_id`, `player_id`, `display_name`, `host`, `joined_at`, `placement`, `score`, `finished`
+`session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_at`, `placement`, `score`, `finished`
+Unique: (`session_id`, `player_id`), (`session_id`, `user_id`)
 
 **`session.join_ticket`**
-`token_hash`, `session_id`, `user_id`, `expires_at`, `used_at`
+`token_hash`, `session_id`, `player_id`, `expires_at`, `used_at`
+Refers to the participant and not to the user, so that nothing in it is about a person.
 
 There are also technical tables for Spring Session and Spring Modulith. Friendships, leaderboards and achievements follow with their work packages. Leaderboards can be calculated retroactively from the stored results.
 
@@ -536,7 +550,7 @@ The user interface is available in German and English. It translates errors by t
 | `PATCH /me` | Change display name and language | logged in |
 | `DELETE /me` | Delete the profile and end all logins | logged in |
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
-| `GET /me/sessions` | Own game history | logged in |
+| `GET /me/sessions` (later) | Own game history | logged in |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
 | `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
 | `POST /lobbies` | Create a lobby | logged in |
@@ -548,9 +562,9 @@ The user interface is available in German and English. It translates errors by t
 | `DELETE /lobbies/{id}/members/{userId}` | Remove a player for good | host |
 | `PUT /lobbies/{id}/host` | Hand over the host role | host |
 | `PUT /lobbies/{id}/game` | Choose another game | host |
-| `POST /lobbies/{id}/start` | Start a session, returns `202` | host |
-| `POST /sessions/{id}/ticket` | Get a one-time code and target address | participant |
-| `POST /sessions/{id}/cancel` | Cancel a session | host, admin |
+| `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
+| `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
+| `POST /sessions/{id}/cancel` | Cancel a session | current host, admin |
 | `GET /developer/games` | Own games with all versions | developer |
 | `POST /developer/games` | Create a game | developer |
 | `PATCH /developer/games/{slug}` | Change the description | owner |
@@ -600,12 +614,21 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good.
 - The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.
 - If the game is disabled or its last version withdrawn, the lobby stays. It reports the game as not `playable` until the host chooses another one.
-- After a session, the lobby is open again and the ready status is reset.
+- After a session, the lobby is open again and the ready status is reset. It shows the result of its last session until the next one starts. Results are kept for good.
+- Starting again while the game is starting or running returns the same session.
 - A lobby without any change for 2 hours is closed, but never while a game is running.
 - Invite codes have eight characters and avoid letters that are easily confused. After 10 wrong ones within a minute, a player has to wait. Correct ones do not count.
 - Whoever is not a member gets the same answer as for a lobby that does not exist.
 
-The limits are configuration under `gamehub.lobby`. Every change locks the row of the lobby first. Whoever switches between two lobbies locks both in the order of their IDs, so that two switches in opposite directions do not block each other.
+The limits are configuration under `gamehub.lobby`, `gamehub.session` and `gamehub.game-api`.
+
+**Locks:** Every change of a lobby or a session locks its row first. Whoever needs several locks takes them in this order, so that no two requests wait for each other:
+
+1. Players in the order of their IDs: one to join, to delete the account or to be removed by the host, and all members to start a game
+2. Sessions in the order of their IDs
+3. Lobbies in the order of their IDs
+
+While a player is locked, no session starts with them. That is why the active session of a lobby can be found and locked before the lobby itself: a player who is being removed or who deletes their account cannot get into another one in between. If somebody joins between locking the members and locking the lobby, the start begins again.
 
 ## 11. Orchestrator Interface
 
@@ -624,6 +647,8 @@ public interface GameInstanceOrchestrator {
 | Address | `https://gs-<id>.play.example.com` | `http://gs-<id>.play.localhost:8088` |
 | Route to the hub | Service, port 8081 | `host.docker.internal:8081` |
 | Tests | K3s in Testcontainers | Docker in CI |
+
+The address is configuration with a placeholder for the ID (`gamehub.session.instance-address`).
 
 Both adapters pass the same test suite. Images on the developer's own machine without a digest are only allowed in the local profile.
 

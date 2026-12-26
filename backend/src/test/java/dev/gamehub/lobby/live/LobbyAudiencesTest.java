@@ -57,7 +57,7 @@ class LobbyAudiencesTest {
                 .map(userId -> new LobbyMember(userId, "name", false, false, false, true))
                 .toList();
         return new LobbySnapshot(
-                new LobbyDetails(lobbyId, "ABCD2345", LobbyStatus.OPEN, 1, null, members), Set.of(), false);
+                new LobbyDetails(lobbyId, "ABCD2345", LobbyStatus.OPEN, 1, null, members, null), Set.of(), false);
     }
 
     private WebSocketSession createPage() {

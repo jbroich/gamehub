@@ -120,14 +120,14 @@ Create, join by code, ready status, host permissions, leave.
 
 ### 4.1 Session and Game API (L), after 1.1 and 3.1
 State machine, one-time codes, instance token, heartbeat, result, separate port.
-- [ ] Two simultaneous start requests result in exactly one session
-- [ ] A one-time code works exactly once, only in time and only in the right session
-- [ ] An instance token has no access to other sessions or the hub API
-- [ ] The Game API is not reachable on the public port
-- [ ] The implementation demonstrably matches the OpenAPI file
-- [ ] Deleting an account anonymizes its participations and keeps the results of the others
-- [ ] The end of a session opens the lobby, resets the ready status and counts as activity, so that the lobby is not closed right after a long game
-- [ ] A session ends properly even if everyone has left the lobby and it is closed
+- [x] Two simultaneous start requests result in exactly one session
+- [x] A one-time code works exactly once, only in time and only in the right session
+- [x] An instance token has no access to other sessions or the hub API
+- [x] The Game API is not reachable on the public port
+- [x] The implementation demonstrably matches the OpenAPI file
+- [x] Deleting an account anonymizes its participations and keeps the results of the others
+- [x] The end of a session opens the lobby, resets the ready status and counts as activity, so that the lobby is not closed right after a long game
+- [x] A session ends properly even if everyone has left the lobby and it is closed
 
 ### 4.2 Reconciler (M), after 4.1
 Tested against a simulated orchestrator.
@@ -135,14 +135,20 @@ Tested against a simulated orchestrator.
 - [ ] A crash after any single step leaves no orphaned instance behind
 - [ ] A hub restart does not abort any running session
 
+From 4.1: `SessionLifecycle` already has every transition, and `InstanceTokens` creates the token of an instance. Nothing sets a session to `RUNNING` yet, so until 4.2 a started game stays at `STARTING` until the host cancels it. The token outlives the session by 5 minutes. If the instance is removed later than that, its last heartbeats are answered with `401`.
+
 ### 4.3 Docker adapter (M), after 0.2 and 4.2
 - [ ] The shared orchestrator test suite is green
 - [ ] Game addresses work in Chrome, Firefox and Edge
+
+From 4.1: `SessionProperties.createInstanceAddress` creates the address of an instance, and the hub listens for games on port 8081.
 
 ### 4.4 Start and return in the frontend (S), after 3.2, 4.3 and 1.3
 - [ ] Automated browser test: two players log in, play the quiz and see the result in the lobby
 - [ ] Every failure reason leads to an understandable message
 - [ ] Anyone who leaves the game can return to the running session through the lobby
+
+From 4.1: the reason of a game (`abortReason`) is untrusted text. The name of a deleted account is missing in the results, so the page writes "Deleted player". Whoever left the lobby may still enter the game, but only finds the way back if the page remembers the session.
 
 ## Phase 5: Kubernetes
 
@@ -224,4 +230,5 @@ In the suggested order, to be broken down after acceptance:
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
-| 4 to 6 | Open |
+| 4 | In progress: 4.1 done |
+| 5 to 6 | Open |

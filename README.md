@@ -40,7 +40,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-The tests need Docker, they start their own PostgreSQL and Keycloak. `spring-boot:run` needs the local environment from above and uses the profile `local`.
+The tests need Docker, they start their own PostgreSQL and Keycloak. `spring-boot:run` needs the local environment from above and uses the profile `local`. The hub listens on port 8080 for players and on port 8081 for games.
 
 After a change to the API, update its description and the types of the frontend:
 

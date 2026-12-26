@@ -15,8 +15,11 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 
-/** What players do with lobbies. Each test works with games and players of its own. */
-abstract class LobbyTest extends RegistryTest {
+/**
+ * What players do with lobbies. Each test works with games and players of its own. The tests of sessions start from
+ * here.
+ */
+public abstract class LobbyTest extends RegistryTest {
 
     @DynamicPropertySource
     static void checkInactivityOften(DynamicPropertyRegistry registry) {
@@ -157,7 +160,7 @@ abstract class LobbyTest extends RegistryTest {
                         requests.size(), () -> remainingRequests.remove().get());
     }
 
-    /** Sessions do not exist yet, so nothing else can do this. */
+    /** For tests that only need the status. The tests of the module {@code session} start real sessions. */
     protected void setInGame(JsonNode lobby) {
         jdbc.sql("update lobby.lobby set status = 'IN_GAME' where id = :lobbyId")
                 .param("lobbyId", UUID.fromString(getId(lobby)))

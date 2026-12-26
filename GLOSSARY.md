@@ -64,6 +64,10 @@ _Avoid_: Member (that is the **Lobby**)
 **Member** who decides about the **Lobby**: which **Game** is played, when it starts and who has to go. In a **Session**, it is the **Participant** who started it, even if the role in the lobby changes later. Games may let them choose the settings.
 _Avoid_: Owner, admin
 
+**Instance Token**:
+Proof with which an **Instance** calls the Game API, always for its own **Session**.
+_Avoid_: One-time code (that belongs to a **Participant**), API key
+
 **One-Time Code**:
 Proof with which a **Participant** enters an **Instance** once. Called `ticket` in the Game API.
 _Avoid_: Token, invite code (that leads into a **Lobby**)
@@ -71,6 +75,10 @@ _Avoid_: Token, invite code (that leads into a **Lobby**)
 **Result**:
 What a game reports at the end of a **Session**: either completed with a **Placement** for each **Participant**, or aborted with a reason.
 _Avoid_: Score
+
+**Cancel**:
+What the current **Host** of a **Lobby** or an admin does to end a **Session** early. It then has no **Result**.
+_Avoid_: Abort (that is what the game or the hub does if something goes wrong), stop
 
 **Placement**:
 Rank of a **Participant** in the **Result**, decided by the rules of the game. It alone says who won.

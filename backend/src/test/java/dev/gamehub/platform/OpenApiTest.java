@@ -26,6 +26,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.core.PrettyPrinter;
 import tools.jackson.core.util.DefaultIndenter;
@@ -35,6 +36,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The types of the frontend are generated from openapi.json, so it must match the code. */
 @AutoConfigureMockMvc(addFilters = false)
+// The Game API has a description of its own, which is written by hand: contracts/game-api/v1.openapi.yaml.
+@TestPropertySource(properties = "springdoc.paths-to-exclude=/game-api/**")
 class OpenApiTest extends HubTest {
 
     private static final Path FILE = Path.of("openapi.json");

@@ -1,5 +1,6 @@
 package dev.gamehub.lobby.state;
 
+import dev.gamehub.session.GameSessions;
 import dev.gamehub.user.UserDirectory;
 import java.util.List;
 import java.util.Optional;
@@ -12,11 +13,18 @@ import org.springframework.stereotype.Component;
  * <p>Whoever needs several locks takes them in this order, so that no two requests wait for each other:
  *
  * <ol>
- *   <li>the player, but only to join or create a lobby or to delete the account
- *   <li>all lobbies at once
+ *   <li>players in the order of their IDs: one to join or create a lobby, to delete the account or to be removed by
+ *       the host, and all members to start a game
+ *   <li>sessions in the order of their IDs, see {@link GameSessions}
+ *   <li>lobbies in the order of their IDs, all at once
  * </ol>
  *
- * While a player is locked, others can only take them out of a lobby, but nobody can put them into one.
+ * Whoever holds a lobby must not wait for a player or a session anymore. So every session that the caller wants to
+ * change has to be found and locked before the lobby. That works because of the players: while one is locked, nobody
+ * can put them into a lobby, and no session starts with them. Otherwise, a session could start between the search for it
+ * and the lock of the lobby, and a removed or deleted player would still be in it.
+ *
+ * <p>A start only creates a session, which nobody else can know yet. So it needs no lock on a session.
  */
 @Component
 public class LobbyLocks {
@@ -36,6 +44,17 @@ public class LobbyLocks {
         return userDirectory.getUserId(keycloakSubject);
     }
 
+    public void lockPlayer(UUID userId) {
+        lobbyRepository.lockPlayer(userId);
+    }
+
+    /** Returns the user IDs of all members at this moment. Until the lobby is locked too, others can still join. */
+    public List<UUID> lockMembers(UUID lobbyId) {
+        var userIds = lobbyRepository.findMemberIds(lobbyId);
+        userIds.forEach(lobbyRepository::lockPlayer);
+        return userIds;
+    }
+
     public Optional<Lobby> lockLobby(UUID lobbyId) {
         return lobbyRepository.findByIdsForUpdate(List.of(lobbyId)).stream().findFirst();
     }
@@ -45,5 +64,12 @@ public class LobbyLocks {
         return lockLobby(lobbyId)
                 .filter(lobby -> lobby.hasMember(userId))
                 .orElseThrow(LobbyProblems::createLobbyNotFound);
+    }
+
+    /** Like {@link #lockLobbyOfMember}. Refuses with {@code NOT_THE_HOST} if the player is only a member. */
+    public Lobby lockLobbyOfHost(UUID lobbyId, UUID userId) {
+        var lobby = lockLobbyOfMember(lobbyId, userId);
+        if (!lobby.isHost(userId)) throw LobbyProblems.createNotTheHost();
+        return lobby;
     }
 }

@@ -2,12 +2,11 @@ package dev.gamehub.lobby.host;
 
 import dev.gamehub.lobby.state.Lobby;
 import dev.gamehub.lobby.state.LobbyLocks;
-import dev.gamehub.platform.ProblemException;
 import dev.gamehub.registry.GameDirectory;
+import dev.gamehub.session.GameSessions;
 import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,25 +15,37 @@ import org.springframework.transaction.annotation.Transactional;
 class HostService {
 
     private final LobbyLocks lobbyLocks;
+    private final GameSessions gameSessions;
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
     private final Clock clock;
 
-    HostService(LobbyLocks lobbyLocks, GameDirectory gameDirectory, UserDirectory userDirectory, Clock clock) {
+    HostService(
+            LobbyLocks lobbyLocks,
+            GameSessions gameSessions,
+            GameDirectory gameDirectory,
+            UserDirectory userDirectory,
+            Clock clock) {
         this.lobbyLocks = lobbyLocks;
+        this.gameSessions = gameSessions;
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
         this.clock = clock;
     }
 
+    /** Whoever is removed cannot enter the running game anymore either, but stays in its result. */
     @Transactional
     void removeMember(String keycloakSubject, UUID lobbyId, UUID userId) {
+        // In the order that LobbyLocks explains.
+        lobbyLocks.lockPlayer(userId);
+        gameSessions.lockActiveSession(lobbyId);
         var lobby = lockLobbyOfHost(keycloakSubject, lobbyId);
         if (lobby.isHost(userId)) {
             // Hosts do not lock themselves out, this is the same as leaving.
             lobby.leave(userId, clock.instant());
         } else {
             lobby.removeMember(userId, clock.instant());
+            gameSessions.revokeAccess(lobbyId, userId);
         }
     }
 
@@ -51,11 +62,6 @@ class HostService {
     }
 
     private Lobby lockLobbyOfHost(String keycloakSubject, UUID lobbyId) {
-        var userId = userDirectory.getUserId(keycloakSubject);
-        var lobby = lobbyLocks.lockLobbyOfMember(lobbyId, userId);
-        if (!lobby.isHost(userId)) {
-            throw new ProblemException(HttpStatus.FORBIDDEN, "NOT_THE_HOST", "Only the host can do this");
-        }
-        return lobby;
+        return lobbyLocks.lockLobbyOfHost(lobbyId, userDirectory.getUserId(keycloakSubject));
     }
 }

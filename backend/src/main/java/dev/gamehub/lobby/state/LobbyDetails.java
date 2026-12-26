@@ -1,22 +1,31 @@
 package dev.gamehub.lobby.state;
 
+import dev.gamehub.session.SessionDetails;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A lobby as one of its members sees it.
  *
  * @param revision grows with every change
  * @param members in the order they joined
+ * @param session the one that is active, or the last one with its result. Null if there was none yet.
  */
 public record LobbyDetails(
-        UUID id, String inviteCode, LobbyStatus status, long revision, LobbyGame game, List<LobbyMember> members) {
+        UUID id,
+        String inviteCode,
+        LobbyStatus status,
+        long revision,
+        LobbyGame game,
+        List<LobbyMember> members,
+        @Nullable SessionDetails session) {
 
     /** The same lobby from the view of this member. */
     public LobbyDetails showTo(UUID viewerUserId) {
         var membersForViewer =
                 members.stream().map(member -> member.showTo(viewerUserId)).toList();
-        return new LobbyDetails(id, inviteCode, status, revision, game, membersForViewer);
+        return new LobbyDetails(id, inviteCode, status, revision, game, membersForViewer, session);
     }
 
     /**

@@ -137,6 +137,39 @@ public class Lobby {
         recordChange(now);
     }
 
+    /** Only if everyone is ready and the number of players fits. */
+    public void startGame(int minPlayers, int maxPlayers, Instant now) {
+        if (members.size() < minPlayers) {
+            throw new ProblemException(
+                    HttpStatus.CONFLICT, "TOO_FEW_PLAYERS", "This game needs at least " + minPlayers + " players");
+        }
+        if (members.size() > maxPlayers) {
+            throw new ProblemException(
+                    HttpStatus.CONFLICT, "TOO_MANY_PLAYERS", "This lobby has more players than the game allows");
+        }
+        var missingPlayers =
+                members.keySet().stream().filter(userId -> !isReady(userId)).count();
+        if (missingPlayers > 0) {
+            throw LobbyProblems.createLobbyNotReady(
+                    missingPlayers + " of " + members.size() + " players are not ready.");
+        }
+        status = LobbyStatus.IN_GAME;
+        recordChange(now);
+    }
+
+    /** The members can enter the game now. What the lobby shows about the session has changed. */
+    public void recordGameReady(Instant now) {
+        if (status == LobbyStatus.IN_GAME) recordChange(now);
+    }
+
+    /** Everyone has to confirm the next game, so nobody is ready anymore. A closed lobby stays closed. */
+    public void endGame(Instant now) {
+        if (status != LobbyStatus.IN_GAME) return;
+        status = LobbyStatus.OPEN;
+        members.replaceAll((userId, membership) -> membership.withReady(false));
+        recordChange(now);
+    }
+
     /** Also forgets everyone who was here. Only the lobby itself stays, because sessions refer to it. */
     public void close(Instant now) {
         status = LobbyStatus.CLOSED;
@@ -166,6 +199,10 @@ public class Lobby {
     /** The host always counts as ready, because they decide when the game starts. */
     public boolean isReady(UUID userId) {
         return isHost(userId) || members.get(userId).ready();
+    }
+
+    public boolean isInGame() {
+        return status == LobbyStatus.IN_GAME;
     }
 
     public boolean isClosed() {

@@ -39,6 +39,7 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handleProblem(ProblemException exception) {
         var problem = problems.createProblem(exception.getStatus(), exception.getCode(), exception.getMessage());
+        problem.setDetail(exception.getDetail());
         if (!exception.getInvalidFields().isEmpty()) problem.setProperty("errors", exception.getInvalidFields());
         return problem;
     }

@@ -12,3 +12,7 @@ gamehub:
     realm-url: http://localhost:8180/realms/gamehub
     client-id: gamehub
     client-secret: gamehub-local
+  session:
+    instance-token-key: gamehub-local-instance-token-key-only-for-development
+    # Traefik from compose.yaml leads from here to the instance.
+    instance-address: http://gs-{id}.play.localhost:8088

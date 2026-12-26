@@ -106,6 +106,15 @@
         "required" : [ "activeVersion", "description", "hasImage", "slug", "status", "versions" ],
         "type" : "object"
       },
+      "GameEntry" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address" ],
+        "type" : "object"
+      },
       "GameStatusChange" : {
         "properties" : {
           "status" : {
@@ -160,6 +169,9 @@
           "revision" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/SessionDetails"
           },
           "status" : {
             "enum" : [ "OPEN", "IN_GAME", "CLOSED" ],
@@ -232,6 +244,30 @@
         "required" : [ "connected", "displayName", "host", "ready", "userId", "you" ],
         "type" : "object"
       },
+      "ParticipantResult" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "finished" : {
+            "type" : "boolean"
+          },
+          "placement" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "score" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "finished", "placement" ],
+        "type" : "object"
+      },
       "Profile" : {
         "properties" : {
           "csrf" : {
@@ -298,6 +334,47 @@
           }
         },
         "required" : [ "slug", "version" ],
+        "type" : "object"
+      },
+      "SessionDetails" : {
+        "properties" : {
+          "abortReason" : {
+            "type" : "string"
+          },
+          "endReason" : {
+            "enum" : [ "CAPACITY_EXHAUSTED", "IMAGE_UNAVAILABLE", "START_TIMEOUT", "INSTANCE_CRASHED", "HEARTBEAT_LOST", "MAX_DURATION_REACHED", "NOBODY_JOINED", "CANCELLED_BY_HOST", "CANCELLED_BY_ADMIN", "ABORTED_BY_GAME" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ParticipantResult"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "STARTING", "RUNNING", "COMPLETED", "FAILED", "ABORTED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "results", "status" ],
+        "type" : "object"
+      },
+      "StartedSession" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "STARTING", "RUNNING", "COMPLETED", "FAILED", "ABORTED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "status" ],
         "type" : "object"
       },
       "VersionDetails" : {
@@ -997,6 +1074,33 @@
         "tags" : [ "host-controller" ]
       }
     },
+    "/api/v1/lobbies/{lobbyId}/start" : {
+      "post" : {
+        "operationId" : "startGame",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StartedSession"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "play-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "operationId" : "deleteProfile",
@@ -1059,6 +1163,53 @@
           }
         },
         "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/sessions/{sessionId}/cancel" : {
+      "post" : {
+        "operationId" : "cancelSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "play-controller" ]
+      }
+    },
+    "/api/v1/sessions/{sessionId}/ticket" : {
+      "post" : {
+        "operationId" : "createGameEntry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GameEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ticket-controller" ]
       }
     }
   },

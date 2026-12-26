@@ -22,8 +22,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** The whole hub with a real PostgreSQL and a real Keycloak. All test classes share them. */
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
-        // Several hubs with clocks of their own share the database. None may close the lobbies of another one.
-        properties = "gamehub.lobby.inactivity-check-interval=1d")
+        properties = {
+            // Several hubs with clocks of their own share the database. None may close the lobbies of another one.
+            "gamehub.lobby.inactivity-check-interval=1d",
+            // Several hubs run at the same time, so each takes any free port.
+            "gamehub.game-api.port=0",
+            "gamehub.session.instance-token-key=test-instance-token-key-only-for-tests",
+            "gamehub.session.instance-address=http://gs-{id}.play.localhost:8088"
+        })
 @Import(HubTest.TestClock.class)
 public abstract class HubTest {
 

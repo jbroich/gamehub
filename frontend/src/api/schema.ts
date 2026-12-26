@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lobbies/{lobbyId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -382,6 +398,38 @@ export interface paths {
         get: operations["getCurrentLobby"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessions/{sessionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessions/{sessionId}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createGameEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -428,6 +476,9 @@ export interface components {
             status: "ACTIVE" | "DISABLED";
             versions: components["schemas"]["VersionDetails"][];
         };
+        GameEntry: {
+            address: string;
+        };
         GameStatusChange: {
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
@@ -449,6 +500,7 @@ export interface components {
             members: components["schemas"]["LobbyMember"][];
             /** Format: int64 */
             revision: number;
+            session?: components["schemas"]["SessionDetails"];
             /** @enum {string} */
             status: "OPEN" | "IN_GAME" | "CLOSED";
         };
@@ -475,6 +527,16 @@ export interface components {
             userId: string;
             you: boolean;
         };
+        ParticipantResult: {
+            displayName?: string;
+            finished: boolean;
+            /** Format: int32 */
+            placement: number;
+            /** Format: int64 */
+            score?: number;
+            /** Format: uuid */
+            userId?: string;
+        };
         Profile: {
             csrf: components["schemas"]["Csrf"];
             displayName: string;
@@ -497,6 +559,22 @@ export interface components {
             developerName?: string;
             slug: string;
             version: components["schemas"]["VersionDetails"];
+        };
+        SessionDetails: {
+            abortReason?: string;
+            /** @enum {string} */
+            endReason?: "CAPACITY_EXHAUSTED" | "IMAGE_UNAVAILABLE" | "START_TIMEOUT" | "INSTANCE_CRASHED" | "HEARTBEAT_LOST" | "MAX_DURATION_REACHED" | "NOBODY_JOINED" | "CANCELLED_BY_HOST" | "CANCELLED_BY_ADMIN" | "ABORTED_BY_GAME";
+            /** Format: uuid */
+            id: string;
+            results: components["schemas"]["ParticipantResult"][];
+            /** @enum {string} */
+            status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
+        };
+        StartedSession: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
         };
         VersionDetails: {
             /** Format: int32 */
@@ -1051,6 +1129,28 @@ export interface operations {
             };
         };
     };
+    startGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedSession"];
+                };
+            };
+        };
+    };
     getProfile: {
         parameters: {
             query?: never;
@@ -1127,6 +1227,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LobbyDetails"];
+                };
+            };
+        };
+    };
+    cancelSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createGameEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameEntry"];
                 };
             };
         };
