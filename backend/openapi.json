@@ -1,0 +1,103 @@
+{
+  "components" : {
+    "schemas" : {
+      "Csrf" : {
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "headerName", "token" ],
+        "type" : "object"
+      },
+      "Profile" : {
+        "properties" : {
+          "csrf" : {
+            "$ref" : "#/components/schemas/Csrf"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "csrf", "displayName", "roles" ],
+        "type" : "object"
+      },
+      "ProfileChange" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "GameHub API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/me" : {
+      "delete" : {
+        "operationId" : "deleteProfile",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      },
+      "get" : {
+        "operationId" : "getProfile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeProfile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

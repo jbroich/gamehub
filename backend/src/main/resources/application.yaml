@@ -1,6 +1,39 @@
 spring:
   application:
     name: gamehub
+  flyway:
+    # Holds the history of the migrations and the tables of the platform.
+    default-schema: platform
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  session:
+    # Until the login is completed. Afterwards gamehub.login-lifetime applies.
+    timeout: 30m
+    jdbc:
+      initialize-schema: never
+      table-name: platform.spring_session
+
+server:
+  servlet:
+    session:
+      cookie:
+        # Browsers only accept the prefix with Secure, Path=/ and without Domain,
+        # so no game can overwrite the cookie. See ARCHITECTURE.md 8.1.
+        name: __Host-GAMEHUB
+        path: /
+        secure: true
+        http-only: true
+        same-site: lax
+        # The server decides when a login ends, the browser only keeps the cookie.
+        max-age: 400d
+
+gamehub:
+  login-lifetime: 7d
+  keycloak:
+    timeout: 3s
+    pause-after-outage: 10s
 
 management:
   endpoints:

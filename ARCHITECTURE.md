@@ -36,6 +36,9 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 013 | Central GitOps repository for all projects in the cluster | Manifests in each project repository: no overall view, no clear place for shared infrastructure |
 | 014 | Shared Keycloak with one realm per project, one PostgreSQL per project | Keycloak per project: too much RAM. Shared PostgreSQL: updates and restores affect everyone |
 | 015 | Games own their settings and rules, only the placement decides who won | Settings, teams or ranking by score in the hub: every kind of game would need a hub change |
+| 016 | The check of the mock hub starts the game through Docker, a script of the game plays it | The developer starts the container: no reliable statement about user and restrictions |
+| 017 | No email addresses, neither in the hub nor in Keycloak | Optional address: most players would enter one, so the data would exist anyway |
+| 018 | Roles come from tokens that are valid for one minute | Asking Keycloak for every request: slow, and the hub would depend on it all the time |
 
 ## 2. Overview
 
@@ -435,8 +438,8 @@ The same risk affects all other projects under the same main domain. If more are
 
 | Credential | Holder | Validity | Protection |
 |---|---|---|---|
-| Keycloak tokens | Hub backend only | As set in Keycloak | Never leave the server |
-| Session cookie | Browser | Until logout or expiry | `__Host-`, `HttpOnly` |
+| Keycloak tokens | Hub backend only | 1 minute, renewed on use | Never leave the server |
+| Session cookie | Browser | Until logout or 7 days without use | `__Host-`, `HttpOnly` |
 | One-time code | Browser, then game | 60 s, single use | 256 bits of randomness, stored only as a hash, bound to session and player |
 | Instance token | Game backend | While the session is active | Derived from the session ID and a server key using HMAC |
 
@@ -464,14 +467,15 @@ Argo CD manages the namespace and its rules, not the instances. Instances carry 
 
 ### 8.4 Roles
 
-`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (approve, disable, abort sessions). The roles come from Keycloak. In addition, each module checks whether access to the specific object is allowed.
+`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (approve, disable, abort sessions). The roles come from Keycloak. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
 
 ## 9. Data Model
 
 All times are in UTC, primary keys are UUIDs.
 
 **`user_account.app_user`**
-`id`, `keycloak_subject` (unique), `display_name`, `created_at`, `last_login_at`
+`id`, `keycloak_subject` (unique), `display_name`, `created_at`
+Nothing else about a person, in particular no email address (ADR 017).
 
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `name`, `description`, `owner_user_id`, `status` (`ACTIVE`, `DISABLED`), `active_version_id`
@@ -503,12 +507,16 @@ There are also technical tables for Spring Session and Spring Modulith. Friendsh
 
 ## 10. Hub API
 
-Base path `/api/v1`, authentication through the session cookie. The OpenAPI description is generated from the code, and the TypeScript types are generated from it.
+Base path `/api/v1`, authentication through the session cookie. The OpenAPI description `backend/openapi.json` is generated from the code, and the TypeScript types are generated from it. Tests notice if one of them is outdated.
+
+The login starts at `/oauth2/authorization/keycloak` and ends on the start page.
 
 | Call | Purpose | Access |
 |---|---|---|
 | `GET /me` | Own profile, roles, CSRF token | logged in |
 | `PATCH /me` | Change display name | logged in |
+| `DELETE /me` | Delete the profile and end all logins | logged in |
+| `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` | Own game history | logged in |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
 | `POST /lobbies` | Create a lobby | logged in |
@@ -575,7 +583,7 @@ Both adapters pass the same test suite. Images on the developer's own machine wi
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Daily `pg_dump` outside the cluster. The restore is rehearsed once before the MVP is completed.
 - **Observability:** Structured logs with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
-- **Privacy:** When an account is deleted, its participations are anonymized and the results of the other players are kept.
+- **Privacy:** Players register with a username and a password only. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
 ### 12.1 Running on a VPS
 
@@ -623,5 +631,4 @@ These points do not block approval. They are needed for the work package shown.
 | RAM, vCPUs, disk space and CPU architecture of the VPS, which determine the quota | 0.3 |
 | GitHub account or organization and repository names, including `gitops` | 0.1 |
 | What Argo CD already manages and from which repository | 0.4 |
-| SMTP access for email confirmation and password reset | 6.1 |
 | Destination for database backups | 6.1 |

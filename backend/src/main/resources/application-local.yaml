@@ -1,0 +1,14 @@
+# For the local environment from compose.yaml. These values are only valid there.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/gamehub
+    username: gamehub
+    password: gamehub-local
+
+gamehub:
+  # The development server of the frontend, which forwards requests to the hub.
+  public-url: http://localhost:5173
+  keycloak:
+    realm-url: http://localhost:8180/realms/gamehub
+    client-id: gamehub
+    client-secret: gamehub-local

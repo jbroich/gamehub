@@ -77,11 +77,13 @@ Separate repository [`gamehub-quiz-battle`](https://github.com/jbroich/gamehub-q
 ## Phase 2: Login and Catalog
 
 ### 2.1 Login (M), after 0.2
-Login through Keycloak, session in PostgreSQL, profile, CSRF protection.
-- [ ] Registration, login and logout work
-- [ ] No Keycloak token can be found in the browser
-- [ ] Tests reject requests from a foreign origin or without a CSRF token
-- [ ] Restarting the hub logs nobody out
+Login through Keycloak, session in PostgreSQL, profile, CSRF protection. No email addresses (ADR 017), players can delete their account.
+- [x] Registration, login and logout work
+- [x] No Keycloak token can be found in the browser
+- [x] Tests reject requests from a foreign origin or without a CSRF token
+- [x] Restarting the hub logs nobody out
+- [x] Changed roles and disabled accounts take effect within a minute (ADR 018)
+- [x] Players can delete their account in the hub and in Keycloak
 
 ### 2.2 Game Registry (L), after 1.1 and 2.1
 Create games, submit a manifest, resolve the digest, approve, disable.
@@ -108,6 +110,7 @@ Create, join by code, ready status, host permissions, leave.
 - [ ] Changes appear for all members within one second
 - [ ] After a lost connection, the state is correct again
 - [ ] Non-members and foreign origins cannot connect
+- [ ] An open connection notices a disabled account and an ended login within a minute (ADR 018)
 - [ ] Invitation by code and link, the link survives a required login
 
 ## Phase 4: Local Session
@@ -119,6 +122,7 @@ State machine, one-time codes, instance token, heartbeat, result, separate port.
 - [ ] An instance token has no access to other sessions or the hub API
 - [ ] The Game API is not reachable on the public port
 - [ ] The implementation demonstrably matches the OpenAPI file
+- [ ] Deleting an account anonymizes its participations and keeps the results of the others
 
 ### 4.2 Reconciler (M), after 4.1
 Tested against a simulated orchestrator.
@@ -151,7 +155,8 @@ In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod securi
 ## Phase 6: Delivery and MVP Acceptance
 
 ### 6.1 Keycloak and databases (L), after 0.4
-In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL per project, backups. **Needs:** SMTP access, backup destination.
+In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL per project, backups. **Needs:** backup destination.
+- [ ] The realm has the same settings as the local one, in particular no email addresses
 - [ ] The platform can be rebuilt from `gitops`
 - [ ] A second realm can be created without affecting the GameHub
 - [ ] No secret is stored unencrypted in Git
@@ -211,4 +216,5 @@ In the suggested order, to be broken down after acceptance:
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
-| 2 to 6 | Open |
+| 2 | In progress: 2.1 done |
+| 3 to 6 | Open |

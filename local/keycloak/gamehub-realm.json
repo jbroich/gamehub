@@ -4,9 +4,12 @@
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,
-  "loginWithEmailAllowed": true,
-  "duplicateEmailsAllowed": false,
+  "loginWithEmailAllowed": false,
   "bruteForceProtected": true,
+  "passwordPolicy": "length(8) and notUsername",
+  "accessTokenLifespan": 60,
+  "ssoSessionIdleTimeout": 691200,
+  "ssoSessionMaxLifespan": 31536000,
   "internationalizationEnabled": true,
   "supportedLocales": [
     "de",
@@ -32,17 +35,14 @@
         "composite": true,
         "composites": {
           "realm": [
-            "PLAYER",
-            "offline_access",
-            "uma_authorization"
-          ]
+            "PLAYER"
+          ],
+          "client": {
+            "account": [
+              "delete-account"
+            ]
+          }
         }
-      },
-      {
-        "name": "offline_access"
-      },
-      {
-        "name": "uma_authorization"
       }
     ]
   },
@@ -54,6 +54,7 @@
     {
       "clientId": "gamehub",
       "name": "GameHub",
+      "baseUrl": "http://localhost:5173/",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -63,28 +64,42 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:8080/login/oauth2/code/keycloak",
         "http://localhost:5173/login/oauth2/code/keycloak"
       ],
       "webOrigins": [],
       "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/##http://localhost:5173/"
-      }
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
     {
       "username": "mia",
       "enabled": true,
-      "emailVerified": true,
-      "email": "mia@example.test",
-      "firstName": "Mia",
-      "lastName": "Player",
       "credentials": [
         {
           "type": "password",
-          "value": "mia",
+          "value": "mia-local",
           "temporary": false
         }
       ],
@@ -95,14 +110,10 @@
     {
       "username": "jonas",
       "enabled": true,
-      "emailVerified": true,
-      "email": "jonas@example.test",
-      "firstName": "Jonas",
-      "lastName": "Player",
       "credentials": [
         {
           "type": "password",
-          "value": "jonas",
+          "value": "jonas-local",
           "temporary": false
         }
       ],
@@ -113,14 +124,10 @@
     {
       "username": "dev",
       "enabled": true,
-      "emailVerified": true,
-      "email": "dev@example.test",
-      "firstName": "Dana",
-      "lastName": "Developer",
       "credentials": [
         {
           "type": "password",
-          "value": "dev",
+          "value": "dev-local",
           "temporary": false
         }
       ],
@@ -132,14 +139,10 @@
     {
       "username": "admin",
       "enabled": true,
-      "emailVerified": true,
-      "email": "admin@example.test",
-      "firstName": "Alex",
-      "lastName": "Admin",
       "credentials": [
         {
           "type": "password",
-          "value": "admin",
+          "value": "admin-local",
           "temporary": false
         }
       ],
@@ -148,5 +151,67 @@
         "ADMIN"
       ]
     }
-  ]
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":20},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"annotations\":{\"inputHelperTextAfter\":\"${gamehubRegistrationHint}\"}},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"pattern\":{\"pattern\":\"^$\",\"error-message\":\"The GameHub does not store email addresses\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "requiredActions": [
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 57
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 60
+    },
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 100
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000
+    }
+  ],
+  "localizationTexts": {
+    "en": {
+      "gamehubRegistrationHint": "Other players see this name until you change your display name. We do not ask for an email address, so only an admin can reset a forgotten password."
+    },
+    "de": {
+      "gamehubRegistrationHint": "Andere Spieler sehen diesen Namen, bis du deinen Anzeigenamen änderst. Wir fragen nicht nach einer E-Mail-Adresse, deshalb kann nur ein Admin ein vergessenes Passwort zurücksetzen."
+    }
+  }
 }
