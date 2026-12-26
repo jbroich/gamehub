@@ -16,6 +16,13 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
+/**
+ * Which filters check a request before it reaches a controller.
+ *
+ * <p>The order of the calls below does not matter, Spring Security sorts its filters itself. Only our own filters get
+ * their place with {@code addFilterBefore}. To see the result, set the log level of
+ * {@code org.springframework.security.web} to {@code DEBUG} and look for "Will secure" at startup.
+ */
 @Configuration
 class SecurityConfiguration {
 

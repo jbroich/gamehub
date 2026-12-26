@@ -5,7 +5,13 @@ import org.springframework.security.authentication.event.AuthenticationSuccessEv
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Component;
 
-/** Part of the login: if this fails, the login fails. */
+/**
+ * Creates the profile at the first login.
+ *
+ * <p>Spring Security publishes the event itself after every successful login, in {@code ProviderManager}. That way,
+ * the security configuration does not need to know this module. The event is handled during the login: if this fails,
+ * the login fails.
+ */
 @Component
 class ProfileCreation {
 
