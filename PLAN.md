@@ -36,17 +36,19 @@ Docker Compose with PostgreSQL, Keycloak including an imported realm, and Traefi
 
 ### 0.3 Cluster feasibility (M), independent
 Throwaway prototype for the biggest infrastructure risks. **Needs:** domain, DNS provider, VPS details.
-- [ ] A test pod is reachable at `https://test.play.<domain>` with a valid wildcard certificate
-- [ ] The pod runs under the `restricted` profile
-- [ ] It reaches port 8081 of a test hub, but neither the internet nor PostgreSQL nor the Kubernetes API
-- [ ] The delay between pod start and the block taking effect has been measured
-- [ ] A pod in the cluster reaches the public addresses of Keycloak and games
-- [ ] Actual memory usage has been measured and the quota for games derived from it
-- [ ] Only ports 80 and 443 and secured SSH are reachable from outside
-- [ ] Results are recorded in an ADR, deviations in ARCHITECTURE.md
+- [x] A test pod is reachable at `https://test.play.<domain>` with a valid wildcard certificate
+- [x] The pod runs under the `restricted` profile
+- [x] It reaches port 8081 of a test hub, but neither the internet nor PostgreSQL nor the Kubernetes API
+- [x] The delay between pod start and the block taking effect has been measured
+- [x] A pod in the cluster reaches the public addresses of Keycloak and games
+- [x] Actual memory usage has been measured and the quota for games derived from it
+- [x] Only ports 80 and 443 and secured SSH are reachable from outside
+- [x] Results are recorded in an ADR, deviations in ARCHITECTURE.md
+
+The results are in ADR 021. cert-manager, the certificate and the firewall were set up by hand and stay in use. 0.4 takes over cert-manager and the certificate.
 
 ### 0.4 Central GitOps repository (M), after 0.3
-`gitops` repository with entry point, `AppProject` rules, cert-manager and Sealed Secrets. **Needs:** inventory of Argo CD.
+`gitops` repository with entry point, `AppProject` rules, cert-manager and Sealed Secrets. Argo CD is installed but does not manage anything yet.
 - [ ] Existing Argo CD applications keep running unchanged
 - [ ] cert-manager, wildcard certificate and Sealed Secrets come from the repository
 - [ ] A test project is deployed just by adding a folder and a project entry
@@ -154,6 +156,8 @@ Tested against a simulated orchestrator.
 
 From 4.3: the adapter extends `OrchestratorTest`, which contains everything the reconciler relies on. `CAPACITY_EXHAUSTED` and the end of an instance after its maximum lifetime are not in there yet, because Docker offers neither.
 
+From 0.3: every instance starts with an init container that waits for the network rules, see ADR 021.
+
 ### 5.2 Games namespace (M), after 0.4
 In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod security.
 - [ ] Automated tests prove every restriction in ARCHITECTURE.md 8.3
@@ -222,7 +226,7 @@ In the suggested order, to be broken down after acceptance:
 | Phase | Status |
 |---|---|
 | Planning | Done |
-| 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
+| 0 | In progress: 0.1 and 0.3 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
