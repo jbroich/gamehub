@@ -138,6 +138,14 @@
                 </includes>
                 <targetPath>contracts/game-manifest</targetPath>
             </resource>
+            <resource>
+                <!-- The same for the requests of games. -->
+                <directory>../contracts/game-api</directory>
+                <includes>
+                    <include>v1.openapi.yaml</include>
+                </includes>
+                <targetPath>contracts/game-api</targetPath>
+            </resource>
         </resources>
         <plugins>
             <plugin>

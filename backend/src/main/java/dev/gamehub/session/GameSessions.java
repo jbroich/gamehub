@@ -1,0 +1,96 @@
+package dev.gamehub.session;
+
+import dev.gamehub.registry.GameVersionSummary;
+import dev.gamehub.session.lifecycle.GameSession;
+import dev.gamehub.session.lifecycle.GameSessionRepository;
+import dev.gamehub.session.lifecycle.SessionDescriber;
+import dev.gamehub.session.lifecycle.SessionLifecycle;
+import dev.gamehub.session.ticket.TicketService;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * What a lobby does with sessions. Whoever changes a session together with a lobby locks the session first, see the
+ * methods below that say so. The locks last until the end of the transaction, so it has to begin before the call.
+ */
+@Component
+public class GameSessions {
+
+    private final GameSessionRepository sessionRepository;
+    private final SessionLifecycle sessionLifecycle;
+    private final TicketService ticketService;
+
+    GameSessions(
+            GameSessionRepository sessionRepository, SessionLifecycle sessionLifecycle, TicketService ticketService) {
+        this.sessionRepository = sessionRepository;
+        this.sessionLifecycle = sessionLifecycle;
+        this.ticketService = ticketService;
+    }
+
+    /**
+     * The caller has locked the lobby and knows that no other session is active in it.
+     *
+     * @param userIds everyone who takes part, including the host
+     */
+    @Transactional
+    public StartedSession startSession(
+            UUID lobbyId, GameVersionSummary version, UUID hostUserId, Collection<UUID> userIds) {
+        return describeStart(sessionLifecycle.createSession(lobbyId, version, hostUserId, userIds));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<StartedSession> findActiveSession(UUID lobbyId) {
+        return sessionRepository
+                .findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId)
+                .filter(session -> !session.isEnded())
+                .map(GameSessions::describeStart);
+    }
+
+    private static StartedSession describeStart(GameSession session) {
+        return new StartedSession(session.getId(), session.getStatus());
+    }
+
+    /** The active session of the lobby, or the one that ended last. */
+    @Transactional(readOnly = true)
+    public Optional<SessionDetails> findLastSession(UUID lobbyId) {
+        return sessionRepository.findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId).map(SessionDescriber::describeSession);
+    }
+
+    /** Locks the session and returns the ID of its lobby. Refuses with {@code SESSION_NOT_FOUND}. */
+    @Transactional
+    public UUID lockSession(UUID sessionId) {
+        return sessionRepository
+                .findByIdForUpdate(sessionId)
+                .map(GameSession::getLobbyId)
+                .orElseThrow(SessionProblems::createSessionNotFound);
+    }
+
+    /** Locks the session that is active in the lobby, if there is one. */
+    @Transactional
+    public void lockActiveSession(UUID lobbyId) {
+        sessionRepository.findActiveByLobbyIdForUpdate(lobbyId);
+    }
+
+    /** Changes nothing if the session has already ended. */
+    @Transactional
+    public void cancelSession(UUID sessionId, EndReason reason) {
+        sessionLifecycle.abortSession(sessionId, reason);
+    }
+
+    /**
+     * From now on, the user cannot enter the active session of the lobby anymore, but stays in its result. Does nothing
+     * if there is no such session or if they do not take part. The caller has locked the session.
+     */
+    @Transactional
+    public void revokeAccess(UUID lobbyId, UUID userId) {
+        sessionRepository
+                .findActiveByLobbyIdForUpdate(lobbyId)
+                .ifPresent(session -> session.findPlayerId(userId).ifPresent(playerId -> {
+                    sessionLifecycle.revokeAccess(session.getId(), playerId);
+                    ticketService.invalidateCodes(session.getId(), playerId);
+                }));
+    }
+}

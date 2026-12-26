@@ -67,6 +67,16 @@ gamehub:
     # Nobody should find a lobby by trying out invite codes.
     max-wrong-invite-codes: 10
     wrong-invite-code-period: 1m
+  session:
+    # From the start until the game is ready, including the download of the image.
+    start-limit: 180s
+    one-time-code-lifetime: 60s
+    # Games try to deliver their result for at least five minutes, see GAME_CONTRACT.md 7.
+    instance-token-grace-period: 5m
+  game-api:
+    # Only for games. It must never be reachable from the internet.
+    port: 8081
+    max-request-size: 256KB
 
 management:
   endpoints:

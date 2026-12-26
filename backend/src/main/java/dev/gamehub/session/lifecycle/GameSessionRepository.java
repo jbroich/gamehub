@@ -1,0 +1,45 @@
+package dev.gamehub.session.lifecycle;
+
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+
+public interface GameSessionRepository extends Repository<GameSession, UUID> {
+
+    GameSession save(GameSession session);
+
+    Optional<GameSession> findById(UUID id);
+
+    /** Waits until nobody else changes the session, and keeps everyone else waiting until the transaction ends. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select session from GameSession session where session.id = :id")
+    Optional<GameSession> findByIdForUpdate(UUID id);
+
+    /** Like {@link #findByIdForUpdate}. There is one at most, the database makes sure of that. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select session from GameSession session
+            where session.lobbyId = :lobbyId and session.status in (STARTING, RUNNING)""")
+    Optional<GameSession> findActiveByLobbyIdForUpdate(UUID lobbyId);
+
+    /** The active session, or the one that ended last. */
+    Optional<GameSession> findFirstByLobbyIdOrderByCreatedAtDesc(UUID lobbyId);
+
+    /** Locks every session the user took part in, always in the same order. */
+    @Query(nativeQuery = true, value = """
+            select id from session.game_session
+            where id in (select session_id from session.session_participant where user_id = :userId)
+            order by id
+            for update""")
+    List<UUID> lockByParticipant(UUID userId);
+
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            update session.session_participant set user_id = null, display_name = null where user_id = :userId""")
+    void anonymizeParticipant(UUID userId);
+}
