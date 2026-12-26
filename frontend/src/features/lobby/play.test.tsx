@@ -222,6 +222,25 @@ describe("entering a game", () => {
   });
 });
 
+test("whoever is in the game does not look as if they had lost their connection", async () => {
+  await openLobby(
+    createGame("RUNNING", [
+      createMember("mia", { host: true, you: true, participation: "ENTERED" }),
+      createMember("jonas", { connected: false, participation: "ENTERED" }),
+      createMember("lea", { connected: false, participation: "NOT_ENTERED" }),
+    ]),
+  );
+  const describeMember = (name: string) =>
+    screen
+      .getAllByRole("listitem")
+      .find((member) => member.textContent.startsWith(name))?.textContent;
+  expect(describeMember("jonas")).toContain("In the game");
+  expect(describeMember("jonas")).not.toContain("Not connected");
+  expect(describeMember("lea")).toContain("Not connected");
+  // Back in the lobby for a moment.
+  expect(describeMember("mia")).not.toContain("In the game");
+});
+
 describe("cancelling a game", () => {
   test("while it is starting, one click is enough", async () => {
     const { hub } = await openLobby(createGame("STARTING"));

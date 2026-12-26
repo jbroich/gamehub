@@ -51,6 +51,7 @@ export const lobbyTexts = defineTexts(
     ready: "Bereit",
     notReady: "Nicht bereit",
     notConnected: "Nicht verbunden",
+    inTheGame: "Im Spiel",
     you: "Du",
     inGame:
       "Gerade läuft ein Spiel. Wer jetzt dazukommt, wartet auf das nächste.",
@@ -153,6 +154,7 @@ export const lobbyTexts = defineTexts(
     ready: "Ready",
     notReady: "Not ready",
     notConnected: "Not connected",
+    inTheGame: "In the game",
     you: "You",
     inGame:
       "A game is running at the moment. Whoever joins now waits for the next one.",
