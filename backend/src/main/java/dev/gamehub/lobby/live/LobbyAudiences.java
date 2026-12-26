@@ -3,6 +3,7 @@ package dev.gamehub.lobby.live;
 import dev.gamehub.lobby.state.LobbyPresence;
 import dev.gamehub.lobby.state.LobbyProperties;
 import jakarta.annotation.PreDestroy;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -10,6 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +23,8 @@ class LobbyAudiences {
 
     /** @param refreshing sends the newest state of the lobby to all of its connections */
     private record Audience(Set<LobbyConnection> connections, RepeatableTask refreshing) {}
+
+    private static final Logger log = LoggerFactory.getLogger(LobbyAudiences.class);
 
     private final LobbySnapshotService snapshotService;
     private final LobbyPresence lobbyPresence;
@@ -92,8 +97,17 @@ class LobbyAudiences {
     private void sendNewestState(UUID lobbyId) {
         var audience = audiencesByLobbyId.get(lobbyId);
         if (audience == null) return;
-        var snapshot = snapshotService.takeSnapshot(lobbyId);
-        for (var connection : audience.connections()) {
+        // Before the snapshot. Whoever connects later may have joined after it, and requests a run of their own.
+        var connections = List.copyOf(audience.connections());
+        LobbySnapshot snapshot;
+        try {
+            snapshot = snapshotService.takeSnapshot(lobbyId);
+        } catch (RuntimeException exception) {
+            log.error("Could not read a lobby, so its pages have to connect again", exception);
+            connections.forEach(connection -> connection.close(ConnectionEnd.STATE_UNKNOWN));
+            return;
+        }
+        for (var connection : connections) {
             showSnapshot(snapshot, connection);
         }
         if (snapshot.mayLoseSomeoneSoon()) {

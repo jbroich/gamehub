@@ -236,6 +236,42 @@ describe("a lost connection", () => {
     expect(lobbySocket.connections).toHaveLength(1);
   });
 
+  test("another network gets a new connection, even if the old one looks fine", async () => {
+    const { lobbySocket } = await openLobby();
+    lobbySocket.lobby = {
+      ...lobbySocket.lobby,
+      members: [createMember("mia", { host: true, ready: true, you: true })],
+    };
+    window.dispatchEvent(new Event("online"));
+    await passTime(0);
+    expect(lobbySocket.connections).toHaveLength(2);
+    expect(lobbySocket.countOpen()).toBe(1);
+    expect(screen.queryByText("jonas")).not.toBeInTheDocument();
+  });
+
+  test("a device without a network shows it soon", async () => {
+    const { lobbySocket } = await openLobby();
+    lobbySocket.answer = "REFUSE";
+    window.dispatchEvent(new Event("offline"));
+    await passTime(2_000);
+    expect(isInterruptionShown()).toBe(true);
+    expect(getButton("Leave lobby")).toBeDisabled();
+  });
+
+  test("an answer that never comes does not stop the next attempt", async () => {
+    const { hub, lobbySocket } = await openLobby();
+    hub.answers["GET /me/lobby"] = () => new Promise<Response>(() => undefined);
+    lobbySocket.answer = "REFUSE";
+    await lobbySocket.close();
+    await passTime(500);
+    expect(lobbySocket.connections).toHaveLength(2);
+
+    lobbySocket.answer = "SEND_LOBBY";
+    await passTime(6_000);
+    expect(lobbySocket.countOpen()).toBe(1);
+    expect(isInterruptionShown()).toBe(false);
+  });
+
   test("a connection that stays silent counts as failed", async () => {
     const { lobbySocket } = await openLobby();
     lobbySocket.answer = "STAY_SILENT";

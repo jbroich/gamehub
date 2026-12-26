@@ -428,6 +428,23 @@ describe("what the host can do", () => {
     expect(hub.bodies[gameCall]).toEqual({ gameSlug: "bingo" });
   });
 
+  test("the choice is always the one that is shown", async () => {
+    const { hub, lobbySocket } = await openLobby();
+    const bingo = { ...chess, slug: "bingo", name: "Bingo", maxPlayers: 20 };
+    hub.answers["GET /games"] = () => Response.json([chess, bingo]);
+    hub.answers[gameCall] = createEmptyAnswer;
+    fireEvent.click(getButton("Change game"));
+    expect(await screen.findByLabelText("New game")).toHaveValue("chess");
+
+    // The host has already chosen it in another tab.
+    const game = { ...lobbySocket.lobby.game, slug: "chess", name: "Chess" };
+    await lobbySocket.send({ game });
+    expect(screen.getByLabelText("New game")).toHaveValue("bingo");
+    fireEvent.click(getButton("Change game"));
+    await screen.findByText("The game is changed.");
+    expect(hub.bodies[gameCall]).toEqual({ gameSlug: "bingo" });
+  });
+
   test("a game that is too small is explained", async () => {
     const { hub } = await openLobby();
     hub.answers[gameCall] = () => createProblem(409, "TOO_MANY_PLAYERS");

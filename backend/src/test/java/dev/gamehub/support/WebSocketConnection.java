@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.net.http.WebSocketHandshakeException;
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -23,6 +24,7 @@ public class WebSocketConnection {
     private final StringBuilder incompleteMessage = new StringBuilder();
     private WebSocket webSocket;
     private int refusalStatus;
+    private volatile boolean isSilent;
 
     WebSocketConnection(HttpClient http, URI address, String cookieHeader, String origin) {
         var request = http.newWebSocketBuilder();
@@ -67,9 +69,14 @@ public class WebSocketConnection {
         webSocket.sendClose(WebSocket.NORMAL_CLOSURE, "").join();
     }
 
-    /** Like a lost network: nobody says goodbye. */
+    /** Like a browser that crashes: it does not say goodbye, but the operating system ends the connection. */
     public void loseConnection() {
         webSocket.abort();
+    }
+
+    /** Like a network that disappears: the connection stays open, but nobody answers anymore. */
+    public void stopAnswering() {
+        isSilent = true;
     }
 
     private class Listener implements WebSocket.Listener {
@@ -81,7 +88,14 @@ public class WebSocketConnection {
                 messages.add(JSON.readTree(incompleteMessage.toString()));
                 incompleteMessage.setLength(0);
             }
-            sender.request(1);
+            if (!isSilent) sender.request(1);
+            return null;
+        }
+
+        /** The client answers on its own, but only as long as it asks for more. */
+        @Override
+        public CompletionStage<?> onPing(WebSocket sender, ByteBuffer message) {
+            if (!isSilent) sender.request(1);
             return null;
         }
 

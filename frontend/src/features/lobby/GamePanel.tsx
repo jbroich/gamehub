@@ -138,9 +138,13 @@ function GameChoiceForm({
   const texts = useTexts(lobbyTexts);
   const catalog = useTexts(catalogTexts);
   const { isRunning, error, run, clearError } = useAction();
-  const [chosenSlug, setChosenSlug] = useState(otherGames[0]?.slug);
+  const [wantedSlug, setWantedSlug] = useState<string>();
+  // The lobby may have got the wanted game in the meantime, which is then no
+  // longer among the others.
+  const chosenGame =
+    otherGames.find(({ slug }) => slug === wantedSlug) ?? otherGames[0];
 
-  if (chosenSlug === undefined) return <p>{texts.noOtherGame}</p>;
+  if (!chosenGame) return <p>{texts.noOtherGame}</p>;
 
   async function change(gameSlug: string) {
     if (await run((csrf) => changeGame(csrf, lobbyId, gameSlug))) onChanged();
@@ -150,18 +154,18 @@ function GameChoiceForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void change(chosenSlug);
+        void change(chosenGame.slug);
       }}
     >
       <label htmlFor="new-game">{texts.chooseGame}</label>
       <select
         id="new-game"
         autoFocus
-        value={chosenSlug}
+        value={chosenGame.slug}
         aria-invalid={error !== undefined}
         aria-describedby={error ? "game-hint game-error" : "game-hint"}
         onChange={(event) => {
-          setChosenSlug(event.target.value);
+          setWantedSlug(event.target.value);
           clearError();
         }}
       >

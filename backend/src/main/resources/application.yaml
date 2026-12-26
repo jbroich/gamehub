@@ -69,6 +69,8 @@ gamehub:
     wrong-invite-code-period: 1m
     # Others only see that somebody is not connected if it takes longer than reloading a page.
     reconnect-period: 5s
+    # A network that disappears does not end a connection. Whoever does not answer until the next ping is gone.
+    ping-interval: 5s
     # Usually a connection lasts as long as the token from Keycloak. See ADR 020.
     outage-connection-lifetime: 10s
 

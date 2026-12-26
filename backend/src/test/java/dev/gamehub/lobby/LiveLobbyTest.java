@@ -25,9 +25,12 @@ class LiveLobbyTest extends LobbyTest {
 
     private static final Duration RECONNECT_PERIOD = Duration.ofMillis(1500);
 
+    private static final Duration PING_INTERVAL = Duration.ofMillis(700);
+
     @DynamicPropertySource
     static void waitShorterForLostPlayers(DynamicPropertyRegistry registry) {
         registry.add("gamehub.lobby.reconnect-period", () -> RECONNECT_PERIOD.toMillis() + "ms");
+        registry.add("gamehub.lobby.ping-interval", () -> PING_INTERVAL.toMillis() + "ms");
     }
 
     static WebSocketConnection openLobby(Browser player, JsonNode lobby) {
@@ -215,6 +218,24 @@ class LiveLobbyTest extends LobbyTest {
 
         openLobby(jonas, lobby);
         awaitLatest(miasPage, LiveLobbyTest::findConnectedMembers, List.of("mia", "jonas"));
+    }
+
+    @Test
+    void aNetworkThatDisappearsSilentlyIsNoticed() {
+        var mia = registerPlayer("mia");
+        var lobby = createLobby(mia, publishGame(4));
+        var jonas = registerPlayer("jonas");
+        joinLobby(jonas, lobby);
+        var miasPage = openLobby(mia, lobby);
+        var jonasPage = openLobby(jonas, lobby);
+        awaitLatest(miasPage, LiveLobbyTest::findConnectedMembers, List.of("mia", "jonas"));
+
+        jonasPage.stopAnswering();
+
+        await().atMost(PING_INTERVAL.multipliedBy(4).plus(RECONNECT_PERIOD).plusSeconds(2))
+                .untilAsserted(() -> assertThat(findConnectedMembers(miasPage.getLatestMessage()))
+                        .containsExactly("mia"));
+        assertThat(miasPage.isClosed()).as("mia answers").isFalse();
     }
 
     @Test

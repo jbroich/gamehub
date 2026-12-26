@@ -12,5 +12,11 @@ final class ConnectionEnd {
     static final CloseStatus LOBBY_CLOSED = new CloseStatus(4002, "LOBBY_CLOSED");
     static final CloseStatus LEFT_LOBBY = new CloseStatus(4003, "LEFT_LOBBY");
 
+    /** The page has not answered for a while. If it is still there, it connects again. */
+    static final CloseStatus UNREACHABLE = CloseStatus.SESSION_NOT_RELIABLE;
+
+    /** The hub could not read the lobby. The page connects again and then gets the newest state. */
+    static final CloseStatus STATE_UNKNOWN = CloseStatus.SERVER_ERROR;
+
     private ConnectionEnd() {}
 }

@@ -74,14 +74,16 @@ export class LobbyConnection {
   ) {}
 
   start() {
-    window.addEventListener("online", this.connectIfInterrupted);
+    window.addEventListener("online", this.connectAgain);
+    window.addEventListener("offline", this.noticeBreak);
     document.addEventListener("visibilitychange", this.connectIfInterrupted);
     this.expectLobbySoon();
     this.connect();
   }
 
   stop() {
-    window.removeEventListener("online", this.connectIfInterrupted);
+    window.removeEventListener("online", this.connectAgain);
+    window.removeEventListener("offline", this.noticeBreak);
     document.removeEventListener("visibilitychange", this.connectIfInterrupted);
     window.clearTimeout(this.interruptionTimer);
     this.dropSocket();
@@ -138,6 +140,8 @@ export class LobbyConnection {
   /** The browser does not say why the hub did not accept a connection. */
   private async findReason() {
     const failedAttempt = this.attempt;
+    // The answer may never come. The next attempt then ignores it.
+    this.connectLater(firstLobbyPatience);
     try {
       const currentLobby = await findCurrentLobby();
       if (this.attempt !== failedAttempt) return;
@@ -160,16 +164,27 @@ export class LobbyConnection {
     this.listener.handleEnding(ending);
   }
 
-  private connectLater() {
-    const pause = calculatePause(this.failedAttempts);
-    this.failedAttempts++;
+  private connectLater(pause = calculatePause(this.failedAttempts++)) {
+    window.clearTimeout(this.retryTimer);
     this.retryTimer = window.setTimeout(() => this.connect(), pause);
   }
 
-  /** A field, so that adding and removing the listener use the same function. */
+  // Fields, so that adding and removing a listener use the same function.
+
   private readonly connectIfInterrupted = () => {
     if (!this.isLive) this.connect();
   };
+
+  /**
+   * After a change of the network, for example from Wi-Fi to mobile data, the
+   * old connection may be dead without the browser noticing.
+   */
+  private readonly connectAgain = () => {
+    this.expectLobbySoon();
+    this.connect();
+  };
+
+  private readonly noticeBreak = () => this.handleClose(brokenCode);
 
   private breakAfter(patience: number) {
     window.clearTimeout(this.patienceTimer);
