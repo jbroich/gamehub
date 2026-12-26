@@ -13,12 +13,16 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * What the reconciler relies on, wherever the instances run. Every adapter has to pass these tests, so they do not know
  * anything about Docker or Kubernetes.
  */
 public abstract class OrchestratorTest {
+
+    private static final Logger log = LoggerFactory.getLogger(OrchestratorTest.class);
 
     protected static final int PORT = 8080;
     private static final int MEMORY_MIB = 64;
@@ -80,9 +84,21 @@ public abstract class OrchestratorTest {
             GameInstanceOrchestrator orchestrator, InstanceSpec spec, InstanceState expectedState) {
         await().atMost(PATIENCE).pollInterval(Duration.ofMillis(200)).untilAsserted(() -> {
             var states = findStates(orchestrator, spec);
-            if (states.isEmpty() || states.equals(List.of(InstanceState.INCOMPLETE))) orchestrator.ensureStarted(spec);
+            if (states.isEmpty() || states.equals(List.of(InstanceState.INCOMPLETE)))
+                startLikeTheReconciler(orchestrator, spec);
             assertThat(states).containsExactly(expectedState);
         });
+    }
+
+    /** It only logs a failure and looks at the result in its next run. */
+    private static void startLikeTheReconciler(GameInstanceOrchestrator orchestrator, InstanceSpec spec) {
+        try {
+            orchestrator.ensureStarted(spec);
+        } catch (InstanceStartException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            log.info("The start failed: {}", exception.getMessage());
+        }
     }
 
     private Map<String, String> describeInstance(InstanceSpec spec) {
@@ -177,6 +193,26 @@ public abstract class OrchestratorTest {
         await().during(Duration.ofSeconds(2))
                 .atMost(Duration.ofSeconds(10))
                 .untilAsserted(() -> assertThat(findStates(orchestrator, spec)).containsExactly(InstanceState.ENDED));
+    }
+
+    /** Trying again would not help, so the players should not have to wait for it. */
+    @Test
+    void anInstanceThatCannotRunHasEnded() {
+        var orchestrator = createOrchestrator();
+        var spec = createSpec(publishImage("broken", Map.of("IS_BROKEN", "true")), Map.of());
+
+        awaitState(orchestrator, spec, InstanceState.ENDED);
+
+        assertThat(findStates(createOrchestrator(), spec)).as("after a restart").containsExactly(InstanceState.ENDED);
+    }
+
+    @Test
+    void aNumericUserMayHaveAGroupWithAName() {
+        var spec = createSpec(publishImage("group", Map.of("GAME_USER", "1000:users")), Map.of());
+
+        awaitState(createOrchestrator(), spec, InstanceState.READY);
+
+        assertThat(describeInstance(spec)).containsEntry("user", "1000");
     }
 
     @Test

@@ -44,8 +44,11 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
     private static final String SESSION_LABEL = "gamehub.dev/session";
     private static final String HEALTH_LABEL = "gamehub.dev/health-address";
 
-    /** A name is not enough, because the cluster cannot tell whether it stands for root. */
-    private static final Pattern NON_ROOT_USER = Pattern.compile("0*[1-9][0-9]*(:[0-9]+)?");
+    /**
+     * A name is not enough, because the cluster cannot tell whether it stands for root. The group after the colon does
+     * not matter.
+     */
+    private static final Pattern NON_ROOT_USER = Pattern.compile("0*[1-9][0-9]*(:.*)?");
 
     private static final long BYTES_PER_MEBIBYTE = 1024 * 1024;
     private static final long NANO_CPUS_PER_MILLI_CPU = 1_000_000;
@@ -236,9 +239,26 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
         readySessionIds.addAll(reachabilityCheck.findReachable(healthAddresses));
     }
 
+    /**
+     * Whether Docker already tried to start the container, for example with a command that does not exist. Docker then
+     * remembers an exit code, although the game never ran.
+     */
+    private boolean wasStartRefused(Container container) {
+        try {
+            var exitCode = dockerClient
+                    .inspectContainerCmd(container.getId())
+                    .exec()
+                    .getState()
+                    .getExitCodeLong();
+            return exitCode != null && exitCode != 0;
+        } catch (NotFoundException exception) {
+            return false;
+        }
+    }
+
     private InstanceState findState(SessionId sessionId, Container container) {
         return switch (container.getState()) {
-            case "created" -> InstanceState.INCOMPLETE;
+            case "created" -> wasStartRefused(container) ? InstanceState.ENDED : InstanceState.INCOMPLETE;
             case "running", "paused", "restarting" ->
                 readySessionIds.contains(sessionId) ? InstanceState.READY : InstanceState.STARTING;
             default -> InstanceState.ENDED;

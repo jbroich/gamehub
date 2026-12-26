@@ -12,8 +12,6 @@ import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.BuildImageResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.core.DefaultDockerClientConfig;
-import com.github.dockerjava.core.DockerClientImpl;
-import com.github.dockerjava.zerodep.ZerodepDockerHttpClient;
 import dev.gamehub.orchestrator.InstanceSpec;
 import dev.gamehub.orchestrator.InstanceStartException;
 import dev.gamehub.orchestrator.InstanceState;
@@ -64,8 +62,9 @@ class DockerOrchestratorTest extends OrchestratorTest {
     @BeforeAll
     static void startEnvironment() {
         Startables.deepStart(IMAGE_REGISTRY, TRAEFIK).join();
-        dockerClient = new DockerConfiguration().dockerClient();
         properties = createProperties("test-" + UUID.randomUUID());
+        dockerClient = DockerConfiguration.createDownloadClient(
+                DefaultDockerClientConfig.createDefaultConfigBuilder().build(), properties);
     }
 
     @AfterAll
@@ -80,11 +79,13 @@ class DockerOrchestratorTest extends OrchestratorTest {
                 hubName,
                 ((Network.NetworkImpl) NETWORK).getName(),
                 URI.create("http://localhost:" + TRAEFIK.getMappedPort(80)),
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(30),
                 Duration.ofSeconds(2));
     }
 
     private static DockerOrchestrator createOrchestrator(DockerProperties properties) {
-        return new DockerConfiguration().dockerOrchestrator(dockerClient, properties);
+        return DockerConfiguration.createOrchestrator(dockerClient, dockerClient, properties);
     }
 
     @Override
@@ -148,7 +149,8 @@ class DockerOrchestratorTest extends OrchestratorTest {
         var crash = new IllegalStateException("the hub crashed");
         var interruptedClient = spy(dockerClient);
         doThrow(crash).when(interruptedClient).startContainerCmd(anyString());
-        var interruptedOrchestrator = new DockerConfiguration().dockerOrchestrator(interruptedClient, properties);
+        var interruptedOrchestrator =
+                DockerConfiguration.createOrchestrator(interruptedClient, dockerClient, properties);
         await().atMost(Duration.ofSeconds(60))
                 .untilAsserted(() -> assertThatThrownBy(() -> interruptedOrchestrator.ensureStarted(spec))
                         .isSameAs(crash));
@@ -197,11 +199,7 @@ class DockerOrchestratorTest extends OrchestratorTest {
         var configuration = DefaultDockerClientConfig.createDefaultConfigBuilder()
                 .withDockerHost("tcp://localhost:1")
                 .build();
-        var httpClient = new ZerodepDockerHttpClient.Builder()
-                .dockerHost(configuration.getDockerHost())
-                .build();
-        var orchestrator = new DockerConfiguration()
-                .dockerOrchestrator(DockerClientImpl.getInstance(configuration, httpClient), properties);
+        var orchestrator = DockerConfiguration.createOrchestrator(configuration, properties);
 
         assertThatThrownBy(orchestrator::listInstances).isInstanceOf(RuntimeException.class);
     }

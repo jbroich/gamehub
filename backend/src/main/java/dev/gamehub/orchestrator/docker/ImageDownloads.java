@@ -3,6 +3,7 @@ package dev.gamehub.orchestrator.docker;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
+import com.github.dockerjava.api.model.AuthConfig;
 import com.github.dockerjava.api.model.PullResponseItem;
 import dev.gamehub.orchestrator.SessionId;
 import java.io.IOException;
@@ -40,7 +41,9 @@ class ImageDownloads {
         var download = new Download(sessionId, image);
         if (downloadsBySessionId.putIfAbsent(sessionId, download) != null) return;
         log.info("Loading {} for {}", image, sessionId.toInstanceName());
-        dockerClient.pullImageCmd(image).exec(download);
+        // Images are public. Without this, Docker would get whatever login it finds on this machine, and registries
+        // refuse even public images if a login has expired.
+        dockerClient.pullImageCmd(image).withAuthConfig(new AuthConfig()).exec(download);
     }
 
     /** Also forgets a failure. */
