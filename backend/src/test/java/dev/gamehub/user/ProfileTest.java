@@ -7,6 +7,7 @@ import dev.gamehub.support.HubTest;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -87,6 +88,22 @@ class ProfileTest extends HubTest {
         assertThat(readLanguage(phone)).as("stays as it is").isEqualTo("DE");
         assertThat(phone.callApi("PATCH", "/api/v1/me", "{\"language\":\"FR\"}").getCode())
                 .isEqualTo("REQUEST_INVALID");
+    }
+
+    @Test
+    void changingNameAndLanguageAtTheSameTimeKeepsBoth() {
+        var browser = openBrowser().register("hasty", "correct horse");
+        for (var round = 0; round < 10; round++) {
+            var newName = "Hasty " + round;
+            var newLanguage = round % 2 == 0 ? "DE" : "EN";
+            var changes = new ConcurrentLinkedQueue<>(
+                    List.of("{\"displayName\":\"" + newName + "\"}", "{\"language\":\"" + newLanguage + "\"}"));
+
+            browser.callInParallel(2, () -> browser.callApi("PATCH", "/api/v1/me", changes.remove()));
+
+            assertThat(readDisplayName(browser)).isEqualTo(newName);
+            assertThat(readLanguage(browser)).isEqualTo(newLanguage);
+        }
     }
 
     @Test

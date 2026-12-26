@@ -6,6 +6,9 @@
           "description" : {
             "type" : "string"
           },
+          "developerName" : {
+            "type" : "string"
+          },
           "hasImage" : {
             "type" : "boolean"
           },
@@ -78,6 +81,9 @@
             "type" : "string"
           },
           "description" : {
+            "type" : "string"
+          },
+          "developerName" : {
             "type" : "string"
           },
           "hasImage" : {
@@ -278,6 +284,9 @@
       },
       "ReviewedVersion" : {
         "properties" : {
+          "developerName" : {
+            "type" : "string"
+          },
           "slug" : {
             "type" : "string"
           },

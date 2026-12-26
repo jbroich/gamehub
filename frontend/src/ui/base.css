@@ -1,3 +1,7 @@
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -6,49 +10,172 @@ body {
   line-height: 1.5;
 }
 
-.page {
-  max-width: var(--page-width);
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4);
+h1 {
+  margin: 0 0 var(--space-6);
+  font-size: 2rem;
+  line-height: 1.2;
 }
 
-.page p {
+h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+}
+
+h1,
+h2,
+h3,
+p,
+dd,
+li {
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+code,
+pre {
+  font-size: 0.9em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Only gets the focus so that keyboard and screen readers continue there. */
+main:focus,
+.confirmation p:focus {
+  outline: none;
+}
+
+.muted {
   color: var(--color-text-muted);
 }
 
+.error {
+  color: var(--color-error);
+}
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+}
+
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  left: var(--space-4);
+  top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-raised);
+}
+
+/* Page */
+
 .header,
-.login,
+main {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-8);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-8);
+}
+
+.header a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.header .brand {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.header nav,
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+}
+
+.account {
+  gap: var(--space-2) var(--space-4);
+  margin-left: auto;
+}
+
+.header nav a,
+.account > a:not(.button) {
+  padding: var(--space-1) 0;
+  border-bottom: 2px solid transparent;
+}
+
+.header a.active:not(.button) {
+  border-bottom-color: var(--color-accent);
+}
+
+main {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-12);
+}
+
+.narrow {
+  max-width: var(--text-width);
+}
+
+.panel {
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
+.empty {
+  padding: var(--space-12) var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-large);
+  text-align: center;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
 }
 
-.header {
-  justify-content: space-between;
-}
-
-.login strong {
-  overflow-wrap: anywhere;
-}
-
-section {
-  max-width: 36rem;
-  margin-top: var(--space-8);
-  padding: var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-section h2 {
-  margin-top: 0;
-}
+/* Controls */
 
 button,
 .button,
-input {
-  box-sizing: border-box;
+input,
+select,
+textarea {
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -59,15 +186,36 @@ input {
 
 button,
 .button {
+  display: inline-block;
   text-decoration: none;
   cursor: pointer;
 }
 
+button:enabled:hover,
+.button:hover {
+  background: var(--color-surface-raised);
+}
+
 button[type="submit"],
-.button {
+button.primary,
+.header .button.primary,
+.button.primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-bg);
+  font-weight: 600;
+}
+
+button[type="submit"]:enabled:hover,
+button.primary:enabled:hover,
+.button.primary:hover {
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+
+button.danger {
+  border-color: var(--color-error);
+  color: var(--color-error);
 }
 
 button:disabled {
@@ -75,25 +223,364 @@ button:disabled {
   cursor: default;
 }
 
-input {
-  flex: 1 1 12rem;
+label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  background: var(--color-bg);
+}
+
+.row input {
+  flex: 1 1 14rem;
   min-width: 0;
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
+.panel .row,
+.panel select,
+.panel textarea {
+  margin-bottom: var(--space-3);
 }
 
-.page .error {
-  color: var(--color-error);
+[aria-invalid="true"] {
+  border-color: var(--color-error);
 }
 
-.danger {
+.language {
+  display: flex;
+}
+
+.language button {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 0;
+}
+
+.language button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.language button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.language button[aria-pressed="true"] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+/* Games */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--tile-width)), 1fr)
+  );
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.tile:hover {
+  border-color: var(--color-accent);
+}
+
+.tile h2 {
+  margin: var(--space-4) var(--space-4) var(--space-1);
+}
+
+.tile p {
+  margin: 0 var(--space-4) var(--space-4);
+}
+
+.game-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.game-image.placeholder {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    135deg,
+    var(--color-surface-raised),
+    var(--color-border)
+  );
+  font-size: 4rem;
+  font-weight: 700;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-8);
+  margin-top: var(--space-6);
+}
+
+.game .game-image {
+  border-radius: var(--radius-large);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-6);
+  margin: 0 0 var(--space-6);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.description {
+  white-space: pre-line;
+}
+
+/* Small screens */
+
+@media (width < 48rem) {
+  .header,
+  main {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .account {
+    margin-left: 0;
+  }
+
+  .game {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: var(--space-4);
+  }
+}
+
+/* Developer and admin */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.columns > .panel,
+.columns > div > .panel:last-child,
+.panel .row:last-child {
+  margin-bottom: 0;
+}
+
+.columns .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.own-game {
+  margin: var(--space-6) 0;
+}
+
+.own-game h1,
+.tile .muted {
+  margin-bottom: var(--space-1);
+}
+
+.admin-section {
+  margin-bottom: var(--space-12);
+}
+
+.panel input,
+.panel textarea {
+  width: 100%;
+}
+
+.panel > input,
+.panel .game-image {
+  margin-bottom: var(--space-3);
+}
+
+/* With a single font family, browsers make the text a lot smaller. */
+code {
+  font-family: ui-monospace, monospace;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+textarea.code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.waiting {
+  color: var(--color-warning);
+}
+
+.result {
+  color: var(--color-success);
+}
+
+/* Only gets the focus so that keyboard and screen readers continue there. */
+.result:focus {
+  outline: none;
+}
+
+.wide-table {
+  /* So that a wide row can be as wide as what is visible of the table. */
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.wide-table table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+}
+
+.wide-table th,
+.wide-table td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.wide-table thead th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.wide-table .row {
+  margin: 0;
+}
+
+/* Outside of the button, the edge of the table would cut it off. */
+.wide-table button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Stays in view while the table is scrolled sideways. */
+.wide-table td:has(> .wide-row) {
+  padding-right: 0;
+}
+
+.wide-row {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: var(--text-width);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.badge.approved {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.badge.submitted {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.badge.rejected {
   border-color: var(--color-error);
   color: var(--color-error);
 }
 
-.delete-account {
-  margin-top: var(--space-8);
+.review-note {
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+}
+
+.version-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-6);
+}
+
+.version-facts dt {
+  color: var(--color-text-muted);
+}
+
+.version-facts dd {
+  margin: 0;
+}
+
+/* Image and digest are long. */
+.version-facts > :nth-last-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+
+.file-button {
+  position: relative;
+  margin-bottom: var(--space-3);
+}
+
+/* Invisible, but still there for the keyboard and for screen readers. */
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.file-button label {
+  position: relative;
+  margin: 0;
+  font-weight: 400;
+}
+
+.row .file-button {
+  margin: 0;
+}
+
+.file-button input:focus-visible + label {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.file-button input:disabled + label {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (width < 64rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

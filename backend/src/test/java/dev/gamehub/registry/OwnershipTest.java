@@ -112,6 +112,8 @@ class OwnershipTest extends RegistryTest {
         developer = openBrowser().login(username, "correct horse");
         assertThat(submit(createManifest("2.0.0")).getCode()).isEqualTo("NOT_YOUR_GAME");
         assertThat(findRemainingReferences()).isZero();
+        assertThat(openBrowser().callApi("/api/v1/games/" + slug).parseJson().has("developerName"))
+                .isFalse();
     }
 
     /** Nothing in the registry may still point to someone without an account. */
