@@ -374,3 +374,206 @@ textarea {
     padding: var(--space-4);
   }
 }
+
+/* Developer and admin */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.columns > .panel,
+.columns > div > .panel:last-child,
+.panel .row:last-child {
+  margin-bottom: 0;
+}
+
+.columns .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.own-game {
+  margin: var(--space-6) 0;
+}
+
+.own-game h1,
+.tile .muted {
+  margin-bottom: var(--space-1);
+}
+
+.admin-section {
+  margin-bottom: var(--space-12);
+}
+
+.panel input,
+.panel textarea {
+  width: 100%;
+}
+
+.panel > input,
+.panel .game-image {
+  margin-bottom: var(--space-3);
+}
+
+/* With a single font family, browsers make the text a lot smaller. */
+code {
+  font-family: ui-monospace, monospace;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+textarea.code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.waiting {
+  color: var(--color-warning);
+}
+
+.result {
+  color: var(--color-success);
+}
+
+/* Only gets the focus so that keyboard and screen readers continue there. */
+.result:focus {
+  outline: none;
+}
+
+.wide-table {
+  /* So that a wide row can be as wide as what is visible of the table. */
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.wide-table table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+}
+
+.wide-table th,
+.wide-table td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.wide-table thead th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.wide-table .row {
+  margin: 0;
+}
+
+/* Outside of the button, the edge of the table would cut it off. */
+.wide-table button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Stays in view while the table is scrolled sideways. */
+.wide-table td:has(> .wide-row) {
+  padding-right: 0;
+}
+
+.wide-row {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: var(--text-width);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.badge.approved {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.badge.submitted {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.badge.rejected {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.review-note {
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+}
+
+.version-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-6);
+}
+
+.version-facts dt {
+  color: var(--color-text-muted);
+}
+
+.version-facts dd {
+  margin: 0;
+}
+
+/* Image and digest are long. */
+.version-facts > :nth-last-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+
+.file-button {
+  position: relative;
+  margin-bottom: var(--space-3);
+}
+
+/* Invisible, but still there for the keyboard and for screen readers. */
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.file-button label {
+  position: relative;
+  margin: 0;
+  font-weight: 400;
+}
+
+.row .file-button {
+  margin: 0;
+}
+
+.file-button input:focus-visible + label {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.file-button input:disabled + label {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (width < 64rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -44,6 +44,6 @@ export function Confirmation({
 }
 
 /** Outside of the component, so that React calls it only once. */
-function focusOnce(text: HTMLElement | null) {
+export function focusOnce(text: HTMLElement | null) {
   text?.focus();
 }
