@@ -29,8 +29,24 @@ To take back an approved **Game Version** for good. Developers and admins can do
 _Avoid_: Delete, roll back, disable (that hides the whole **Game**)
 
 **Lobby**:
-Group of players who meet before a game and return to after it.
+Group of players who meet before a game and return to after it. A player is in at most one.
 _Avoid_: Room, party
+
+**Member**:
+Player who is in a **Lobby** right now. Whoever joins while a **Session** is running is a member, but not a **Participant**.
+_Avoid_: Participant (that is the **Session**), user
+
+**Invite Code**:
+Eight characters that lead into a **Lobby** as long as it exists.
+_Avoid_: Password, link, one-time code (that leads into an **Instance**)
+
+**Ready**:
+What a **Member** sets to confirm that the next **Session** can start. The **Host** always counts as ready.
+_Avoid_: Active, online
+
+**Remove**:
+What a **Host** does to a **Member** who must not come back to this **Lobby**.
+_Avoid_: Kick, ban (that sounds like the whole platform)
 
 **Session**:
 One play-through of a game by the members of a **Lobby**, from start to **Result**.
@@ -45,7 +61,7 @@ Player who was in the **Lobby** when the **Session** started, whether or not the
 _Avoid_: Member (that is the **Lobby**)
 
 **Host**:
-**Participant** who started the **Session**. Games may let them choose the settings.
+**Member** who decides about the **Lobby**: which **Game** is played, when it starts and who has to go. In a **Session**, it is the **Participant** who started it, even if the role in the lobby changes later. Games may let them choose the settings.
 _Avoid_: Owner, admin
 
 **One-Time Code**:
