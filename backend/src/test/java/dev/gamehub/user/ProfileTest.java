@@ -173,6 +173,24 @@ class ProfileTest extends HubTest {
         assertThat(readDisplayName(browser)).isEqualTo("orphan");
     }
 
+    /** More requests than database connections. None of them may wait for a second connection while it holds one. */
+    @Test
+    void manyDeletionsAtTheSameTimeDoNotBlockTheHub() {
+        var browser = openBrowser().register("impatient", "correct horse");
+        var csrf = browser.callApi("/api/v1/me").parseJson().path("csrf");
+        var headers = Map.of(
+                "Origin",
+                Browser.HUB,
+                csrf.path("headerName").asString(),
+                csrf.path("token").asString());
+
+        var statuses = browser.callInParallel(15, () -> browser.callApi("DELETE", "/api/v1/me", null, headers));
+
+        // Whoever comes last is no longer logged in.
+        assertThat(statuses).contains(204).isSubsetOf(204, 401, 403);
+        assertThat(browser.callApi("/api/v1/me").status()).isEqualTo(401);
+    }
+
     /** Keycloak wants to know the password again, unless the player has only just entered it. */
     private static void openDeletion(Browser browser) {
         browser.open("/oauth2/authorization/keycloak?action=delete-account");

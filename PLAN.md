@@ -104,9 +104,9 @@ Dark theme, navigation, game overview, detail page, simple pages for submission 
 
 ### 3.1 Lobby logic (M), after 2.2
 Create, join by code, ready status, host permissions, leave.
-- [ ] With simultaneous joins, the last free slot is only given away once
-- [ ] Host handover and closing are tested
-- [ ] Join attempts are rate-limited
+- [x] With simultaneous joins, the last free slot is only given away once
+- [x] Host handover and closing are tested
+- [x] Join attempts are rate-limited
 
 ### 3.2 Real time and lobby view (M), after 2.3 and 3.1
 - [ ] Changes appear for all members within one second
@@ -114,6 +114,7 @@ Create, join by code, ready status, host permissions, leave.
 - [ ] Non-members and foreign origins cannot connect
 - [ ] An open connection notices a disabled account and an ended login within a minute (ADR 018)
 - [ ] Invitation by code and link, the link survives a required login
+- [ ] Changes that do not come from the lobby itself also appear: display names, a new version of the game, a disabled game, closing after inactivity
 
 ## Phase 4: Local Session
 
@@ -125,6 +126,8 @@ State machine, one-time codes, instance token, heartbeat, result, separate port.
 - [ ] The Game API is not reachable on the public port
 - [ ] The implementation demonstrably matches the OpenAPI file
 - [ ] Deleting an account anonymizes its participations and keeps the results of the others
+- [ ] The end of a session opens the lobby, resets the ready status and counts as activity, so that the lobby is not closed right after a long game
+- [ ] A session ends properly even if everyone has left the lobby and it is closed
 
 ### 4.2 Reconciler (M), after 4.1
 Tested against a simulated orchestrator.
@@ -220,4 +223,5 @@ In the suggested order, to be broken down after acceptance:
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
-| 3 to 6 | Open |
+| 3 | In progress: 3.1 done |
+| 4 to 6 | Open |

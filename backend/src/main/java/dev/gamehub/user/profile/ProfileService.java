@@ -1,6 +1,7 @@
 package dev.gamehub.user.profile;
 
 import dev.gamehub.platform.LoginSessions;
+import dev.gamehub.platform.OrphanedLoginException;
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.user.AccountDeleted;
 import java.time.Clock;
@@ -12,6 +13,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ProfileService {
@@ -19,16 +21,19 @@ public class ProfileService {
     private final AppUserRepository userRepository;
     private final LoginSessions loginSessions;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
     ProfileService(
             AppUserRepository userRepository,
             LoginSessions loginSessions,
             ApplicationEventPublisher eventPublisher,
+            TransactionTemplate transactionTemplate,
             Clock clock) {
         this.eventPublisher = eventPublisher;
         this.userRepository = userRepository;
         this.loginSessions = loginSessions;
+        this.transactionTemplate = transactionTemplate;
         this.clock = clock;
     }
 
@@ -74,18 +79,24 @@ public class ProfileService {
         return findUser(keycloakSubject).getId();
     }
 
-    @Transactional
+    /**
+     * Ends the logins after the transaction, because that needs a database connection of its own. If many requests held
+     * one and waited for a second one, the whole hub would stand still. Should ending them fail, the next request does
+     * it, see {@link #findUser}.
+     */
     void deleteProfile(String keycloakSubject) {
-        eventPublisher.publishEvent(new AccountDeleted(findUser(keycloakSubject).getId()));
-        userRepository.deleteByKeycloakSubject(keycloakSubject);
+        transactionTemplate.executeWithoutResult(transaction -> {
+            eventPublisher.publishEvent(
+                    new AccountDeleted(findUser(keycloakSubject).getId()));
+            userRepository.deleteByKeycloakSubject(keycloakSubject);
+        });
         loginSessions.endAllSessions(keycloakSubject);
     }
 
     /** Only missing if a login overlapped with the deletion on another device. The next login creates a new one. */
     private AppUser findUser(String keycloakSubject) {
-        return userRepository.findByKeycloakSubject(keycloakSubject).orElseThrow(() -> {
-            loginSessions.endAllSessions(keycloakSubject);
-            return new ProblemException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Not logged in");
-        });
+        return userRepository
+                .findByKeycloakSubject(keycloakSubject)
+                .orElseThrow(() -> new OrphanedLoginException(keycloakSubject));
     }
 }

@@ -14,6 +14,8 @@ public interface GameRepository extends Repository<Game, UUID> {
     /** Writes right away, so that a slug that is already taken is noticed here. */
     Game saveAndFlush(Game game);
 
+    Optional<Game> findById(UUID id);
+
     Optional<Game> findBySlug(String slug);
 
     /** Lets changes to the same game and its versions happen one after the other. */

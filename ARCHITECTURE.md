@@ -1,6 +1,6 @@
 # GameHub: Target Architecture
 
-Status: **Approved on 2026-12-25** · Last updated: 2026-12-25 · Implementation: see [PLAN.md](PLAN.md)
+Status: **Approved on 2026-12-25** · Last updated: 2026-12-26 · Implementation: see [PLAN.md](PLAN.md)
 
 Primary goal: independent developers publish new games without the hub being changed or redeployed. Every decision below is measured against this.
 
@@ -488,7 +488,7 @@ All times are in UTC, primary keys are UUIDs.
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`registry.game`**
-`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `created_at`
+`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
 
 **`registry.game_version`**
 `id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
@@ -498,10 +498,15 @@ Unique: (`game_id`, `version`)
 `game_id`, `content_type`, `data`, `updated_at`. Preview image, at most 1 MB. Object storage is not worth it for the MVP.
 
 **`lobby.lobby`**
-`id`, `game_id`, `host_user_id`, `invite_code` (unique), `visibility`, `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
+`id`, `game_id`, `host_user_id` (empty once the lobby is closed), `invite_code` (unique), `visibility` (always `PRIVATE` until there are public lobbies), `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
 
 **`lobby.lobby_member`**
-`lobby_id`, `user_id` (unique, so one lobby per player), `ready`, `joined_at`
+`user_id` (primary key, so one lobby per player), `lobby_id`, `ready`, `joined_at`
+
+**`lobby.removed_player`**
+`lobby_id`, `user_id`. Players whom the host removed and who cannot come back. Whoever deletes their profile and logs in again is a new player for the hub and could come back, because nothing about them is kept.
+
+A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 
 **`session.game_session`**
 `id`, `lobby_id`, `game_id`, `game_version_id`, `status`, `end_reason`, `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
@@ -536,10 +541,13 @@ The user interface is available in German and English. It translates errors by t
 | `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
 | `POST /lobbies` | Create a lobby | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
+| `GET /me/lobby` | The lobby the player is in | logged in |
 | `GET /lobbies/{id}` | View a lobby | member |
 | `PUT /lobbies/{id}/members/me/ready` | Set ready status | member |
 | `DELETE /lobbies/{id}/members/me` | Leave | member |
-| `DELETE /lobbies/{id}/members/{userId}` | Remove a player | host |
+| `DELETE /lobbies/{id}/members/{userId}` | Remove a player for good | host |
+| `PUT /lobbies/{id}/host` | Hand over the host role | host |
+| `PUT /lobbies/{id}/game` | Choose another game | host |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` | host |
 | `POST /sessions/{id}/ticket` | Get a one-time code and target address | participant |
 | `POST /sessions/{id}/cancel` | Cancel a session | host, admin |
@@ -575,9 +583,19 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 **Lobby rules:**
 
 - A game can only start when everyone is ready and the number of players fits the active version.
-- If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed.
+- Members set their own ready status, nobody can do it for others. The host always counts as ready.
+- A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all.
+- The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
+- Players can join while a game is running. They wait for the next session.
+- If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good.
+- The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.
+- If the game is disabled or its last version withdrawn, the lobby stays. It reports the game as not `playable` until the host chooses another one.
 - After a session, the lobby is open again and the ready status is reset.
-- Invite codes have eight characters and avoid letters that are easily confused. Join attempts are rate-limited.
+- A lobby without any change for 2 hours is closed, but never while a game is running.
+- Invite codes have eight characters and avoid letters that are easily confused. After 10 wrong ones within a minute, a player has to wait. Correct ones do not count.
+- Whoever is not a member gets the same answer as for a lobby that does not exist.
+
+The limits are configuration under `gamehub.lobby`. Every change locks the row of the lobby first. Whoever switches between two lobbies locks both in the order of their IDs, so that two switches in opposite directions do not block each other.
 
 ## 11. Orchestrator Interface
 

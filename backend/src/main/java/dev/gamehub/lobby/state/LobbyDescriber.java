@@ -1,0 +1,52 @@
+package dev.gamehub.lobby.state;
+
+import dev.gamehub.lobby.state.LobbyDetails.LobbyGame;
+import dev.gamehub.lobby.state.LobbyDetails.LobbyMember;
+import dev.gamehub.registry.GameDirectory;
+import dev.gamehub.user.UserDirectory;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+
+/** Puts a lobby together with what other modules know about its game and its members. */
+@Component
+public class LobbyDescriber {
+
+    private final GameDirectory gameDirectory;
+    private final UserDirectory userDirectory;
+
+    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory) {
+        this.gameDirectory = gameDirectory;
+        this.userDirectory = userDirectory;
+    }
+
+    /** @param viewerUserId the member who gets to see it */
+    public LobbyDetails describeLobby(Lobby lobby, UUID viewerUserId) {
+        return new LobbyDetails(
+                lobby.getId(),
+                lobby.getInviteCode(),
+                lobby.getStatus(),
+                lobby.getRevision(),
+                describeGame(lobby.getGameId()),
+                describeMembers(lobby, viewerUserId));
+    }
+
+    private LobbyGame describeGame(UUID gameId) {
+        var game = gameDirectory.getGame(gameId);
+        return new LobbyGame(
+                game.slug(), game.name(), game.minPlayers(), game.maxPlayers(), game.hasImage(), game.playable());
+    }
+
+    private List<LobbyMember> describeMembers(Lobby lobby, UUID viewerUserId) {
+        var userIds = lobby.getUserIdsByJoining();
+        var displayNames = userDirectory.findDisplayNames(userIds);
+        return userIds.stream()
+                .map(userId -> new LobbyMember(
+                        userId,
+                        displayNames.get(userId),
+                        lobby.isHost(userId),
+                        lobby.isReady(userId),
+                        userId.equals(viewerUserId)))
+                .toList();
+    }
+}

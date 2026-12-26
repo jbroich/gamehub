@@ -28,6 +28,9 @@ public class Game {
     /** The version that is played, or null if there is none. */
     private UUID activeVersionId;
 
+    /** The active version, or the one that was active before the game lost its last one. */
+    private UUID lastActiveVersionId;
+
     private Instant createdAt;
 
     protected Game() {}
@@ -66,6 +69,11 @@ public class Game {
         return activeVersionId;
     }
 
+    /** Stays when the game loses its last version. Only null if it never had one. */
+    public UUID getLastActiveVersionId() {
+        return lastActiveVersionId;
+    }
+
     public boolean isOwnedBy(UUID userId) {
         return userId.equals(ownerUserId);
     }
@@ -86,5 +94,6 @@ public class Game {
     /** @param versionId an approved version, or null if there is none left */
     public void activateVersion(UUID versionId) {
         activeVersionId = versionId;
+        if (versionId != null) lastActiveVersionId = versionId;
     }
 }

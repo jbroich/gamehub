@@ -20,7 +20,10 @@ import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** The whole hub with a real PostgreSQL and a real Keycloak. All test classes share them. */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = WebEnvironment.RANDOM_PORT,
+        // Several hubs with clocks of their own share the database. None may close the lobbies of another one.
+        properties = "gamehub.lobby.inactivity-check-interval=1d")
 @Import(HubTest.TestClock.class)
 public abstract class HubTest {
 
