@@ -12,6 +12,7 @@ export type GameStatus = GameDetails["status"];
 export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
 export type LobbyDetails = Schemas["LobbyDetails"];
+export type SessionDetails = NonNullable<LobbyDetails["session"]>;
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
 
@@ -296,4 +297,28 @@ export async function changeGame(
 ): Promise<void> {
   const choice: Schemas["GameChoice"] = { gameSlug };
   await callHub("PUT", `${createLobbyPath(lobbyId)}/game`, csrf, choice);
+}
+
+/** Only the host can do it. The lobby then shows how the start is going. */
+export async function startGame(csrf: Csrf, lobbyId: string): Promise<void> {
+  await callHub("POST", `${createLobbyPath(lobbyId)}/start`, csrf);
+}
+
+export async function cancelSession(
+  csrf: Csrf,
+  sessionId: string,
+): Promise<void> {
+  await callHub("POST", `/sessions/${sessionId}/cancel`, csrf);
+}
+
+/**
+ * Returns the address that leads into the game. It contains a one-time code, so
+ * it must not be stored or logged anywhere.
+ */
+export async function createGameEntry(
+  csrf: Csrf,
+  sessionId: string,
+): Promise<string> {
+  const answer = await callHub("POST", `/sessions/${sessionId}/ticket`, csrf);
+  return ((await answer.json()) as Schemas["GameEntry"]).address;
 }

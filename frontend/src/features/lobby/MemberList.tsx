@@ -118,9 +118,13 @@ function MemberDescription({ member }: { member: LobbyMember }) {
       <span className={member.ready ? "badge ready" : "badge"}>
         {member.ready ? texts.ready : texts.notReady}
       </span>{" "}
-      {!member.connected && (
-        <span className="badge not-connected">{texts.notConnected}</span>
-      )}
+      {!member.connected &&
+        // The game opens in the same tab, so players leave the lobby for it.
+        (member.participation === "ENTERED" ? (
+          <span className="badge">{texts.inTheGame}</span>
+        ) : (
+          <span className="badge not-connected">{texts.notConnected}</span>
+        ))}
     </p>
   );
 }

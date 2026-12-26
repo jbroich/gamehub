@@ -123,6 +123,7 @@ Applies to all code, including tests, in Java and TypeScript.
 | Set up the frontend | `cd frontend && npm ci` |
 | Fully check and build the frontend | `cd frontend && npm run check` |
 | Start the frontend | `cd frontend && npm run dev` |
+| Play a whole game in a real browser | `cd frontend && npm run e2e` |
 | Fully check the Game Contract | `cd contracts && npm ci && npm run check` |
 | Test the mock hub with real containers | `cd contracts && npm run test:container` |
 

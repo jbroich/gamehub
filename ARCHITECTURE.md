@@ -621,6 +621,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good.
 - The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.
 - If the game is disabled or its last version withdrawn, the lobby stays. It reports the game as not `playable` until the host chooses another one.
+- As soon as the game is ready, everyone who has the lobby open gets into it in the same tab. Whoever opens the lobby while the game is running came back from it, so they return with a button. Members who joined after the start wait for the next session.
 - After a session, the lobby is open again and the ready status is reset. It shows the result of its last session until the next one starts. Results are kept for good.
 - Starting again while the game is starting or running returns the same session.
 - A lobby without any change for 2 hours is closed, but never while a game is running.

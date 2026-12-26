@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.Browser.Page;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 /** How players get into a game with a one-time code. */
 class EntryTest extends SessionTest {
@@ -216,5 +218,31 @@ class EntryTest extends SessionTest {
 
         assertThat(connectInstance(sessionId).redeem(code).status()).isEqualTo(200);
         requestCode(jonas, sessionId);
+    }
+
+    /** The page only leads those into the game who take part in it. */
+    @Test
+    void theLobbyShowsWhoCanEnter() {
+        var lobby = createReadyLobby(mia, jonas);
+        assertThat(readParticipations(lobby)).containsExactly("NONE", "NONE");
+
+        var sessionId = startRunningGame(mia, lobby);
+        joinLobby(registerPlayer("lea"), lobby);
+        assertThat(readParticipations(lobby)).containsExactly("NOT_ENTERED", "NOT_ENTERED", "NONE");
+
+        connectInstance(sessionId).redeem(requestCode(jonas, sessionId));
+        assertThat(readParticipations(lobby)).containsExactly("NOT_ENTERED", "ENTERED", "NONE");
+
+        requestCancel(mia, sessionId);
+        assertThat(readParticipations(lobby)).containsExactly("NONE", "NONE", "NONE");
+    }
+
+    /** Of the members in the order they joined. */
+    private List<String> readParticipations(JsonNode lobby) {
+        return getLobby(mia, lobby)
+                .path("members")
+                .valueStream()
+                .map(member -> member.path("participation").asString())
+                .toList();
     }
 }

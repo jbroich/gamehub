@@ -140,11 +140,9 @@ Tested against a simulated orchestrator.
 - [x] Game addresses work in Chrome, Firefox and Edge
 
 ### 4.4 Start and return in the frontend (S), after 3.2, 4.3 and 1.3
-- [ ] Automated browser test: two players log in, play the quiz and see the result in the lobby
-- [ ] Every failure reason leads to an understandable message
-- [ ] Anyone who leaves the game can return to the running session through the lobby
-
-From 4.1: the reason of a game (`abortReason`) is untrusted text. The name of a deleted account is missing in the results, so the page writes "Deleted player". Whoever left the lobby may still enter the game, but only finds the way back if the page remembers the session.
+- [x] Automated browser test: two players log in, play the quiz and see the result in the lobby
+- [x] Every failure reason leads to an understandable message
+- [x] Anyone who leaves the game can return to the running session through the lobby
 
 ## Phase 5: Kubernetes
 
@@ -228,5 +226,5 @@ In the suggested order, to be broken down after acceptance:
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
-| 4 | In progress: 4.1 to 4.3 done |
+| 4 | Done |
 | 5 to 6 | Open |

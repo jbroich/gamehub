@@ -522,6 +522,8 @@ export interface components {
             connected: boolean;
             displayName: string;
             host: boolean;
+            /** @enum {string} */
+            participation: "NONE" | "NOT_ENTERED" | "ENTERED";
             ready: boolean;
             /** Format: uuid */
             userId: string;
