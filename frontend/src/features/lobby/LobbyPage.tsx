@@ -8,6 +8,7 @@ import { useAction } from "../../login/useAction";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { GamePanel } from "./GamePanel";
+import { InviteCodeForm } from "./InviteCodeForm";
 import { InvitePanel } from "./InvitePanel";
 import { LeaveLobby } from "./LeaveLobby";
 import { LobbyEnded } from "./LobbyEnded";
@@ -61,9 +62,12 @@ function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
           <EmptyMessage>
             <p>{texts.noLobby}</p>
             <p>{texts.noLobbyHint}</p>
-            <Link className="button primary" to="/">
-              {texts.toGames}
-            </Link>
+            <div className="row">
+              <Link className="button primary" to="/">
+                {texts.toGames}
+              </Link>
+              <InviteCodeForm onJoined={loadAgain} />
+            </div>
           </EmptyMessage>
         )
       }
@@ -152,32 +156,36 @@ function LobbyContent({
         />
       )}
       <div className="columns">
-        <section className="panel">
-          <h2>{texts.members(lobby.members.length, lobby.game.maxPlayers)}</h2>
-          <LobbyStatus lobby={lobby} />
-          <MemberList
-            lobby={lobby}
-            isHost={isHost}
-            isInterrupted={isInterrupted}
-          />
-          {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
-          {you && !isHost && (
-            <ReadyButton
-              lobbyId={lobby.id}
-              isReady={you.ready}
+        <div>
+          <section className="panel">
+            <h2>
+              {texts.members(lobby.members.length, lobby.game.maxPlayers)}
+            </h2>
+            <LobbyStatus lobby={lobby} />
+            <MemberList
+              lobby={lobby}
+              isHost={isHost}
               isInterrupted={isInterrupted}
             />
-          )}
-          {children}
-        </section>
-        <div>
-          <GamePanel
-            lobby={lobby}
-            isHost={isHost}
-            isInterrupted={isInterrupted}
-          />
+            {isHost && (
+              <StartGame lobby={lobby} isInterrupted={isInterrupted} />
+            )}
+            {you && !isHost && (
+              <ReadyButton
+                lobbyId={lobby.id}
+                isReady={you.ready}
+                isInterrupted={isInterrupted}
+              />
+            )}
+            {children}
+          </section>
           <InvitePanel inviteCode={lobby.inviteCode} />
         </div>
+        <GamePanel
+          lobby={lobby}
+          isHost={isHost}
+          isInterrupted={isInterrupted}
+        />
       </div>
     </>
   );

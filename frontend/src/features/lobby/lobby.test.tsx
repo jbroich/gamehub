@@ -195,11 +195,31 @@ describe("the invitation", () => {
 
   afterEach(() => {
     Reflect.deleteProperty(navigator, "clipboard");
+    Reflect.deleteProperty(navigator, "share");
+  });
+
+  test("shares the direct link and respects dismissal of the share sheet", async () => {
+    const clipboard = stubClipboard(() => Promise.resolve());
+    const share = vi.fn(() =>
+      Promise.reject(new DOMException("Dismissed", "AbortError")),
+    );
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: share,
+    });
+    await openLobby();
+    fireEvent.click(getButton("Share link"));
+    expect(share).toHaveBeenCalledWith({
+      title: "GameHub",
+      url: `${window.location.origin}/join/ABCD2345`,
+    });
+    expect(clipboard.writeText).not.toHaveBeenCalled();
   });
 
   test("code and link can be copied", async () => {
     const clipboard = stubClipboard(() => Promise.resolve());
     await openLobby();
+    fireEvent.click(screen.getByText("Invite code"));
     expect(screen.getByText("ABCD2345")).toBeInTheDocument();
 
     fireEvent.click(getButton("Copy code"));

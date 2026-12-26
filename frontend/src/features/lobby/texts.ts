@@ -8,6 +8,9 @@ export const lobbyTexts = defineTexts(
     // Getting into a lobby
     create: "Lobby erstellen",
     logInToCreate: "Anmelden, um eine Lobby zu erstellen",
+    openInvitation: "Einladung öffnen",
+    linkOrCode: "Einladungslink oder Code",
+    share: "Link teilen",
     inviteCode: "Einladungscode",
     join: "Lobby beitreten",
     joining: "Du trittst der Lobby bei…",
@@ -20,7 +23,7 @@ export const lobbyTexts = defineTexts(
     noLobby:
       "Du bist gerade in keiner Lobby. In einer Lobby trifft sich eure Gruppe, bevor das Spiel beginnt.",
     noLobbyHint:
-      "Such dir ein Spiel aus und erstelle eine Lobby, oder gib über den Spielen einen Einladungscode ein.",
+      "Wähle ein Spiel für deine eigene Lobby oder öffne eine Einladung.",
 
     // What happened
     interrupted: "Die Verbindung ist weg. Wir versuchen es weiter…",
@@ -113,6 +116,9 @@ export const lobbyTexts = defineTexts(
 
     create: "Create lobby",
     logInToCreate: "Log in to create a lobby",
+    openInvitation: "Open invitation",
+    linkOrCode: "Invite link or code",
+    share: "Share link",
     inviteCode: "Invite code",
     join: "Join lobby",
     joining: "Joining the lobby…",
@@ -125,7 +131,7 @@ export const lobbyTexts = defineTexts(
     noLobby:
       "You are not in a lobby at the moment. A lobby is where your group meets before the game starts.",
     noLobbyHint:
-      "Choose a game and create a lobby, or enter an invite code above the games.",
+      "Choose a game to create your own lobby or open an invitation.",
 
     interrupted: "The connection is lost. Trying again…",
     news: {

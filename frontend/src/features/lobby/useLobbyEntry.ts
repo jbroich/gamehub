@@ -10,11 +10,15 @@ import { useAction } from "../../login/useAction";
  * refusal.
  *
  * @param sendEntry creates or joins the lobby
+ * @param onJoined reload the lobby when joining from the lobby page itself
  * @param isPageReplaced whether Back skips the current page
  */
 export function useLobbyEntry(
   sendEntry: (csrf: Csrf, mayLeaveCurrentLobby: boolean) => Promise<void>,
-  { isPageReplaced = false } = {},
+  {
+    isPageReplaced = false,
+    onJoined,
+  }: { isPageReplaced?: boolean; onJoined?: () => Promise<void> } = {},
 ) {
   const { isRunning, error, run, clearError } = useAction();
   const [isAsking, setIsAsking] = useState(false);
@@ -32,7 +36,9 @@ export function useLobbyEntry(
         throw caughtError;
       }
     });
-    if (hasWorked) await navigate("/lobby", { replace: isPageReplaced });
+    if (!hasWorked) return;
+    if (onJoined) await onJoined();
+    else await navigate("/lobby", { replace: isPageReplaced });
   }
 
   function reset() {

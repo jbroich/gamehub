@@ -1,6 +1,7 @@
 {
   "realm": "gamehub",
   "displayName": "GameHub",
+  "loginTheme": "gamehub",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,

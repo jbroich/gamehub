@@ -26,6 +26,11 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
         withCopyFileToContainer(
                 MountableFile.forHostPath("../local/keycloak/gamehub-realm.json"),
                 "/opt/keycloak/data/import/gamehub-realm.json");
+        var theme = "/opt/keycloak/themes/gamehub/login";
+        withCopyFileToContainer(MountableFile.forHostPath("../local/themes/gamehub/login"), theme);
+        withCopyFileToContainer(MountableFile.forHostPath("../frontend/public"), theme + "/resources/brand");
+        withCopyFileToContainer(
+                MountableFile.forHostPath("../frontend/src/ui/tokens.css"), theme + "/resources/tokens.css");
         withExposedPorts(8080);
         waitingFor(Wait.forHttp("/realms/gamehub").withStartupTimeout(Duration.ofMinutes(3)));
     }

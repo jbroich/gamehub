@@ -47,7 +47,7 @@ class LoginTest extends HubTest {
         var browser = openBrowser();
         browser.open("/oauth2/authorization/keycloak?language=" + language);
 
-        assertThat(browser.getPage().body()).contains(label);
+        assertThat(browser.getPage().body()).contains(label, "/login/gamehub/css/gamehub.css");
     }
 
     @Test

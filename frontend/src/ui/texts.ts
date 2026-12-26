@@ -42,6 +42,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Der Stand dieser Version hat sich inzwischen geändert.",
     REASON_INVALID:
       "Bitte gib einen Grund mit höchstens 500 Zeichen an, ohne Tabulatoren und unsichtbare Zeichen.",
+    INVITE_LINK_INVALID:
+      "Füge einen Einladungslink von diesem GameHub oder den achtstelligen Code ein.",
     INVITE_CODE_INVALID:
       "Zu diesem Einladungscode gibt es keine Lobby. Vielleicht ist er falsch geschrieben, oder die Lobby wurde inzwischen geschlossen.",
     TOO_MANY_ATTEMPTS:
@@ -86,6 +88,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "The status of this version has changed in the meantime.",
     REASON_INVALID:
       "Please enter a reason with at most 500 characters and no tabs or invisible characters.",
+    INVITE_LINK_INVALID:
+      "Paste an invite link from this GameHub or the eight-character code.",
     INVITE_CODE_INVALID:
       "There is no lobby with this invite code. Maybe it is misspelled, or the lobby has been closed in the meantime.",
     TOO_MANY_ATTEMPTS:

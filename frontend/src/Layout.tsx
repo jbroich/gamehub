@@ -7,11 +7,13 @@ import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
 import { useLoginUrl } from "./login/useLoginUrl";
 import { ErrorMessage } from "./ui/states";
+import { Icon } from "./ui/Icon";
 import { commonTexts } from "./ui/texts";
 
 const layoutTexts = defineTexts(
   {
     skip: "Zum Inhalt",
+    signIn: "Anmelden",
     navigation: "Hauptnavigation",
     games: "Spiele",
     lobby: "Lobby",
@@ -22,6 +24,7 @@ const layoutTexts = defineTexts(
   },
   {
     skip: "Skip to content",
+    signIn: "Log in",
     navigation: "Main navigation",
     games: "Games",
     lobby: "Lobby",
@@ -86,37 +89,70 @@ export function Layout() {
       </a>
       <header className="header">
         <Link className="brand" to="/">
-          GameHub
+          <span className="brand-icon">
+            <Icon name="pad" />
+          </span>
+          <span>
+            Game<b>Hub</b>
+          </span>
         </Link>
         <nav aria-label={texts.navigation}>
           <NavLink to="/" end>
+            <Icon name="grid" />
             {texts.games}
           </NavLink>
           {login.state === "LOGGED_IN" && (
-            <NavLink to="/lobby">{texts.lobby}</NavLink>
+            <NavLink to="/lobby">
+              <Icon name="people" />
+              {texts.lobby}
+            </NavLink>
           )}
           {roles.includes("DEVELOPER") && (
-            <NavLink to="/developer">{texts.developer}</NavLink>
+            <NavLink to="/developer">
+              <Icon name="code" />
+              {texts.developer}
+            </NavLink>
           )}
           {roles.includes("ADMIN") && (
-            <NavLink to="/admin">{texts.admin}</NavLink>
+            <NavLink to="/admin">
+              <Icon name="approve" />
+              {texts.admin}
+            </NavLink>
           )}
         </nav>
         <div className="account">
           <LanguageSwitch />
           {login.state === "LOGGED_IN" && (
             <>
-              <NavLink to="/profile" title={texts.profile}>
-                {login.profile.displayName}
+              <NavLink
+                className="profile-link"
+                to="/profile"
+                title={texts.profile}
+              >
+                <span className="avatar" aria-hidden="true">
+                  {[...login.profile.displayName][0]}
+                </span>
+                <span>{login.profile.displayName}</span>
               </NavLink>
-              <button type="button" onClick={() => void logOut()}>
-                {loginText.logOut}
+              <button
+                className="logout"
+                type="button"
+                aria-label={loginText.logOut}
+                title={loginText.logOut}
+                onClick={() => void logOut()}
+              >
+                <Icon name="logout" />
               </button>
             </>
           )}
           {login.state === "LOGGED_OUT" && (
-            <a className="button primary" href={loginUrl}>
-              {loginText.logIn}
+            <a
+              className="button primary"
+              href={loginUrl}
+              aria-label={loginText.logIn}
+            >
+              {texts.signIn}
+              <Icon name="arrow" />
             </a>
           )}
         </div>
