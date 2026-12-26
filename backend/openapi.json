@@ -1,6 +1,35 @@
 {
   "components" : {
     "schemas" : {
+      "CatalogGame" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "maxPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "hasImage", "maxPlayers", "minPlayers", "name", "slug", "version" ],
+        "type" : "object"
+      },
       "Csrf" : {
         "properties" : {
           "headerName" : {
@@ -13,6 +42,66 @@
         "required" : [ "headerName", "token" ],
         "type" : "object"
       },
+      "GameChange" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description" ],
+        "type" : "object"
+      },
+      "GameCreation" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "slug" ],
+        "type" : "object"
+      },
+      "GameDetails" : {
+        "properties" : {
+          "activeVersion" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          },
+          "versions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VersionDetails"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "activeVersion", "description", "hasImage", "slug", "status", "versions" ],
+        "type" : "object"
+      },
+      "GameStatusChange" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "JsonNode" : { },
       "Profile" : {
         "properties" : {
           "csrf" : {
@@ -40,6 +129,87 @@
         },
         "required" : [ "displayName" ],
         "type" : "object"
+      },
+      "Rejection" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ReviewedVersion" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "version" : {
+            "$ref" : "#/components/schemas/VersionDetails"
+          }
+        },
+        "required" : [ "slug", "version" ],
+        "type" : "object"
+      },
+      "VersionDetails" : {
+        "properties" : {
+          "cpuMillis" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "healthEndpoint" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "imageDigest" : {
+            "type" : "string"
+          },
+          "imageReference" : {
+            "type" : "string"
+          },
+          "maxDurationMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memoryMib" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "port" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewNote" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "SUBMITTED", "APPROVED", "REJECTED", "RETIRED" ],
+            "type" : "string"
+          },
+          "submittedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cpuMillis", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
+        "type" : "object"
       }
     }
   },
@@ -49,6 +219,414 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/games" : {
+      "get" : {
+        "operationId" : "findAllGames",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GameDetails"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/games/{slug}/status" : {
+      "put" : {
+        "operationId" : "changeGameStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GameStatusChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/versions" : {
+      "get" : {
+        "operationId" : "findVersions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "SUBMITTED", "APPROVED", "REJECTED", "RETIRED" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReviewedVersion"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/versions/{versionId}/approve" : {
+      "post" : {
+        "operationId" : "approveVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/versions/{versionId}/reject" : {
+      "post" : {
+        "operationId" : "rejectVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Rejection"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/versions/{versionId}/withdraw" : {
+      "post" : {
+        "operationId" : "withdrawVersion_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/developer/games" : {
+      "get" : {
+        "operationId" : "findOwnGames",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GameDetails"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      },
+      "post" : {
+        "operationId" : "createGame",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GameCreation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      }
+    },
+    "/api/v1/developer/games/{slug}" : {
+      "patch" : {
+        "operationId" : "changeGame",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GameChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      }
+    },
+    "/api/v1/developer/games/{slug}/image" : {
+      "put" : {
+        "operationId" : "changeImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "format" : "binary",
+                "type" : "string"
+              }
+            },
+            "image/png" : {
+              "schema" : {
+                "format" : "binary",
+                "type" : "string"
+              }
+            },
+            "image/webp" : {
+              "schema" : {
+                "format" : "binary",
+                "type" : "string"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      }
+    },
+    "/api/v1/developer/games/{slug}/versions" : {
+      "post" : {
+        "operationId" : "submitVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      }
+    },
+    "/api/v1/developer/games/{slug}/versions/{version}/withdraw" : {
+      "post" : {
+        "operationId" : "withdrawVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "developer-game-controller" ]
+      }
+    },
+    "/api/v1/games" : {
+      "get" : {
+        "operationId" : "findGames",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CatalogGame"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/games/{slug}" : {
+      "get" : {
+        "operationId" : "getGame",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CatalogGame"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/games/{slug}/image" : {
+      "get" : {
+        "operationId" : "getImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "operationId" : "deleteProfile",

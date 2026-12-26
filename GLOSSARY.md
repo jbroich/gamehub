@@ -12,6 +12,22 @@ _Avoid_: Login, account name
 Name under which other players see a person. It can be changed and does not have to be unique.
 _Avoid_: Nickname, username
 
+**Game**:
+What a developer offers in the catalog under a permanent slug. It consists of **Game Versions**.
+_Avoid_: App, title
+
+**Game Version**:
+One submitted manifest together with the exact image it stood for. Only an admin can approve it.
+_Avoid_: Release, build
+
+**Active Version**:
+The **Game Version** that new **Sessions** use: the one approved last that has not been withdrawn.
+_Avoid_: Current version, latest version
+
+**Withdraw**:
+To take back an approved **Game Version** for good. Developers and admins can do it.
+_Avoid_: Delete, roll back, disable (that hides the whole **Game**)
+
 **Lobby**:
 Group of players who meet before a game and return to after it.
 _Avoid_: Room, party

@@ -49,8 +49,9 @@ The manifest describes one version of your game. You submit it to the hub, and a
 
 - All fields are required, unknown fields are rejected.
 - `id` never changes. Every submission needs a new `version`.
-- `image` contains the registry and a tag. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version.
-- `cpu` is given in thousandths of a core, `memory` in mebibytes. Both are hard limits.
+- `image` contains the registry and a tag. Allowed are `ghcr.io`, `docker.io` and `quay.io`. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version.
+- Use a new tag for every version and do not delete old images. If a version has to be withdrawn, the one before it takes over, but only if its image still exists.
+- `cpu` is given in thousandths of a core, `memory` in mebibytes. Both are hard limits. A game may currently use at most `1000m` and `512Mi`.
 - A session that exceeds `maxSessionDurationMinutes` is aborted without a result. The maximum is 240.
 
 ## Environment Variables
@@ -82,7 +83,7 @@ USER 1000
 CMD ["node", "server.js"]
 ```
 
-Build the image for `linux/amd64` and `linux/arm64`, so that it runs regardless of the server:
+Build the image for `linux/amd64` and `linux/arm64`. The hub refuses images that support only one of them:
 
 ```sh
 docker buildx build --platform linux/amd64,linux/arm64 --tag ghcr.io/developer/quiz-battle:1.0.0 --push .

@@ -4,13 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.gamehub.support.HubTest;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.BinarySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.parameters.RequestBody;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
@@ -58,6 +65,23 @@ class OpenApiTest extends HubTest {
                     .filter(schema -> schema.getProperties() != null)
                     .forEach(schema -> schema.setRequired(List.copyOf(
                             new TreeSet<String>(schema.getProperties().keySet()))));
+        }
+
+        /** Otherwise images are described as an object or as encoded text. */
+        @Bean
+        OpenApiCustomizer imagesAreBinary() {
+            return api -> api.getPaths().values().stream()
+                    .flatMap(path -> path.readOperations().stream())
+                    .flatMap(operation -> findContents(operation))
+                    .flatMap(content -> content.entrySet().stream())
+                    .filter(mediaType -> mediaType.getKey().startsWith("image/"))
+                    .forEach(mediaType -> mediaType.getValue().setSchema(new BinarySchema()));
+        }
+
+        private static Stream<Content> findContents(Operation operation) {
+            var requestContent = Stream.ofNullable(operation.getRequestBody()).map(RequestBody::getContent);
+            var responseContents = operation.getResponses().values().stream().map(ApiResponse::getContent);
+            return Stream.concat(requestContent, responseContents).filter(Objects::nonNull);
         }
     }
 

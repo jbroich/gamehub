@@ -20,6 +20,10 @@ class AppUser {
 
     protected AppUser() {}
 
+    UUID getId() {
+        return id;
+    }
+
     String getDisplayName() {
         return displayName;
     }

@@ -8,15 +8,10 @@ import dev.gamehub.support.HubTest;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 class LoginTest extends HubTest {
-
-    @Autowired
-    private JdbcClient jdbc;
 
     @Test
     void newPlayersRegisterWithNothingButNameAndPassword() {
@@ -163,6 +158,19 @@ class LoginTest extends HubTest {
             var answers = browser.callApiInParallel("/api/v1/me", 8);
 
             assertThat(answers).containsOnly(200);
+        }
+    }
+
+    /** Otherwise only the tab that loaded last could change anything. */
+    @Test
+    void everyTabGetsAWorkingCsrfToken() {
+        for (var round = 0; round < 5; round++) {
+            var browser = openBrowser().login("mia");
+
+            var statuses = browser.callInParallel(
+                    6, () -> browser.callApi("PATCH", "/api/v1/me", "{\"displayName\":\"Mia\"}"));
+
+            assertThat(statuses).containsOnly(204);
         }
     }
 

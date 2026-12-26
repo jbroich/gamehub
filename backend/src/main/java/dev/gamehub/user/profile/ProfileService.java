@@ -2,20 +2,28 @@ package dev.gamehub.user.profile;
 
 import dev.gamehub.platform.LoginSessions;
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.user.AccountDeleted;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class ProfileService {
+public class ProfileService {
 
     private final AppUserRepository userRepository;
     private final LoginSessions loginSessions;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
-    ProfileService(AppUserRepository userRepository, LoginSessions loginSessions, Clock clock) {
+    ProfileService(
+            AppUserRepository userRepository,
+            LoginSessions loginSessions,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        this.eventPublisher = eventPublisher;
         this.userRepository = userRepository;
         this.loginSessions = loginSessions;
         this.clock = clock;
@@ -42,8 +50,14 @@ class ProfileService {
         findUser(keycloakSubject).changeDisplayName(displayName);
     }
 
+    @Transactional(readOnly = true)
+    public UUID getUserId(String keycloakSubject) {
+        return findUser(keycloakSubject).getId();
+    }
+
     @Transactional
     void deleteProfile(String keycloakSubject) {
+        eventPublisher.publishEvent(new AccountDeleted(findUser(keycloakSubject).getId()));
         userRepository.deleteByKeycloakSubject(keycloakSubject);
         loginSessions.endAllSessions(keycloakSubject);
     }
