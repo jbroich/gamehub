@@ -9,7 +9,7 @@ import java.util.UUID;
 /** The preview image in the catalog. */
 @Entity
 @Table(schema = "registry", name = "game_image")
-class GameImage {
+public class GameImage {
 
     @Id
     private UUID gameId;
@@ -20,18 +20,18 @@ class GameImage {
 
     protected GameImage() {}
 
-    GameImage(UUID gameId, PreviewImage previewImage, Instant updatedAt) {
+    public GameImage(UUID gameId, PreviewImage previewImage, Instant updatedAt) {
         this.gameId = gameId;
         this.contentType = previewImage.contentType();
         this.data = previewImage.content();
         this.updatedAt = updatedAt;
     }
 
-    String getContentType() {
+    public String getContentType() {
         return contentType;
     }
 
-    byte[] getData() {
+    public byte[] getData() {
         return data;
     }
 }

@@ -11,7 +11,7 @@ import java.util.UUID;
 /** A game with a permanent slug. Its name is part of the versions, because it needs an approval. */
 @Entity
 @Table(schema = "registry", name = "game")
-class Game {
+public class Game {
 
     @Id
     private UUID id;
@@ -32,7 +32,7 @@ class Game {
 
     protected Game() {}
 
-    Game(String slug, Description description, UUID ownerUserId, Instant createdAt) {
+    public Game(String slug, Description description, UUID ownerUserId, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.slug = slug;
         this.description = description.value();
@@ -41,45 +41,45 @@ class Game {
         this.createdAt = createdAt;
     }
 
-    UUID getId() {
+    public UUID getId() {
         return id;
     }
 
-    String getSlug() {
+    public String getSlug() {
         return slug;
     }
 
-    String getDescription() {
+    public String getDescription() {
         return description;
     }
 
-    GameStatus getStatus() {
+    public GameStatus getStatus() {
         return status;
     }
 
-    UUID getActiveVersionId() {
+    public UUID getActiveVersionId() {
         return activeVersionId;
     }
 
-    boolean isOwnedBy(UUID userId) {
+    public boolean isOwnedBy(UUID userId) {
         return userId.equals(ownerUserId);
     }
 
     /** Whether everyone can see and play it. */
-    boolean isPublished() {
+    public boolean isPublished() {
         return status == GameStatus.ACTIVE && activeVersionId != null;
     }
 
-    void changeDescription(Description newDescription) {
+    public void changeDescription(Description newDescription) {
         description = newDescription.value();
     }
 
-    void changeStatus(GameStatus newStatus) {
+    public void changeStatus(GameStatus newStatus) {
         status = newStatus;
     }
 
     /** @param versionId an approved version, or null if there is none left */
-    void activateVersion(UUID versionId) {
+    public void activateVersion(UUID versionId) {
         activeVersionId = versionId;
     }
 }

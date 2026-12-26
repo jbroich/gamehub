@@ -1,7 +1,17 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.review;
 
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.platform.VisibleText;
+import dev.gamehub.registry.game.Game;
+import dev.gamehub.registry.game.GameDetails;
+import dev.gamehub.registry.game.GameOverview;
+import dev.gamehub.registry.game.GameProblems;
+import dev.gamehub.registry.game.GameRepository;
+import dev.gamehub.registry.game.GameStatus;
+import dev.gamehub.registry.game.GameVersion;
+import dev.gamehub.registry.game.GameVersionRepository;
+import dev.gamehub.registry.game.VersionDetails;
+import dev.gamehub.registry.game.VersionStatus;
 import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.List;

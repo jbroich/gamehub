@@ -1,6 +1,10 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.review;
 
-import dev.gamehub.registry.game.ReviewService.ReviewedVersion;
+import dev.gamehub.registry.game.GameDetails;
+import dev.gamehub.registry.game.GameStatus;
+import dev.gamehub.registry.game.VersionStatus;
+import dev.gamehub.registry.game.VersionWithdrawal;
+import dev.gamehub.registry.review.ReviewService.ReviewedVersion;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;

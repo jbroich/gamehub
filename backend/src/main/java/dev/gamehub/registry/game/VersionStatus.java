@@ -1,6 +1,6 @@
 package dev.gamehub.registry.game;
 
-enum VersionStatus {
+public enum VersionStatus {
     SUBMITTED,
     APPROVED,
     REJECTED,

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /** Puts games together with everything that belongs to them, with one query for each table. */
 @Component
-class GameOverview {
+public class GameOverview {
 
     private final GameVersionRepository versionRepository;
     private final GameImageRepository imageRepository;
@@ -17,7 +17,7 @@ class GameOverview {
         this.imageRepository = imageRepository;
     }
 
-    List<GameDetails> describeGames(List<Game> games) {
+    public List<GameDetails> describeGames(List<Game> games) {
         var gameIds = games.stream().map(Game::getId).toList();
         var versionsByGameId = versionRepository.findByGameIdInOrderBySubmittedAtDesc(gameIds).stream()
                 .collect(Collectors.groupingBy(GameVersion::getGameId));

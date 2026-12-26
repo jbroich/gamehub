@@ -1,6 +1,19 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.developer;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.registry.game.Description;
+import dev.gamehub.registry.game.Game;
+import dev.gamehub.registry.game.GameDetails;
+import dev.gamehub.registry.game.GameImage;
+import dev.gamehub.registry.game.GameImageRepository;
+import dev.gamehub.registry.game.GameOverview;
+import dev.gamehub.registry.game.GameProblems;
+import dev.gamehub.registry.game.GameRepository;
+import dev.gamehub.registry.game.GameVersion;
+import dev.gamehub.registry.game.GameVersionRepository;
+import dev.gamehub.registry.game.PreviewImage;
+import dev.gamehub.registry.game.VersionDetails;
+import dev.gamehub.registry.game.VersionWithdrawal;
 import dev.gamehub.registry.image.ImageRegistryClient;
 import dev.gamehub.registry.image.RegistryProperties;
 import dev.gamehub.registry.manifest.Manifest;

@@ -8,7 +8,7 @@ import java.util.List;
  * @param activeVersion the version that is played, or empty if there is none
  * @param versions the version submitted last comes first
  */
-record GameDetails(
+public record GameDetails(
         String slug,
         String description,
         boolean hasImage,

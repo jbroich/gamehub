@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-interface GameImageRepository extends Repository<GameImage, UUID> {
+public interface GameImageRepository extends Repository<GameImage, UUID> {
 
     GameImage save(GameImage image);
 

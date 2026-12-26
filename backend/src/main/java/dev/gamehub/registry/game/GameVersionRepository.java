@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-interface GameVersionRepository extends Repository<GameVersion, UUID> {
+public interface GameVersionRepository extends Repository<GameVersion, UUID> {
 
     /** Writes right away, so that a version that already exists is noticed here. */
     GameVersion saveAndFlush(GameVersion version);

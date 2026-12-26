@@ -1,5 +1,8 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.developer;
 
+import dev.gamehub.registry.game.GameDetails;
+import dev.gamehub.registry.game.PreviewImage;
+import dev.gamehub.registry.game.VersionDetails;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.core.io.InputStreamResource;

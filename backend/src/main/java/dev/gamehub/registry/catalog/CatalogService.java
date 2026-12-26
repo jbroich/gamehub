@@ -1,5 +1,12 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.catalog;
 
+import dev.gamehub.registry.game.Game;
+import dev.gamehub.registry.game.GameImage;
+import dev.gamehub.registry.game.GameImageRepository;
+import dev.gamehub.registry.game.GameProblems;
+import dev.gamehub.registry.game.GameRepository;
+import dev.gamehub.registry.game.GameVersion;
+import dev.gamehub.registry.game.GameVersionRepository;
 import dev.gamehub.user.UserDirectory;
 import java.util.Comparator;
 import java.util.List;

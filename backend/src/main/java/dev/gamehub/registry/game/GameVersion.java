@@ -15,7 +15,7 @@ import org.springframework.http.HttpStatus;
 /** One submitted manifest together with the exact image it stood for. Only the review changes it. */
 @Entity
 @Table(schema = "registry", name = "game_version")
-class GameVersion {
+public class GameVersion {
 
     @Id
     private UUID id;
@@ -45,7 +45,7 @@ class GameVersion {
 
     protected GameVersion() {}
 
-    GameVersion(UUID gameId, Manifest manifest, String imageDigest, UUID submittedBy, Instant submittedAt) {
+    public GameVersion(UUID gameId, Manifest manifest, String imageDigest, UUID submittedBy, Instant submittedAt) {
         this.id = UUID.randomUUID();
         this.gameId = gameId;
         this.version = manifest.version();
@@ -66,14 +66,14 @@ class GameVersion {
         this.submittedAt = submittedAt.truncatedTo(ChronoUnit.MICROS);
     }
 
-    void approve(UUID adminUserId, Instant now) {
+    public void approve(UUID adminUserId, Instant now) {
         requireStatus(VersionStatus.SUBMITTED);
         status = VersionStatus.APPROVED;
         reviewedBy = adminUserId;
         reviewedAt = now;
     }
 
-    void reject(UUID adminUserId, Instant now, String reason) {
+    public void reject(UUID adminUserId, Instant now, String reason) {
         requireStatus(VersionStatus.SUBMITTED);
         status = VersionStatus.REJECTED;
         reviewedBy = adminUserId;
@@ -81,7 +81,7 @@ class GameVersion {
         reviewNote = reason;
     }
 
-    void withdraw() {
+    public void withdraw() {
         requireStatus(VersionStatus.APPROVED);
         status = VersionStatus.RETIRED;
     }
@@ -95,67 +95,67 @@ class GameVersion {
         }
     }
 
-    UUID getId() {
+    public UUID getId() {
         return id;
     }
 
-    UUID getGameId() {
+    public UUID getGameId() {
         return gameId;
     }
 
-    String getVersion() {
+    public String getVersion() {
         return version;
     }
 
-    String getName() {
+    public String getName() {
         return name;
     }
 
-    String getImageReference() {
+    public String getImageReference() {
         return imageReference;
     }
 
-    String getImageDigest() {
+    public String getImageDigest() {
         return imageDigest;
     }
 
-    int getMinPlayers() {
+    public int getMinPlayers() {
         return minPlayers;
     }
 
-    int getMaxPlayers() {
+    public int getMaxPlayers() {
         return maxPlayers;
     }
 
-    int getPort() {
+    public int getPort() {
         return port;
     }
 
-    String getHealthEndpoint() {
+    public String getHealthEndpoint() {
         return healthEndpoint;
     }
 
-    int getCpuMillis() {
+    public int getCpuMillis() {
         return cpuMillis;
     }
 
-    int getMemoryMib() {
+    public int getMemoryMib() {
         return memoryMib;
     }
 
-    int getMaxDurationMinutes() {
+    public int getMaxDurationMinutes() {
         return maxDurationMinutes;
     }
 
-    VersionStatus getStatus() {
+    public VersionStatus getStatus() {
         return status;
     }
 
-    Instant getSubmittedAt() {
+    public Instant getSubmittedAt() {
         return submittedAt;
     }
 
-    String getReviewNote() {
+    public String getReviewNote() {
         return reviewNote;
     }
 }

@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-interface GameRepository extends Repository<Game, UUID> {
+public interface GameRepository extends Repository<Game, UUID> {
 
     /** Writes right away, so that a slug that is already taken is noticed here. */
     Game saveAndFlush(Game game);

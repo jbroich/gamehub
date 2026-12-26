@@ -13,7 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Takes an approved version back. If it is the one that is played, the version approved before it takes over. */
 @Component
-class VersionWithdrawal {
+public class VersionWithdrawal {
 
     private final GameRepository gameRepository;
     private final GameVersionRepository versionRepository;
@@ -31,7 +31,7 @@ class VersionWithdrawal {
         this.transactionTemplate = transactionTemplate;
     }
 
-    void withdrawVersion(UUID versionId) {
+    public void withdrawVersion(UUID versionId) {
         var availabilityByVersionId = new HashMap<UUID, ImageAvailability>();
         while (true) {
             var versionToCheck = transactionTemplate.execute(

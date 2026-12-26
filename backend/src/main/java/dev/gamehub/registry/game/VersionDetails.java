@@ -8,7 +8,7 @@ import java.util.UUID;
  *
  * @param reviewNote why the version was rejected, otherwise empty
  */
-record VersionDetails(
+public record VersionDetails(
         UUID id,
         String version,
         String name,
@@ -25,7 +25,7 @@ record VersionDetails(
         Instant submittedAt,
         String reviewNote) {
 
-    static VersionDetails describe(GameVersion version) {
+    public static VersionDetails describe(GameVersion version) {
         return new VersionDetails(
                 version.getId(),
                 version.getVersion(),

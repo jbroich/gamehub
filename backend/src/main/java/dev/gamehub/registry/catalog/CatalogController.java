@@ -1,7 +1,7 @@
-package dev.gamehub.registry.game;
+package dev.gamehub.registry.catalog;
 
-import dev.gamehub.registry.game.CatalogService.CatalogGame;
-import dev.gamehub.registry.game.CatalogService.Viewer;
+import dev.gamehub.registry.catalog.CatalogService.CatalogGame;
+import dev.gamehub.registry.catalog.CatalogService.Viewer;
 import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
