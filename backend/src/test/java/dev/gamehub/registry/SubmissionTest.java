@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.ImageRegistryContainer;
 import dev.gamehub.support.TokenRegistryStub;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,14 @@ class SubmissionTest extends RegistryTest {
                 Arguments.of("image", "localhost:5432/dev/game:1.0.0"),
                 Arguments.of("image", "169.254.169.254/dev/game:1.0.0"),
                 Arguments.of("maxPlayers", 99_999_999_999L),
+                Arguments.of("maxPlayers", new BigDecimal("1e30")),
+                Arguments.of("minPlayers", new BigDecimal("-1e30")),
+                Arguments.of("port", new BigDecimal("1e30")),
+                Arguments.of("minPlayers", 2.5),
+                Arguments.of("name", "Quiz\u0000Battle"),
+                Arguments.of("name", "Quiz\u202eelttaB"),
+                Arguments.of("name", "\u200b"),
+                Arguments.of("name", "\u200d"),
                 Arguments.of("maxSessionDurationMinutes", 241),
                 Arguments.of("resources", "much"));
     }

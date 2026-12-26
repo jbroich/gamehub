@@ -3,9 +3,10 @@ package dev.gamehub.registry.game;
 import dev.gamehub.registry.image.ImageAvailability;
 import dev.gamehub.registry.image.ImageReference;
 import dev.gamehub.registry.image.ImageRegistryClient;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -31,39 +32,45 @@ class VersionWithdrawal {
     }
 
     void withdrawVersion(UUID versionId) {
-        var version = versionRepository.findById(versionId).orElseThrow(GameProblems::createVersionNotFound);
-        // Asks the image registry before the transaction, because it may take a while to answer.
-        var versionIdsWithoutImage = findVersionIdsWithoutImage(version);
-        transactionTemplate.executeWithoutResult(transaction -> {
-            var game =
-                    gameRepository.findByVersionIdForUpdate(versionId).orElseThrow(GameProblems::createVersionNotFound);
-            versionRepository
-                    .findById(versionId)
-                    .orElseThrow(GameProblems::createVersionNotFound)
-                    .withdraw();
-            if (versionId.equals(game.getActiveVersionId())) {
-                game.activateVersion(findOtherApprovedVersions(game.getId(), versionId).stream()
-                        .map(GameVersion::getId)
-                        .filter(otherVersionId -> !versionIdsWithoutImage.contains(otherVersionId))
-                        .findFirst()
-                        .orElse(null));
-            }
-        });
+        var availabilityByVersionId = new HashMap<UUID, ImageAvailability>();
+        while (true) {
+            var versionToCheck = transactionTemplate.execute(
+                    transaction -> withdrawOrFindUncheckedVersion(versionId, availabilityByVersionId));
+            if (versionToCheck.isEmpty()) return;
+            // Outside of the transaction, because the image registry may take a while to answer.
+            availabilityByVersionId.put(versionToCheck.get().getId(), checkAvailability(versionToCheck.get()));
+        }
     }
 
     /**
-     * The versions that come first in line, but whose image was deleted. If the image registry does not answer, the
-     * version counts as available: that is still better than keeping a broken one.
+     * Withdraws the version, or returns the one that would take over if its image has not been checked yet. In that
+     * case nothing changes. Which version is next in line is only certain while the game is locked.
      */
-    private Set<UUID> findVersionIdsWithoutImage(GameVersion withdrawnVersion) {
-        var versionIdsWithoutImage = new HashSet<UUID>();
-        for (var candidate : findOtherApprovedVersions(withdrawnVersion.getGameId(), withdrawnVersion.getId())) {
-            var availability = imageRegistryClient.checkAvailability(
-                    ImageReference.parse(candidate.getImageReference()), candidate.getImageDigest());
-            if (availability != ImageAvailability.MISSING) break;
-            versionIdsWithoutImage.add(candidate.getId());
+    private Optional<GameVersion> withdrawOrFindUncheckedVersion(
+            UUID versionId, Map<UUID, ImageAvailability> availabilityByVersionId) {
+        var game = gameRepository.findByVersionIdForUpdate(versionId).orElseThrow(GameProblems::createVersionNotFound);
+        var version = versionRepository.findById(versionId).orElseThrow(GameProblems::createVersionNotFound);
+        if (versionId.equals(game.getActiveVersionId())) {
+            var successor = findOtherApprovedVersions(game.getId(), versionId).stream()
+                    .filter(candidate -> availabilityByVersionId.get(candidate.getId()) != ImageAvailability.MISSING)
+                    .findFirst();
+            if (successor.isPresent()
+                    && !availabilityByVersionId.containsKey(successor.get().getId())) {
+                return successor;
+            }
+            game.activateVersion(successor.map(GameVersion::getId).orElse(null));
         }
-        return versionIdsWithoutImage;
+        version.withdraw();
+        return Optional.empty();
+    }
+
+    /**
+     * If the image registry does not answer, the version takes over anyway: that is still better than keeping a broken
+     * one.
+     */
+    private ImageAvailability checkAvailability(GameVersion version) {
+        return imageRegistryClient.checkAvailability(
+                ImageReference.parse(version.getImageReference()), version.getImageDigest());
     }
 
     private List<GameVersion> findOtherApprovedVersions(UUID gameId, UUID versionId) {

@@ -16,6 +16,9 @@ spring:
       table-name: platform.spring_session
 
 server:
+  tomcat:
+    # How much of a refused upload the hub still reads. Otherwise the browser only sees a lost connection.
+    max-swallow-size: 20MB
   servlet:
     session:
       cookie:

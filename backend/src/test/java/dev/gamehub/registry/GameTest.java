@@ -106,6 +106,9 @@ class GameTest extends RegistryTest {
         assertThat(uploadImage(new byte[0], "image/png").getCode()).isEqualTo("IMAGE_INVALID");
         assertThat(uploadImage(Arrays.copyOf(PNG, 1024 * 1024 + 1), "image/png").getCode())
                 .isEqualTo("IMAGE_INVALID");
+        // The hub has to read the rest as well, otherwise the browser only sees a lost connection.
+        assertThat(uploadImage(Arrays.copyOf(PNG, 8 * 1024 * 1024), "image/png").getCode())
+                .isEqualTo("IMAGE_INVALID");
         assertThat(uploadImage(Arrays.copyOf(PNG, 1024 * 1024), "image/png").status())
                 .isEqualTo(204);
     }

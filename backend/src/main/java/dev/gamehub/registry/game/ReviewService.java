@@ -1,6 +1,7 @@
 package dev.gamehub.registry.game;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.platform.VisibleText;
 import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.List;
@@ -65,7 +66,8 @@ class ReviewService {
     @Transactional
     void rejectVersion(String keycloakSubject, UUID versionId, String enteredReason) {
         var reason = enteredReason == null ? "" : enteredReason.strip();
-        if (reason.isEmpty() || reason.length() > MAX_REASON_LENGTH) {
+        var isReadable = VisibleText.isCompletelyVisible(reason.replaceAll("[\\r\\n]", ""));
+        if (reason.isEmpty() || reason.length() > MAX_REASON_LENGTH || !isReadable) {
             throw new ProblemException(
                     HttpStatus.BAD_REQUEST, "REASON_INVALID", "A rejection needs a reason with at most 500 characters");
         }

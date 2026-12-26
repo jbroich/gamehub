@@ -69,11 +69,14 @@ public class ImageRegistryClient {
     /**
      * Finds out which image is behind the tag right now. Returns nothing if there is no such public image.
      *
+     * @param reference in an allowed registry
      * @throws ProblemException if the image registry does not answer
      */
     public Optional<ResolvedImage> resolveImage(ImageReference reference) {
         try {
-            var imageRegistry = getImageRegistry(reference);
+            var imageRegistry = properties
+                    .findImageRegistry(reference.registryName())
+                    .orElseThrow(() -> new IllegalArgumentException("Registry is not allowed"));
             var token = fetchToken(imageRegistry, reference);
             if (token.isEmpty()) return Optional.empty();
             var answer = fetchManifest(HttpMethod.GET, imageRegistry, reference, reference.tag(), token.get());
@@ -89,10 +92,12 @@ public class ImageRegistryClient {
         }
     }
 
-    /** Whether the hub can still download exactly this image. */
+    /** Whether the hub can still use exactly this image. It must not if the registry is no longer allowed. */
     public ImageAvailability checkAvailability(ImageReference reference, String digest) {
+        var allowedRegistry = properties.findImageRegistry(reference.registryName());
+        if (allowedRegistry.isEmpty()) return ImageAvailability.MISSING;
         try {
-            var imageRegistry = getImageRegistry(reference);
+            var imageRegistry = allowedRegistry.get();
             var token = fetchToken(imageRegistry, reference);
             if (token.isEmpty()) return ImageAvailability.MISSING;
             var answer = fetchManifest(HttpMethod.HEAD, imageRegistry, reference, digest, token.get());
@@ -101,13 +106,6 @@ public class ImageRegistryClient {
             log.warn("Image registry {}: {}", reference.registryName(), exception.getMessage());
             return ImageAvailability.UNKNOWN;
         }
-    }
-
-    /** Only missing if a registry was removed from the configuration after the submission. */
-    private ImageRegistry getImageRegistry(ImageReference reference) {
-        return properties
-                .findImageRegistry(reference.registryName())
-                .orElseThrow(() -> new RegistryUnavailableException("no longer allowed"));
     }
 
     /**

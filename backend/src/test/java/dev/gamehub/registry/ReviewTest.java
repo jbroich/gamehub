@@ -2,7 +2,11 @@ package dev.gamehub.registry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -75,7 +79,7 @@ class ReviewTest extends RegistryTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "  "})
+    @ValueSource(strings = {"", "  ", "a\u0000b"})
     void aRejectionNeedsAReason(String reason) {
         createGame();
 
@@ -98,7 +102,7 @@ class ReviewTest extends RegistryTest {
         createGame();
         var first = submitVersion("1.0.0");
         var second = submitVersion("2.0.0");
-        var order = new java.util.concurrent.atomic.AtomicInteger();
+        var order = new AtomicInteger();
 
         var statuses = admin.callInParallel(2, () -> approve(order.getAndIncrement() == 0 ? first : second));
 
@@ -131,6 +135,39 @@ class ReviewTest extends RegistryTest {
         withdrawAsDeveloper("1.2.0");
 
         assertThat(findPlayableVersion()).isEqualTo("1.0.0");
+    }
+
+    @Test
+    void withdrawalsAtTheSameTimeNeverActivateAVersionWithoutItsImage() {
+        for (var round = 0; round < 5; round++) {
+            slug = "race-" + UUID.randomUUID().toString().substring(0, 8);
+            createGame();
+            var deletedVersion = approveVersion("1.0.0");
+            approveVersion("1.1.0");
+            approveVersion("1.2.0");
+            IMAGE_REGISTRY.deleteImage(
+                    "dev/" + slug, deletedVersion.path("imageDigest").asString());
+            var versionsToWithdraw = new ConcurrentLinkedQueue<>(List.of("1.1.0", "1.2.0"));
+
+            var statuses = developer.callInParallel(2, () -> withdrawAsDeveloper(versionsToWithdraw.remove()));
+
+            assertThat(statuses).containsOnly(204);
+            assertThat(findPlayableVersion()).isEmpty();
+        }
+    }
+
+    @Test
+    void aVersionFromARegistryThatIsNoLongerAllowedDoesNotComeBack() {
+        createGame();
+        var version = approveVersion("1.0.0");
+        approveVersion("1.1.0");
+        jdbc.sql("update registry.game_version set image_reference = 'removed.example.test/dev/game:1' where id = :id")
+                .param("id", UUID.fromString(version.path("id").asString()))
+                .update();
+
+        withdrawAsDeveloper("1.1.0");
+
+        assertThat(findPlayableVersion()).isEmpty();
     }
 
     @Test

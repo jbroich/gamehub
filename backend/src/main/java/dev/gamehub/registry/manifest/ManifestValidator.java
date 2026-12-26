@@ -5,6 +5,7 @@ import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import dev.gamehub.platform.InvalidField;
+import dev.gamehub.platform.VisibleText;
 import dev.gamehub.registry.image.ImageReference;
 import dev.gamehub.registry.image.RegistryProperties;
 import java.io.IOException;
@@ -16,6 +17,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.node.StringNode;
 
 /** Checks manifests against the contract and the limits of the platform. */
@@ -46,7 +48,7 @@ public class ManifestValidator {
     /** Returns everything that is wrong, so that the developer can correct it in one go. */
     public List<InvalidField> findInvalidFields(JsonNode manifest, String slug) {
         var invalidFields = new ArrayList<InvalidField>();
-        for (var error : validateAgainstSchema(manifest)) {
+        for (var error : validateAgainstSchema(limitNumbers(manifest))) {
             invalidFields.add(new InvalidField(describeLocation(error), error.getMessage()));
         }
         checkRules(new CheckedManifest(manifest, invalidFields), slug);
@@ -68,6 +70,22 @@ public class ManifestValidator {
                 parseAmount(resources.path("cpu")),
                 parseAmount(resources.path("memory")),
                 manifest.path("maxSessionDurationMinutes").asInt());
+    }
+
+    /**
+     * The schema library fails with numbers beyond the range of a long. The largest possible number breaks the same
+     * rules, except for those of the players, which have no upper limit in the schema.
+     */
+    private static JsonNode limitNumbers(JsonNode manifest) {
+        if (!(manifest instanceof ObjectNode)) return manifest;
+        var limitedManifest = (ObjectNode) manifest.deepCopy();
+        manifest.properties().forEach(field -> {
+            var number = field.getValue();
+            if (number.isNumber() && !number.canConvertToInt()) {
+                limitedManifest.put(field.getKey(), number.asDouble() > 0 ? Integer.MAX_VALUE : Integer.MIN_VALUE);
+            }
+        });
+        return limitedManifest;
     }
 
     private List<Error> validateAgainstSchema(JsonNode manifest) {
@@ -109,10 +127,19 @@ public class ManifestValidator {
         if (manifest.isUsable("id") && !manifest.getField("id").asString().equals(slug)) {
             manifest.addInvalidField("id", "must be " + slug + ", the slug of this game");
         }
+        checkName(manifest);
         checkPlayers(manifest);
         checkImageRegistry(manifest);
         checkLimit(manifest, "resources.cpu", properties.maxCpuMillis(), "m");
         checkLimit(manifest, "resources.memory", properties.maxMemoryMib(), "Mi");
+    }
+
+    private static void checkName(CheckedManifest manifest) {
+        if (!manifest.isUsable("name")) return;
+        var name = manifest.getField("name").asString();
+        if (!VisibleText.isCompletelyVisible(name) || !VisibleText.hasLetterOrDigit(name)) {
+            manifest.addInvalidField("name", "must have visible characters only and at least one letter or digit");
+        }
     }
 
     private static void checkPlayers(CheckedManifest manifest) {
