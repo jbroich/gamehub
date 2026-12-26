@@ -39,3 +39,11 @@ _Avoid_: Position
 **Score**:
 Optional number shown next to the **Placement**. It has no influence on who won.
 _Avoid_: Points
+
+**Mock Hub**:
+Stand-in for the GameHub with which developers build and test a game on their own.
+_Avoid_: Simulator, test hub
+
+**Check**:
+One **Session** in which the **Mock Hub** starts the finished game itself and reports every violation of the Game Contract. It helps developers and does not replace the approval by an admin.
+_Avoid_: Validation, certification
