@@ -157,8 +157,10 @@ gamehub/
 │       └── platform/             Security, error format, configuration
 ├── frontend/
 │   └── src/
-│       ├── api/                  Types generated from OpenAPI
+│       ├── api/                  Calls to the hub, types generated from OpenAPI
 │       ├── features/             catalog, lobby, profile, admin, developer
+│       ├── i18n/                 German and English, each feature has its own texts
+│       ├── login/                Who is logged in, protected pages, changes with the CSRF token
 │       └── ui/                   Shared building blocks
 ├── contracts/
 │   ├── game-manifest/v1.schema.json
@@ -416,8 +418,9 @@ stateDiagram-v2
 4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version. The version approved last is always the active one.
 5. The developer or an admin can withdraw an approved version. If it was active, the version approved before it takes over, provided that its image still exists. If the registry does not answer, it takes over anyway. Without another version, the game leaves the catalog.
 6. A disabled game starts no new sessions, running ones end normally.
-7. Developers change the description and the preview image at any time without approval. The name is part of the manifest and needs one.
-8. If a developer deletes their account, the game stays, but no longer belongs to anyone. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
+7. The catalog names the developer with their current display name.
+8. Developers change the description and the preview image at any time without approval. The name is part of the manifest and needs one.
+9. If a developer deletes their account, the game stays, but no longer belongs to anyone and no longer names a developer. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
 
 Limits per game: one CPU core and 512 MiB of memory. Limits, platforms and registries are configuration under `gamehub.registry`.
 
@@ -481,7 +484,7 @@ Argo CD manages the namespace and its rules, not the instances. Instances carry 
 All times are in UTC, primary keys are UUIDs.
 
 **`user_account.app_user`**
-`id`, `keycloak_subject` (unique), `display_name`, `created_at`
+`id`, `keycloak_subject` (unique), `display_name`, `language` (`DE`, `EN`, empty until chosen), `created_at`
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`registry.game`**
@@ -516,12 +519,16 @@ There are also technical tables for Spring Session and Spring Modulith. Friendsh
 
 Base path `/api/v1`, authentication through the session cookie. The OpenAPI description `backend/openapi.json` is generated from the code, and the TypeScript types are generated from it. Tests notice if one of them is outdated.
 
-The login starts at `/oauth2/authorization/keycloak` and ends on the start page.
+The login starts at `/oauth2/authorization/keycloak`, optionally with `?language=de` or `en`, and ends on the start page.
+
+Fields without a value are left out of answers. The OpenAPI description lists them as not required.
+
+The user interface is available in German and English. It translates errors by their `code`, except for the details about a manifest, which refer to English field names. Games choose their language themselves.
 
 | Call | Purpose | Access |
 |---|---|---|
 | `GET /me` | Own profile, roles, CSRF token | logged in |
-| `PATCH /me` | Change display name | logged in |
+| `PATCH /me` | Change display name and language | logged in |
 | `DELETE /me` | Delete the profile and end all logins | logged in |
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` | Own game history | logged in |
