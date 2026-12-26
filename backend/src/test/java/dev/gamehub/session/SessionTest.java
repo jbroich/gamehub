@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
  * What players and games do with sessions. Nothing starts instances yet, so the tests report themselves that one is
  * ready.
  */
-abstract class SessionTest extends LobbyTest {
+public abstract class SessionTest extends LobbyTest {
 
     @Autowired
     protected SessionLifecycle sessionLifecycle;

@@ -11,6 +11,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  task:
+    scheduling:
+      pool:
+        # So that a slow orchestrator does not delay the connections of the lobbies.
+        size: 4
   session:
     # Until the login is completed. Afterwards gamehub.login-lifetime applies.
     timeout: 30m
@@ -79,6 +84,12 @@ gamehub:
     one-time-code-lifetime: 60s
     # Games try to deliver their result for at least five minutes, see GAME_CONTRACT.md 7.
     instance-token-grace-period: 5m
+  reconciler:
+    interval: 2s
+    # Games send a heartbeat every 15 seconds.
+    heartbeat-limit: 60s
+    join-limit: 5m
+    result-grace-period: 60s
   game-api:
     # Only for games. It must never be reachable from the internet.
     port: 8081

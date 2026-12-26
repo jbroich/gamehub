@@ -70,6 +70,19 @@ public class GameDirectory {
                 .orElseThrow(GameProblems::createGameNotFound);
     }
 
+    /** Also for a version that was withdrawn after a session started with it. */
+    @Transactional(readOnly = true)
+    public InstanceRequirements getInstanceRequirements(UUID versionId) {
+        var version = versionRepository.findById(versionId).orElseThrow(GameProblems::createVersionNotFound);
+        return new InstanceRequirements(
+                version.getImageReference(),
+                version.getImageDigest(),
+                version.getPort(),
+                version.getHealthEndpoint(),
+                version.getCpuMillis(),
+                version.getMemoryMib());
+    }
+
     private GameVersionSummary describeVersion(Game game, UUID versionId) {
         var version = versionRepository.findById(versionId).orElseThrow(GameProblems::createVersionNotFound);
         return new GameVersionSummary(

@@ -28,7 +28,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
             // Several hubs run at the same time, so each takes any free port.
             "gamehub.game-api.port=0",
             "gamehub.session.instance-token-key=test-instance-token-key-only-for-tests",
-            "gamehub.session.instance-address=http://gs-{id}.play.localhost:8088"
+            "gamehub.session.instance-address=http://gs-{id}.play.localhost:8088",
+            "gamehub.reconciler.game-api-url=http://hub.test:8081/game-api/v1"
         })
 @Import(HubTest.TestClock.class)
 public abstract class HubTest {

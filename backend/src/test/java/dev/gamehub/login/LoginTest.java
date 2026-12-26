@@ -158,7 +158,8 @@ class LoginTest extends HubTest {
                         "--gamehub.keycloak.client-secret=gamehub-local",
                         "--gamehub.game-api.port=0",
                         "--gamehub.session.instance-token-key=test-instance-token-key-only-for-tests",
-                        "--gamehub.session.instance-address=http://gs-{id}.play.localhost:8088")) {
+                        "--gamehub.session.instance-address=http://gs-{id}.play.localhost:8088",
+                        "--gamehub.reconciler.game-api-url=http://hub.test:8081/game-api/v1")) {
             browser.setHubPort(
                     ((WebServerApplicationContext) restarted).getWebServer().getPort());
 

@@ -35,6 +35,12 @@ public interface GameSessionRepository extends Repository<GameSession, UUID> {
 
     Optional<GameSession> findFirstByLobbyIdOrderByCreatedAtDesc(UUID lobbyId);
 
+    /** The oldest first, so that nobody waits longer than necessary. */
+    @Query("""
+            select session.id from GameSession session
+            where session.resourcesReleasedAt is null order by session.createdAt""")
+    List<UUID> findIdsWithResources();
+
     /** Locks every session the user took part in, always in the same order. */
     @Query(nativeQuery = true, value = """
             select id from session.game_session
