@@ -691,3 +691,8 @@ textarea.code {
 .session .row {
   margin-top: var(--space-3);
 }
+
+/* Below the buttons, so that nobody mistakes one for the answer. */
+.session .confirmation {
+  flex-basis: 100%;
+}

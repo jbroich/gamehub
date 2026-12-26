@@ -1,0 +1,141 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+// A published game. The hub knows nothing about it until this test adds it.
+import game from "./quiz-manifest.json" with { type: "json" };
+
+/** Every player has cookies of their own, like on their own device. */
+async function logIn(browser: Browser, username: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Anmelden oder registrieren" }).click();
+  await enterCredentials(page, username);
+  await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
+  return page;
+}
+
+async function enterCredentials(page: Page, username: string) {
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(`${username}-local`);
+  await page.locator("[type=submit]").click();
+}
+
+/** A developer submits the game and an admin approves it. */
+async function publishGame(browser: Browser) {
+  const developer = await logIn(browser, "dev");
+  await developer.getByRole("link", { name: "Meine Spiele" }).click();
+  await developer.getByLabel("Kennung").fill(game.id);
+  await developer.getByLabel("Beschreibung").fill("Wer weiß mehr?");
+  await developer.getByRole("button", { name: "Spiel anlegen" }).click();
+  await developer.getByLabel("Manifest (JSON)").fill(JSON.stringify(game));
+  await developer.getByRole("button", { name: "Einreichen" }).click();
+  await expect(developer.getByText("Eingereicht. Jetzt prüft")).toBeVisible();
+
+  const admin = await logIn(browser, "admin");
+  await admin.getByRole("link", { name: "Freigaben" }).click();
+  await admin.getByRole("button", { name: `Freigeben: ${game.id}` }).click();
+  await expect(admin.getByText("ist freigegeben")).toBeVisible();
+}
+
+async function isGamePublished(page: Page): Promise<boolean> {
+  const answer = await page.request.get(`/api/v1/games/${game.id}`);
+  return answer.ok();
+}
+
+/** In the game, which has an address and a page of its own. */
+const isInGame = (page: Page) =>
+  expect(page).toHaveURL(/^http:\/\/gs-[0-9a-f]{32}\.play\.localhost:8088\//, {
+    timeout: 200_000,
+  });
+
+/** Answers every question right away, no matter whether it is correct. */
+async function answerUntilTheEnd(page: Page, answerNumber: number) {
+  const answers = page.getByRole("button", { disabled: false });
+  const end = page.getByRole("link", { name: "Zurück zur Lobby" });
+  while (!(await end.isVisible())) {
+    if ((await answers.count()) >= 4) {
+      // The time for the question may be over just now.
+      await answers
+        .nth(answerNumber)
+        .click({ timeout: 1_000 })
+        .catch(() => undefined);
+    }
+    await page.waitForTimeout(300);
+  }
+  await end.click();
+}
+
+test("two players meet, play a game and see the result in their lobby", async ({
+  browser,
+}) => {
+  const mia = await logIn(browser, "mia");
+  // Only the first time, because the local database stays.
+  if (!(await isGamePublished(mia))) await publishGame(browser);
+
+  await mia.goto(`/games/${game.id}`);
+  await mia.getByRole("button", { name: "Lobby erstellen" }).click();
+  const switchLobby = mia.getByRole("button", {
+    name: "Andere Lobby verlassen",
+  });
+  const inviteLink = mia.getByLabel("Einladungslink");
+  await expect(inviteLink.or(switchLobby)).toBeVisible();
+  // From an earlier run that did not get to its end.
+  if (await switchLobby.isVisible()) await switchLobby.click();
+
+  // Jonas is not logged in yet, but the link still leads into the lobby.
+  const jonas = await (await browser.newContext()).newPage();
+  await jonas.goto(await inviteLink.inputValue());
+  await jonas
+    .getByRole("main")
+    .getByRole("link", { name: /Anmelden/ })
+    .click();
+  await enterCredentials(jonas, "jonas");
+  await expect(
+    jonas
+      .getByRole("heading", { name: /^Mitglieder/ })
+      .or(jonas.getByRole("button", { name: "Andere Lobby verlassen" })),
+  ).toBeVisible();
+  const switchLobbyOfJonas = jonas.getByRole("button", {
+    name: "Andere Lobby verlassen",
+  });
+  if (await switchLobbyOfJonas.isVisible()) await switchLobbyOfJonas.click();
+
+  const start = mia.getByRole("button", { name: "Spiel starten" });
+  await expect(start).toBeDisabled();
+  await jonas.getByRole("button", { name: "Ich bin bereit" }).click();
+  await start.click();
+
+  // Nobody has to do anything to get into the game.
+  await Promise.all([isInGame(mia), isInGame(jonas)]);
+  await expect(mia.getByRole("heading", { level: 1 })).toHaveText("Warteraum");
+  expect(mia.url()).not.toContain("ticket");
+
+  // Jonas goes back to the lobby and returns to the running game.
+  await jonas.goto("/lobby");
+  await jonas.getByRole("button", { name: "Zurück ins Spiel" }).click();
+  await isInGame(jonas);
+
+  await mia.getByLabel("5", { exact: true }).check();
+  await mia.getByRole("button", { name: "Spiel starten" }).click();
+  await Promise.all([answerUntilTheEnd(mia, 0), answerUntilTheEnd(jonas, 1)]);
+
+  for (const page of [mia, jonas]) {
+    await expect(
+      page.getByRole("heading", { name: "Letztes Spiel" }),
+    ).toBeVisible();
+    const places = page
+      .locator(".results")
+      .getByRole("listitem")
+      .filter({ hasText: "Punkte" });
+    await expect(places).toHaveCount(2);
+    await expect(places.first()).toContainText("1.");
+    await expect(places.filter({ hasText: "(du)" })).toHaveCount(1);
+  }
+  await expect(mia.getByRole("heading", { name: game.name })).toBeVisible();
+
+  // Everything is ready for the next one, and nobody blocks a later run.
+  for (const page of [mia, jonas]) {
+    await page.getByRole("button", { name: "Lobby verlassen" }).click();
+    await page.getByRole("button", { name: "Jetzt verlassen" }).click();
+    await expect(page.getByText("Du hast die Lobby verlassen.")).toBeVisible();
+  }
+});

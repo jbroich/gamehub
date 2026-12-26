@@ -71,6 +71,15 @@ Then open http://localhost:5173. The development server forwards requests to the
 
 `npm run check` runs the format check, lint, tests and build.
 
+`npm run e2e` lets two players log in, play a published game and see its result in a real browser. It needs the local environment from above and, once, `npx playwright install chromium`. It starts the hub and the development server itself, unless they are running already. On Windows, start the hub yourself before.
+
+## Playing Locally
+
+1. Start the local environment, the backend and the frontend as described above.
+2. Add a game, once: log in as `dev`, create it under "My games" and submit its manifest. Then log in as `admin` and approve it. `npm run e2e` does the same with the quiz.
+3. Log in as `mia` and create a lobby on the page of the game. Open the invite link in another browser or a private window and log in as `jonas`.
+4. As soon as `jonas` is ready, `mia` can start the game. The first start takes longer, because Docker loads the image.
+
 ## Game Contract
 
 Requirement: Node.js 22.13 or later.

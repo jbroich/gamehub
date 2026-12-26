@@ -93,3 +93,34 @@ jobs:
       - run: ./scripts/check-local-env.sh
       - if: failure()
         run: docker compose logs
+
+  # Two players play a published game in a real browser, see frontend/e2e.
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: docker compose up --wait --wait-timeout 300
+      # Before the test, which only waits for a limited time until the hub has started.
+      - run: ./mvnw -B test-compile
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+      - if: failure()
+        run: |
+          docker compose logs --tail 100
+          docker ps --all --filter label=gamehub.dev/hub=local
