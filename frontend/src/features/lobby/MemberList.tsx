@@ -112,6 +112,11 @@ function MemberDescription({ member }: { member: LobbyMember }) {
   const texts = useTexts(lobbyTexts);
   return (
     <p>
+      <span
+        className="avatar"
+        aria-hidden="true"
+        data-initial={[...member.displayName][0]}
+      />
       <span className="member-name">{member.displayName}</span>{" "}
       {member.you && <span className="badge">{texts.you}</span>}{" "}
       {member.host && <span className="badge">{texts.host}</span>}{" "}

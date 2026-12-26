@@ -88,3 +88,75 @@ test("a game that does not exist says so", async () => {
     "This game does not exist.",
   );
 });
+const duo: CatalogGame = {
+  ...quiz,
+  slug: "duo",
+  name: "Duo",
+  maxPlayers: 2,
+  hasImage: false,
+};
+
+test("the shelf cycles through the filtered catalog and opens the selected game", async () => {
+  startHubWith(duo, quiz);
+  openPage("/");
+  fireEvent.click(await screen.findByRole("button", { name: "Random game" }));
+  const first = screen
+    .getByRole("link", { name: "View game" })
+    .getAttribute("href");
+  fireEvent.click(getButton("Next game"));
+  expect(screen.getByRole("link", { name: "View game" })).not.toHaveAttribute(
+    "href",
+    first,
+  );
+  fireEvent.click(getButton("Previous game"));
+  expect(screen.getByRole("link", { name: "View game" })).toHaveAttribute(
+    "href",
+    first,
+  );
+  fireEvent.click(getButton("Close selection"));
+  expect(getButton("Random game")).toHaveFocus();
+  fireEvent.change(screen.getByLabelText("Group size"), {
+    target: { value: "5" },
+  });
+  expect(screen.queryByRole("link", { name: /Duo/ })).not.toBeInTheDocument();
+  fireEvent.click(getButton("Random game"));
+  expect(
+    screen.queryByRole("button", { name: "Next game" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "View game" }));
+  expect(
+    await screen.findByRole("heading", { name: quiz.name }),
+  ).toBeInTheDocument();
+});
+
+test("device favorites survive a visit and combine with search", async () => {
+  startHubWith(duo, quiz);
+  const { closePage } = openPage("/");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Favorite Duo on this device" }),
+  );
+  closePage();
+  openPage("/");
+  fireEvent.click(await screen.findByRole("button", { name: "Favorites" }));
+  expect(screen.getByRole("link", { name: /Duo/ })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: /Quiz Battle/ }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Search games"), {
+    target: { value: " QUIZ " },
+  });
+  expect(getButton("Random game")).toBeDisabled();
+  fireEvent.click(getButton("Show all games"));
+  expect(screen.getByRole("link", { name: /Quiz Battle/ })).toBeInTheDocument();
+});
+test("an unavailable cover keeps the game accessible", async () => {
+  startHubWith(quiz);
+  openPage("/");
+  const tile = await screen.findByRole("link", { name: /Quiz Battle/ });
+  const cover = tile.querySelector("img");
+  if (!cover) throw new Error("Missing cover");
+  fireEvent.error(cover);
+  expect(tile.querySelector("img")).toBeNull();
+  expect(tile.querySelector(".placeholder")).toHaveTextContent("Q");
+  expect(tile).toHaveAccessibleName(/Quiz Battle/);
+});

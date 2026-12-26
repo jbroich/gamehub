@@ -1,26 +1,61 @@
 :root {
   color-scheme: dark;
-  --color-bg: #11151c;
-  --color-surface: #1c222d;
-  --color-surface-raised: #262e3c;
-  --color-border: #66718a;
-  --color-border-subtle: #2f3949;
-  --color-text: #edf0f5;
-  --color-text-muted: #a7b0bf;
-  --color-accent: #8ab4f8;
-  --color-error: #ff9c94;
-  --color-success: #7ddc9a;
-  --color-warning: #f5c97a;
+  --color-bg: #07091d;
+  --color-sidebar: #0f122b;
+  --color-surface: #181b38;
+  --color-surface-raised: #28294d;
+  --color-border: #777291;
+  --color-border-subtle: #34365c;
+  --color-text: #faf9ff;
+  --color-text-muted: #c6c3db;
+  --color-accent: #c2abff;
+  --color-accent-deep: #a286ff;
+  --color-edge: #7452c7;
+  --color-ink: #20143f;
+  --color-error: #ffa6ac;
+  --color-success: #6ff4cf;
+  --color-warning: #ffda78;
+  --color-glass: #101130c9;
+  --color-shadow: #07061f57;
+  --color-rim: #ffffff35;
+  --color-violet: #673aca33;
+  --color-cyan: #238dba40;
+  --color-rose: #ee528b55;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
   --space-12: 3rem;
-  --radius: 0.5rem;
-  --radius-large: 0.9rem;
-  --page-width: 90rem;
+  --radius: 0.85rem;
+  --radius-large: 1.45rem;
+  --round: 100vmax;
+  --page-width: 98rem;
+  --color-nebula: #e48aff;
+  --color-ice: #8decff;
+  --color-chip: #a683ff;
+  --color-coral: #ff627d;
+  --color-aqua: #2aede0;
+  --color-gold: #ffc24b;
+  --color-sky: #03051a;
+  --color-haze: #090c29aa;
+  --color-flare: #915fff66;
+  --color-night: #090921;
+  --color-orchid: #8351ff;
+  --color-halo: #91fcff85;
+  --header-height: 5.25rem;
+  --edge-space: max(
+    var(--gutter),
+    calc((100vw - var(--page-width)) / 2 + var(--gutter))
+  );
   --text-width: 42rem;
-  --tile-width: 18rem;
+  --tile-width: 14rem;
+
+  --gutter: clamp(var(--space-4), 6vw, 6rem);
+  --shadow: 0 var(--space-3) var(--space-8) var(--color-shadow);
+  --raised: 0 var(--space-1) var(--color-edge), inset 0 2px var(--color-rim);
+  --button-face: linear-gradient(var(--color-accent), var(--color-accent-deep));
 }

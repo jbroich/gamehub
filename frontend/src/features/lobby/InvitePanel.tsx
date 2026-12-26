@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { useTexts } from "../../i18n/language";
+import { Icon } from "../../ui/Icon";
 import { lobbyTexts } from "./texts";
 
 export function InvitePanel({ inviteCode }: { inviteCode: string }) {
@@ -22,35 +23,53 @@ export function InvitePanel({ inviteCode }: { inviteCode: string }) {
     }
   }
 
+  async function share() {
+    setCopyResult(undefined);
+    try {
+      await navigator.share({ title: "GameHub", url: inviteLink });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      await copy(inviteLink, "linkCopied");
+    }
+  }
+
   return (
-    <section className="panel">
+    <section className="panel invite-panel">
       <h2>{texts.invite}</h2>
-      <p className="muted">{texts.inviteCode}</p>
-      <p className="invite-code">
-        <code>{inviteCode}</code>
-      </p>
-      <label htmlFor="invite-link">{texts.inviteLink}</label>
-      <input
-        id="invite-link"
-        ref={linkField}
-        value={inviteLink}
-        readOnly
-        onFocus={(event) => event.target.select()}
-      />
       <div className="row">
+        <input
+          aria-label={texts.inviteLink}
+          ref={linkField}
+          value={inviteLink}
+          readOnly
+          onFocus={(event) => event.target.select()}
+        />
         <button
           type="button"
-          onClick={() => void copy(inviteCode, "codeCopied")}
-        >
-          {texts.copyCode}
-        </button>
-        <button
-          type="button"
+          className="primary"
           onClick={() => void copy(inviteLink, "linkCopied")}
         >
+          <Icon name="link" />
           {texts.copyLink}
         </button>
+        {typeof navigator.share === "function" && (
+          <button type="button" onClick={() => void share()}>
+            {texts.share}
+          </button>
+        )}
       </div>
+      <details className="invite-code">
+        <summary>{texts.inviteCode}</summary>
+        <div className="row">
+          <code>{inviteCode}</code>
+          <button
+            type="button"
+            onClick={() => void copy(inviteCode, "codeCopied")}
+          >
+            {texts.copyCode}
+          </button>
+        </div>
+      </details>
       <p role="status">{copyResult && texts[copyResult]}</p>
     </section>
   );

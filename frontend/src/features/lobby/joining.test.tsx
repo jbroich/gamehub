@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 
 import type { CatalogGame } from "../../api/hub";
 import {
@@ -121,11 +121,28 @@ describe("creating a lobby", () => {
   });
 });
 
-describe("the invite code on the start page", () => {
+describe("opening an invitation", () => {
+  beforeEach(() => {
+    // jsdom does not implement native dialogs.
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    });
+    return () => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    };
+  });
+
+  async function openInvitation() {
+    fireEvent.click(await findButton("Open invitation"));
+    return screen.findByLabelText("Invite link or code");
+  }
   test("leads into the lobby", async () => {
     const hub = startHubWithLobby();
     openPage("/");
-    fireEvent.change(await screen.findByLabelText("Invite code"), {
+    fireEvent.change(await openInvitation(), {
       target: { value: "abcd2345" },
     });
     fireEvent.click(getButton("Join lobby"));
@@ -136,11 +153,54 @@ describe("the invite code on the start page", () => {
     });
   });
 
+  test("accepts a pasted link and only sends its code", async () => {
+    const hub = startHubWithLobby();
+    openPage("/");
+    expect(
+      screen.queryByLabelText("Invite link or code"),
+    ).not.toBeInTheDocument();
+    fireEvent.change(await openInvitation(), {
+      target: { value: ` ${window.location.origin}/join/ABCD2345?from=test ` },
+    });
+    fireEvent.click(getButton("Join lobby"));
+    expect(await findLobbyPage()).toBeInTheDocument();
+    expect(hub.bodies[joinCall]).toEqual({
+      inviteCode: "ABCD2345",
+      leaveCurrentLobby: false,
+    });
+  });
+
+  test("rejects links to other sites before contacting the hub", async () => {
+    const hub = startHubWithLobby();
+    openPage("/");
+    fireEvent.change(await openInvitation(), {
+      target: { value: "https://example.org/join/ABCD2345" },
+    });
+    fireEvent.click(getButton("Join lobby"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /from this GameHub/,
+    );
+    expect(hub.calls).not.toContain(joinCall);
+  });
+
+  test("joining from an empty lobby loads the new members", async () => {
+    const hub = startHubWithLobby();
+    hub.answers["GET /me/lobby"] = () => createProblem(404, "NOT_IN_LOBBY");
+    openPage("/lobby");
+    const input = await openInvitation();
+    hub.answers["GET /me/lobby"] = () => Response.json(createLobbyDetails());
+    fireEvent.change(input, { target: { value: "ABCD2345" } });
+    fireEvent.click(getButton("Join lobby"));
+    await waitFor(() => expect(input).not.toBeInTheDocument());
+    expect(hub.calls).toContain(joinCall);
+    expect(await findLobbyPage()).toBeInTheDocument();
+  });
+
   test("a wrong one is explained until it is changed", async () => {
     const hub = startHubWithLobby();
     hub.answers[joinCall] = () => createProblem(404, "INVITE_CODE_INVALID");
     openPage("/");
-    const input = await screen.findByLabelText("Invite code");
+    const input = await openInvitation();
     fireEvent.change(input, { target: { value: "ABCD2346" } });
     fireEvent.click(getButton("Join lobby"));
     await screen.findByRole("alert");
@@ -155,7 +215,7 @@ describe("the invite code on the start page", () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, joinCall);
     openPage("/");
-    fireEvent.change(await screen.findByLabelText("Invite code"), {
+    fireEvent.change(await openInvitation(), {
       target: { value: "ABCD2345" },
     });
     fireEvent.click(getButton("Join lobby"));
@@ -171,7 +231,9 @@ describe("the invite code on the start page", () => {
     startHubWithLobby({ isLoggedIn: false });
     openPage("/");
     await screen.findAllByRole("link", { name: "Log in or register" });
-    expect(screen.queryByLabelText("Invite code")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open invitation" }),
+    ).not.toBeInTheDocument();
   });
 });
 
