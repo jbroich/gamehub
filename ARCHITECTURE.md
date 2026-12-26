@@ -649,7 +649,7 @@ public interface GameInstanceOrchestrator {
 
 | | Kubernetes | Docker (local) |
 |---|---|---|
-| Technology | Fabric8 | Docker Engine API |
+| Technology | Fabric8 | Docker Engine API through docker-java |
 | Routing | Ingress | Container labels for Traefik |
 | Address | `https://gs-<id>.play.example.com` | `http://gs-<id>.play.localhost:8088` |
 | Route to the hub | Service, port 8081 | `host.docker.internal:8081` |
@@ -659,7 +659,14 @@ public interface GameInstanceOrchestrator {
 
 The address is configuration with a placeholder for the ID (`gamehub.session.instance-address`).
 
-Both adapters pass the same test suite. Images on the developer's own machine without a digest are only allowed in the local profile.
+Both adapters pass the same test suite, which knows nothing about either of them (`OrchestratorTest`).
+
+The Docker adapter is only switched on in the profile `local` (`gamehub.docker.enabled`). Whoever controls Docker controls the whole machine, so the hub in the cluster never gets this access. It gives instances the same restrictions as the cluster, with two exceptions:
+
+- They have access to the internet and to each other.
+- They do not end on their own if the hub never comes back. The next hub that starts removes them.
+
+It only touches containers that carry its own name in the label `gamehub.dev/hub`. It also only starts what was submitted and approved. Unpublished images run with the mock hub.
 
 ## 12. Operations
 

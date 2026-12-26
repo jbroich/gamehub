@@ -42,6 +42,12 @@ cd backend
 
 The tests need Docker, they start their own PostgreSQL and Keycloak. `spring-boot:run` needs the local environment from above and uses the profile `local`. The hub listens on port 8080 for players and on port 8081 for games.
 
+Locally, the hub starts games as Docker containers with names that begin with `gs-`. It removes them on its own. If you stop the hub while a game is running, start it again or remove them yourself, because `docker compose down` cannot remove their network otherwise:
+
+```sh
+docker rm --force $(docker ps --all --quiet --filter label=gamehub.dev/hub=local)
+```
+
 After a change to the API, update its description and the types of the frontend:
 
 ```sh
