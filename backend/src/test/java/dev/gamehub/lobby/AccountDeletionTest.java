@@ -3,8 +3,10 @@ package dev.gamehub.lobby;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.gamehub.support.Browser;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /** Whoever deletes their account also disappears from all lobbies. */
@@ -59,6 +61,21 @@ class AccountDeletionTest extends LobbyTest {
 
         assertThat(countReferences(jonasUserId)).isZero();
         assertThat(requestToJoin(mia, getInviteCode(ownLobby), true).getCode()).isEqualTo("INVITE_CODE_INVALID");
+    }
+
+    /** More requests than database connections, all of them waiting for the same player. */
+    @Test
+    void aDeletionDoesNotBlockTheHubWhileThePlayerKeepsJoining() {
+        var lobby = createLobby(registerPlayer("mia"), publishGame(8));
+        var player = registerPlayer("impatient");
+        var requests = new ArrayList<Supplier<Browser.Page>>();
+        for (var tab = 0; tab < 14; tab++) requests.add(() -> requestToJoin(player, getInviteCode(lobby), true));
+        requests.add(7, () -> player.callApi("DELETE", "/api/v1/me", null));
+
+        var statuses = sendTogether(requests);
+
+        assertThat(statuses).contains(204).isSubsetOf(200, 204, 401, 403);
+        assertThat(player.callApi("/api/v1/me").status()).isEqualTo(401);
     }
 
     /** One device deletes the account while the other one joins a lobby. */

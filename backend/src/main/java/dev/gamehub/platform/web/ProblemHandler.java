@@ -1,5 +1,7 @@
 package dev.gamehub.platform.web;
 
+import dev.gamehub.platform.LoginSessions;
+import dev.gamehub.platform.OrphanedLoginException;
 import dev.gamehub.platform.ProblemException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,9 +22,18 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ProblemHandler.class);
 
     private final Problems problems;
+    private final LoginSessions loginSessions;
 
-    ProblemHandler(Problems problems) {
+    ProblemHandler(Problems problems, LoginSessions loginSessions) {
         this.problems = problems;
+        this.loginSessions = loginSessions;
+    }
+
+    /** Runs after the transaction, so its database connection is free again. */
+    @ExceptionHandler
+    ProblemDetail handleOrphanedLogin(OrphanedLoginException exception) {
+        loginSessions.endAllSessions(exception.getKeycloakSubject());
+        return handleProblem(exception);
     }
 
     @ExceptionHandler
