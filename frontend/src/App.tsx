@@ -5,6 +5,8 @@ import { CatalogPage } from "./features/catalog/CatalogPage";
 import { GamePage } from "./features/catalog/GamePage";
 import { DeveloperGamePage } from "./features/developer/DeveloperGamePage";
 import { DeveloperPage } from "./features/developer/DeveloperPage";
+import { JoinPage } from "./features/lobby/JoinPage";
+import { LobbyPage } from "./features/lobby/LobbyPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { LanguageProvider } from "./i18n/language";
 import { Layout } from "./Layout";
@@ -25,6 +27,8 @@ export function App({
             <Route element={<Layout />}>
               <Route index element={<CatalogPage />} />
               <Route path="games/:slug" element={<GamePage />} />
+              <Route path="join/:inviteCode" element={<JoinPage />} />
+              <Route path="lobby" element={<LobbyPage />} />
               <Route path="developer" element={<DeveloperPage />} />
               <Route
                 path="developer/games/:slug"

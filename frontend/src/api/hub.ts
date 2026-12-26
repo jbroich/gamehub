@@ -11,10 +11,21 @@ export type GameDetails = Schemas["GameDetails"];
 export type GameStatus = GameDetails["status"];
 export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
+export type LobbyDetails = Schemas["LobbyDetails"];
+export type LobbyGame = LobbyDetails["game"];
+export type LobbyMember = LobbyDetails["members"][number];
 
-/** Where the browser goes to log in or register. */
-export function createLoginUrl(language: Language): string {
-  return `/oauth2/authorization/keycloak?language=${language.toLowerCase()}`;
+/**
+ * Where the browser goes to log in or register.
+ *
+ * @param returnTo the path to open afterwards. The hub decides which ones it
+ * accepts and otherwise opens the start page.
+ */
+export function createLoginUrl(language: Language, returnTo?: string): string {
+  const loginUrl = `/oauth2/authorization/keycloak?language=${language.toLowerCase()}`;
+  return returnTo === undefined
+    ? loginUrl
+    : `${loginUrl}&returnTo=${encodeURIComponent(returnTo)}`;
 }
 
 /** Keycloak asks for a confirmation there and then deletes the login. */
@@ -198,4 +209,91 @@ export async function changeGameStatus(
   const change: Schemas["GameStatusChange"] = { status };
   const path = `/admin/games/${encodeURIComponent(slug)}/status`;
   await callHub("PUT", path, csrf, change);
+}
+
+const createLobbyPath = (lobbyId: string) => `/lobbies/${lobbyId}`;
+
+/** @param mayLeaveCurrentLobby whether the player confirmed that they leave it */
+export async function createLobby(
+  csrf: Csrf,
+  gameSlug: string,
+  mayLeaveCurrentLobby: boolean,
+): Promise<void> {
+  const creation: Schemas["LobbyCreation"] = {
+    gameSlug,
+    leaveCurrentLobby: mayLeaveCurrentLobby,
+  };
+  await callHub("POST", "/lobbies", csrf, creation);
+}
+
+/** @param mayLeaveCurrentLobby whether the player confirmed that they leave it */
+export async function joinLobby(
+  csrf: Csrf,
+  inviteCode: string,
+  mayLeaveCurrentLobby: boolean,
+): Promise<void> {
+  const entry: Schemas["LobbyEntry"] = {
+    inviteCode,
+    leaveCurrentLobby: mayLeaveCurrentLobby,
+  };
+  await callHub("POST", "/lobbies/join", csrf, entry);
+}
+
+/** Returns nothing if the player is not in a lobby. */
+export async function findCurrentLobby(): Promise<LobbyDetails | undefined> {
+  try {
+    return await readFromHub<LobbyDetails>("/me/lobby");
+  } catch (error) {
+    if (error instanceof HubError && error.code === "NOT_IN_LOBBY") return;
+    throw error;
+  }
+}
+
+/** Sends the complete lobby after every change, see docs/adr/006. */
+export function createLobbySocketUrl(lobbyId: string): string {
+  const { protocol, host } = window.location;
+  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}/ws/lobbies/${lobbyId}`;
+}
+
+export async function changeReady(
+  csrf: Csrf,
+  lobbyId: string,
+  ready: boolean,
+): Promise<void> {
+  const change: Schemas["ReadyChange"] = { ready };
+  const path = `${createLobbyPath(lobbyId)}/members/me/ready`;
+  await callHub("PUT", path, csrf, change);
+}
+
+export async function leaveLobby(csrf: Csrf, lobbyId: string): Promise<void> {
+  await callHub("DELETE", `${createLobbyPath(lobbyId)}/members/me`, csrf);
+}
+
+/** The removed player can never come back into this lobby. */
+export async function removeMember(
+  csrf: Csrf,
+  lobbyId: string,
+  userId: string,
+): Promise<void> {
+  const path = `${createLobbyPath(lobbyId)}/members/${userId}`;
+  await callHub("DELETE", path, csrf);
+}
+
+/** @param userId the member who takes over */
+export async function handOverHost(
+  csrf: Csrf,
+  lobbyId: string,
+  userId: string,
+): Promise<void> {
+  const change: Schemas["HostChange"] = { userId };
+  await callHub("PUT", `${createLobbyPath(lobbyId)}/host`, csrf, change);
+}
+
+export async function changeGame(
+  csrf: Csrf,
+  lobbyId: string,
+  gameSlug: string,
+): Promise<void> {
+  const choice: Schemas["GameChoice"] = { gameSlug };
+  await callHub("PUT", `${createLobbyPath(lobbyId)}/game`, csrf, choice);
 }

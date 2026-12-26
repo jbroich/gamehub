@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-import { createLoginUrl, type Profile, type Role } from "../api/hub";
-import { useLanguage, useTexts } from "../i18n/language";
+import type { Profile, Role } from "../api/hub";
+import { useTexts } from "../i18n/language";
 import { LoadingMessage } from "../ui/states";
 import { useLogin } from "./LoginProvider";
 import { loginTexts } from "./texts";
+import { useLoginUrl } from "./useLoginUrl";
 
 /**
  * Shows a page only to players who may use it. This is for convenience, the
@@ -12,13 +13,16 @@ import { loginTexts } from "./texts";
  */
 export function RequireLogin({
   role,
+  explanation,
   children,
 }: {
   role?: Role;
+  /** Why visitors have to log in here, if it is about more than a page. */
+  explanation?: string;
   children: (profile: Profile) => ReactNode;
 }) {
   const { login, generation } = useLogin();
-  const { language } = useLanguage();
+  const loginUrl = useLoginUrl();
   const texts = useTexts(loginTexts);
 
   switch (login.state) {
@@ -30,8 +34,8 @@ export function RequireLogin({
     case "LOGGED_OUT":
       return (
         <div className="empty">
-          <p>{texts.loginNeeded}</p>
-          <a className="button primary" href={createLoginUrl(language)}>
+          <p>{explanation ?? texts.loginNeeded}</p>
+          <a className="button primary" href={loginUrl}>
             {texts.logIn}
           </a>
         </div>
