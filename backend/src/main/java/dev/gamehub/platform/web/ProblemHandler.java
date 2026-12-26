@@ -27,7 +27,9 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail handleProblem(ProblemException exception) {
-        return problems.createProblem(exception.getStatus(), exception.getCode(), exception.getMessage());
+        var problem = problems.createProblem(exception.getStatus(), exception.getCode(), exception.getMessage());
+        if (!exception.getInvalidFields().isEmpty()) problem.setProperty("errors", exception.getInvalidFields());
+        return problem;
     }
 
     /** Spring Security answers these itself. */

@@ -39,6 +39,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 016 | The check of the mock hub starts the game through Docker, a script of the game plays it | The developer starts the container: no reliable statement about user and restrictions |
 | 017 | No email addresses, neither in the hub nor in Keycloak | Optional address: most players would enter one, so the data would exist anyway |
 | 018 | Roles come from tokens that are valid for one minute | Asking Keycloak for every request: slow, and the hub would depend on it all the time |
+| 019 | The module `registry` may use `user` | IDs from Keycloak as the owner: every module would depend on the login |
 
 ## 2. Overview
 
@@ -103,6 +104,7 @@ flowchart TD
     lobby --> registry
     lobby --> session
     lobby --> user
+    registry --> user
     session --> registry
     session --> user
     session --> orchestrator
@@ -409,14 +411,19 @@ stateDiagram-v2
 ```
 
 1. A developer submits a manifest.
-2. The hub checks the schema, the resource limits and whether the registry is allowed.
+2. The hub checks the schema, the resource limits and whether the registry is allowed. It reports all errors at once. Only then does it ask the registry whether the image is public and supports `linux/amd64` and `linux/arm64`.
 3. The hub resolves the tag to a digest **at submission** and stores it immutably. The admin approves exactly this digest. Moving the tag later has no effect.
-4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version.
-5. A disabled game starts no new sessions, running ones end normally.
+4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version. The version approved last is always the active one.
+5. The developer or an admin can withdraw an approved version. If it was active, the version approved before it takes over, provided that its image still exists. If the registry does not answer, it takes over anyway. Without another version, the game leaves the catalog.
+6. A disabled game starts no new sessions, running ones end normally.
+7. Developers change the description and the preview image at any time without approval. The name is part of the manifest and needs one.
+8. If a developer deletes their account, the game stays, but no longer belongs to anyone. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
+
+Limits per game: one CPU core and 512 MiB of memory. Limits, platforms and registries are configuration under `gamehub.registry`.
 
 The list of allowed registries (initially `ghcr.io`, `docker.io`, `quay.io`) is configuration. It also prevents anyone from using the image reference to make the hub call internal addresses.
 
-**Residual risk:** If a developer deletes their image, the start fails with `IMAGE_UNAVAILABLE`. A copy in our own registry could solve this later.
+**Residual risk:** An image whose tag was moved can usually still be downloaded by its digest, but some registries remove images without a tag after a while. If a developer deletes their image, the start fails with `IMAGE_UNAVAILABLE`. A copy in our own registry could solve this later.
 
 ## 8. Security
 
@@ -478,10 +485,10 @@ All times are in UTC, primary keys are UUIDs.
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`registry.game`**
-`id`, `slug` (unique, matches `id` in the manifest), `name`, `description`, `owner_user_id`, `status` (`ACTIVE`, `DISABLED`), `active_version_id`
+`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `created_at`
 
 **`registry.game_version`**
-`id`, `game_id`, `version`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
+`id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
 Unique: (`game_id`, `version`)
 
 **`registry.game_image`**
@@ -519,6 +526,7 @@ The login starts at `/oauth2/authorization/keycloak` and ends on the start page.
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` | Own game history | logged in |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
+| `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
 | `POST /lobbies` | Create a lobby | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
 | `GET /lobbies/{id}` | View a lobby | member |
@@ -528,12 +536,17 @@ The login starts at `/oauth2/authorization/keycloak` and ends on the start page.
 | `POST /lobbies/{id}/start` | Start a session, returns `202` | host |
 | `POST /sessions/{id}/ticket` | Get a one-time code and target address | participant |
 | `POST /sessions/{id}/cancel` | Cancel a session | host, admin |
+| `GET /developer/games` | Own games with all versions | developer |
 | `POST /developer/games` | Create a game | developer |
-| `PATCH /developer/games/{slug}` | Change texts and preview image | owner |
+| `PATCH /developer/games/{slug}` | Change the description | owner |
+| `PUT /developer/games/{slug}/image` | Change the preview image | owner |
 | `POST /developer/games/{slug}/versions` | Submit a manifest | owner |
+| `POST /developer/games/{slug}/versions/{version}/withdraw` | Withdraw an approved version | owner |
+| `GET /admin/games` | All games, also disabled ones | admin |
 | `GET /admin/versions?status=SUBMITTED` | Pending approvals | admin |
 | `POST /admin/versions/{id}/approve` | Approve | admin |
 | `POST /admin/versions/{id}/reject` | Reject with a reason | admin |
+| `POST /admin/versions/{id}/withdraw` | Withdraw an approved version | admin |
 | `PUT /admin/games/{slug}/status` | Enable or disable | admin |
 
 **Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state with its `revision` after every change. After a lost connection, reconnecting is enough. Each client fetches its one-time code itself, it is never distributed over the WebSocket.
@@ -549,6 +562,8 @@ The login starts at `/oauth2/authorization/keycloak` and ends on the start page.
   "detail": "2 of 4 players are not ready."
 }
 ```
+
+If several fields are wrong, `errors` lists all of them, each with `field` and `message`.
 
 **Lobby rules:**
 

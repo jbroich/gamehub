@@ -8,7 +8,7 @@ A new game must never require a change to the hub. No game name, no game ID and 
 
 ## Way of Working
 
-- One work package from `PLAN.md` at a time. Do not anticipate anything from later packages.
+- Work packages from `PLAN.md` that do not depend on each other, not even through another one, may be built at the same time. Each one gets its own branch `claude/<package>`, for example `claude/2.3`, and its own pull request. Do not anticipate anything from later packages.
 - Read the dependencies and acceptance criteria before starting. If information from the project owner is missing, ask.
 - When finished, tick off the criteria and update the progress in `PLAN.md`. Only tick off what has actually been verified.
 - If the implementation deviates from `ARCHITECTURE.md`: stop, give the reason, get approval, write an ADR, update the document.
@@ -23,6 +23,7 @@ A new game must never require a change to the hub. No game name, no game ID and 
 - Do not use entities, repositories or tables of other modules. No foreign keys across schemas.
 - Fabric8 and Docker types only appear in their adapter package under `orchestrator`.
 - `platform` contains no business logic.
+- Within a module, packages follow what the module does, not technical layers. Split a package by use case once it has more than about 15 classes or clearly separate groups, like `registry` into `developer`, `review` and `catalog`. Classes stay without `public` unless another package needs them.
 - Never weaken the module test to get a green build.
 
 ## Naming
@@ -97,7 +98,7 @@ Applies to all code, including tests, in Java and TypeScript.
 
 ## Git and Documentation
 
-- One branch and one pull request per work package. Commits follow Conventional Commits, for example `feat(lobby): hand over host when leaving`.
+- One branch and one pull request per work package. Never reuse a branch after its merge and never overwrite the history of a pushed branch, because the project owner may have it checked out. Commits follow Conventional Commits, for example `feat(lobby): hand over host when leaving`.
 - The project owner is the author of every commit, also in repositories of games built for this project. Claude only appears as `Co-Authored-By`. Before the first commit, take over name and address from the merge commits: `git log -1 --merges --format='%an <%ae>' origin/main`, then set `git config author.name` and `git config author.email`. Do not rewrite existing history for this.
 - ADRs go in `docs/adr/NNN-title.md` with context, decision, alternatives and consequences. Accepted ADRs are superseded, not rewritten.
 - Everything in the repository is in English: code, comments, documentation, commits and pull requests.

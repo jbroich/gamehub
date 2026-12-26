@@ -3,9 +3,11 @@ package dev.gamehub.platform.security;
 import dev.gamehub.platform.HubProperties;
 import dev.gamehub.platform.web.Problems;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
@@ -13,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
@@ -46,6 +49,12 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers("/actuator/health/**")
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/games/**")
+                        .permitAll()
+                        .requestMatchers("/api/v1/developer/**")
+                        .hasRole("DEVELOPER")
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasRole("ADMIN")
                         .requestMatchers("/api/v1/**")
                         .authenticated()
                         .anyRequest()
@@ -58,6 +67,7 @@ class SecurityConfiguration {
                             request.getSession()
                                     .setMaxInactiveInterval(Math.toIntExact(
                                             properties.loginLifetime().toSeconds()));
+                            createCsrfToken(request);
                             response.sendRedirect(startPage);
                         })
                         .failureHandler(
@@ -86,5 +96,13 @@ class SecurityConfiguration {
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
                 .build();
+    }
+
+    /**
+     * Otherwise the first request after the login creates the token. If several tabs load at the same time, each would
+     * get its own, but only the last one would work.
+     */
+    private static void createCsrfToken(HttpServletRequest request) {
+        ((CsrfToken) request.getAttribute(CsrfToken.class.getName())).getToken();
     }
 }

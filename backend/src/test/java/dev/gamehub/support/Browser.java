@@ -18,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.web.util.HtmlUtils;
@@ -135,18 +136,35 @@ public class Browser {
 
     /** Several tabs that load at the same time. Returns the status of each answer. */
     public List<Integer> callApiInParallel(String path, int tabs) {
-        var start = new CyclicBarrier(tabs);
-        Callable<Integer> load = () -> {
-            start.await();
-            return callApi(path).status();
+        return callInParallel(tabs, () -> callApi(path));
+    }
+
+    /** Sends the same request several times at once. Returns the status of each answer. */
+    public List<Integer> callInParallel(int times, Supplier<Page> request) {
+        var startBarrier = new CyclicBarrier(times);
+        Callable<Integer> sendTogether = () -> {
+            startBarrier.await();
+            return request.get().status();
         };
-        try (var threads = Executors.newFixedThreadPool(tabs)) {
+        try (var threads = Executors.newFixedThreadPool(times)) {
             var statuses = new ArrayList<Integer>();
-            for (var answer : threads.invokeAll(Collections.nCopies(tabs, load))) statuses.add(answer.get());
+            for (var answer : threads.invokeAll(Collections.nCopies(times, sendTogether))) {
+                statuses.add(answer.get());
+            }
             return statuses;
         } catch (InterruptedException | ExecutionException exception) {
             throw new AssertionError(exception);
         }
+    }
+
+    public Page uploadFile(String path, byte[] content, String contentType) {
+        var csrf = callApi("/api/v1/me").parseJson().path("csrf");
+        var request = HttpRequest.newBuilder()
+                .PUT(BodyPublishers.ofByteArray(content))
+                .header("Content-Type", contentType)
+                .header("Origin", HUB)
+                .header(csrf.path("headerName").asString(), csrf.path("token").asString());
+        return send(URI.create(HUB + path), request);
     }
 
     public Map<String, String> getHubCookies() {

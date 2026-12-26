@@ -12,14 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 class ProfileTest extends HubTest {
-
-    @Autowired
-    private JdbcClient jdbc;
 
     private static Browser.Page changeDisplayName(Browser browser, String name) {
         return browser.callApi("PATCH", "/api/v1/me", new JsonMapper().writeValueAsString(Map.of("displayName", name)));

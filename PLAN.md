@@ -87,10 +87,11 @@ Login through Keycloak, session in PostgreSQL, profile, CSRF protection. No emai
 
 ### 2.2 Game Registry (L), after 1.1 and 2.1
 Create games, submit a manifest, resolve the digest, approve, disable.
-- [ ] Invalid manifests return all errors at once
-- [ ] Moving a tag after submission does not change the stored digest
-- [ ] Registries that are not allowed and unsuitable CPU architectures are rejected
-- [ ] Developers cannot change other developers' games
+- [x] Invalid manifests return all errors at once
+- [x] Moving a tag after submission does not change the stored digest
+- [x] Registries that are not allowed and unsuitable CPU architectures are rejected
+- [x] Developers cannot change other developers' games
+- [x] Withdrawing a version brings back the one approved before it, if its image still exists
 
 ### 2.3 Frontend foundation and catalog (M), after 2.2
 Dark theme, navigation, game overview, detail page, simple pages for submission and approval.
@@ -216,5 +217,5 @@ In the suggested order, to be broken down after acceptance:
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
-| 2 | In progress: 2.1 done |
+| 2 | In progress: 2.1 and 2.2 done |
 | 3 to 6 | Open |

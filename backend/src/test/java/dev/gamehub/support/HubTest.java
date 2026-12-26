@@ -13,6 +13,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.lifecycle.Startables;
@@ -48,6 +49,9 @@ public abstract class HubTest {
 
     @Autowired
     protected MutableClock clock;
+
+    @Autowired
+    protected JdbcClient jdbc;
 
     protected Browser openBrowser() {
         return new Browser(port);

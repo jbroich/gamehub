@@ -1,0 +1,85 @@
+package dev.gamehub.registry.game;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+/** A game with a permanent slug. Its name is part of the versions, because it needs an approval. */
+@Entity
+@Table(schema = "registry", name = "game")
+public class Game {
+
+    @Id
+    private UUID id;
+
+    private String slug;
+    private String description;
+
+    /** Null once the developer deleted their account. */
+    private UUID ownerUserId;
+
+    @Enumerated(EnumType.STRING)
+    private GameStatus status;
+
+    /** The version that is played, or null if there is none. */
+    private UUID activeVersionId;
+
+    private Instant createdAt;
+
+    protected Game() {}
+
+    public Game(String slug, Description description, UUID ownerUserId, Instant createdAt) {
+        this.id = UUID.randomUUID();
+        this.slug = slug;
+        this.description = description.value();
+        this.ownerUserId = ownerUserId;
+        this.status = GameStatus.ACTIVE;
+        this.createdAt = createdAt;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public UUID getActiveVersionId() {
+        return activeVersionId;
+    }
+
+    public boolean isOwnedBy(UUID userId) {
+        return userId.equals(ownerUserId);
+    }
+
+    /** Whether everyone can see and play it. */
+    public boolean isPublished() {
+        return status == GameStatus.ACTIVE && activeVersionId != null;
+    }
+
+    public void changeDescription(Description newDescription) {
+        description = newDescription.value();
+    }
+
+    public void changeStatus(GameStatus newStatus) {
+        status = newStatus;
+    }
+
+    /** @param versionId an approved version, or null if there is none left */
+    public void activateVersion(UUID versionId) {
+        activeVersionId = versionId;
+    }
+}

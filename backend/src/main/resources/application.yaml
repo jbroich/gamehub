@@ -16,6 +16,9 @@ spring:
       table-name: platform.spring_session
 
 server:
+  tomcat:
+    # How much of a refused upload the hub still reads. Otherwise the browser only sees a lost connection.
+    max-swallow-size: 20MB
   servlet:
     session:
       cookie:
@@ -34,6 +37,26 @@ gamehub:
   keycloak:
     timeout: 3s
     pause-after-outage: 10s
+  registry:
+    # What a single game may use at most. All games share one server.
+    max-cpu-millis: 1000
+    max-memory-mib: 512
+    # Every image has to support all of them, so that the choice of the server stays open.
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    timeout: 5s
+    # The hub only calls these addresses, whatever a manifest contains.
+    image-registries:
+      - name: ghcr.io
+        api-url: https://ghcr.io
+        token-url: https://ghcr.io/token?service=ghcr.io
+      - name: docker.io
+        api-url: https://registry-1.docker.io
+        token-url: https://auth.docker.io/token?service=registry.docker.io
+      - name: quay.io
+        api-url: https://quay.io
+        token-url: https://quay.io/v2/auth?service=quay.io
 
 management:
   endpoints:
