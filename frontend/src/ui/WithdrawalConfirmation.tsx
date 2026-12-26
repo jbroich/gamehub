@@ -7,7 +7,7 @@ const withdrawalTexts = defineTexts(
     permanent: (version: string) =>
       `Version ${version} wird endgültig zurückgezogen und kann nicht noch einmal freigegeben werden.`,
     activeWithPredecessor:
-      "Neue Sitzungen nutzen dann die Version, die davor freigegeben wurde. Gibt es deren Image nicht mehr, verschwindet das Spiel aus dem Katalog.",
+      "Neue Partien nutzen dann die Version, die davor freigegeben wurde. Gibt es deren Image nicht mehr, verschwindet das Spiel aus dem Katalog.",
     activeAndOnly:
       "Es ist die einzige freigegebene Version, das Spiel verschwindet also aus dem Katalog.",
     notActive: "Die aktive Version bleibt, wie sie ist.",

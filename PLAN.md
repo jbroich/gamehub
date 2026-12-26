@@ -95,9 +95,10 @@ Create games, submit a manifest, resolve the digest, approve, disable.
 
 ### 2.3 Frontend foundation and catalog (M), after 2.2
 Dark theme, navigation, game overview, detail page, simple pages for submission and approval. In German and English. Designed for PC screens first, because most games are played there.
-- [ ] Usable from a width of 360 pixels and entirely by keyboard
-- [ ] Loading, empty and error states are designed
-- [ ] An approved game appears without restarting the hub
+- [x] Usable from a width of 360 pixels and entirely by keyboard
+- [x] Loading, empty and error states are designed
+- [x] An approved game appears without restarting the hub
+- [x] German and English, stored in the account
 
 ## Phase 3: Lobby
 
@@ -218,5 +219,5 @@ In the suggested order, to be broken down after acceptance:
 | Planning | Done |
 | 0 | In progress: 0.1 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
-| 2 | In progress: 2.1 and 2.2 done |
+| 2 | Done |
 | 3 to 6 | Open |

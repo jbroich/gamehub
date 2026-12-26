@@ -35,7 +35,7 @@ export const adminTexts = defineTexts(
     actions: "Aktionen",
     disable: "Sperren",
     disableWarning: (slug: string) =>
-      `${slug} verschwindet aus dem Katalog, und niemand kann neue Sitzungen starten. Laufende Sitzungen enden ganz normal. Du kannst das Spiel jederzeit wieder entsperren.`,
+      `${slug} verschwindet aus dem Katalog, und niemand kann neue Partien starten. Laufende Partien enden ganz normal. Du kannst das Spiel jederzeit wieder entsperren.`,
     enable: "Entsperren",
     withdraw: "Version zurückziehen",
 
