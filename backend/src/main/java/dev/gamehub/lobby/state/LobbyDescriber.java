@@ -22,7 +22,7 @@ public class LobbyDescriber {
         this.lobbyPresence = lobbyPresence;
     }
 
-    /** @param viewerUserId the member who gets to see it */
+    /** @param viewerUserId the member who gets to see it, or null if that is decided later */
     public LobbyDetails describeLobby(Lobby lobby, UUID viewerUserId) {
         return new LobbyDetails(
                 lobby.getId(),

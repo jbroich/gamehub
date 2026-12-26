@@ -30,6 +30,11 @@ public interface LobbyRepository extends Repository<Lobby, UUID> {
 
     @Query("""
             select lobby.id from Lobby lobby
+            where lobby.gameId = :gameId and lobby.status <> dev.gamehub.lobby.state.LobbyStatus.CLOSED""")
+    List<UUID> findIdsByGame(UUID gameId);
+
+    @Query("""
+            select lobby.id from Lobby lobby
             where lobby.status = dev.gamehub.lobby.state.LobbyStatus.OPEN
                 and lobby.lastActivityAt <= :latestActivity""")
     List<UUID> findIdsInactiveSince(Instant latestActivity);

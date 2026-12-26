@@ -4,6 +4,7 @@ import dev.gamehub.platform.LoginSessions;
 import dev.gamehub.platform.OrphanedLoginException;
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.user.AccountDeleted;
+import dev.gamehub.user.DisplayNameChanged;
 import java.time.Clock;
 import java.util.Collection;
 import java.util.Map;
@@ -56,7 +57,10 @@ public class ProfileService {
     @Transactional
     void changePreferences(String keycloakSubject, String newDisplayName, Language newLanguage) {
         var user = findUser(keycloakSubject);
-        if (newDisplayName != null) user.changeDisplayName(parseDisplayName(newDisplayName));
+        if (newDisplayName != null) {
+            user.changeDisplayName(parseDisplayName(newDisplayName));
+            eventPublisher.publishEvent(new DisplayNameChanged(user.getId()));
+        }
         if (newLanguage != null) user.changeLanguage(newLanguage);
     }
 

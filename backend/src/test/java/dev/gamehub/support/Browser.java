@@ -167,6 +167,14 @@ public class Browser {
         return send(URI.create(HUB + path), request);
     }
 
+    /** @param origin the page that connects, or null for a program that does not name one */
+    public WebSocketConnection openWebSocket(String path, String origin) {
+        var cookieHeader = getHubCookies().entrySet().stream()
+                .map(cookie -> cookie.getKey() + "=" + cookie.getValue())
+                .collect(Collectors.joining("; "));
+        return new WebSocketConnection(http, URI.create("ws://localhost:" + hubPort + path), cookieHeader, origin);
+    }
+
     public Map<String, String> getHubCookies() {
         return cookies.getOrDefault("localhost:" + 5173, Map.of());
     }
