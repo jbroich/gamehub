@@ -4,7 +4,7 @@ description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
 ---
 
-Implement the work package the user names, for example `/implement 1.1`. Its spec is the entry in `PLAN.md` together with `ARCHITECTURE.md` and the ADRs. State its title before starting. If no package is named, propose the next open one from `PLAN.md` and ask.
+Implement the work package the user names, for example `/implement 1.1`, or several that do not depend on each other, for example `/implement 2.3 3.1`. Its spec is the entry in `PLAN.md` together with `ARCHITECTURE.md` and the ADRs. State its title before starting. If no package is named, propose the next open one from `PLAN.md` and ask.
 
 The project owner wants this to be fast. This skill is their explicit request to use sub-agents wherever parts are independent. You stay responsible for the result: sub-agents build, you decide, integrate and talk to the user.
 
@@ -15,6 +15,8 @@ Settle what the spec leaves open: call the Skill tool twice, for "grilling" and 
 Collect the facts before the first question, so that the user never waits for research between two questions. Use Explore agents in parallel if several unrelated areas have to be read. Only ask what the user has to decide. Everything technical goes into the summary at the end.
 
 Start building once the user confirms the shared understanding.
+
+With several packages, clarify all of them first, one after the other. Then each package is a slice of its own, with its own branch and pull request as described in `CLAUDE.md`. Migrations get their numbers now, so that they do not collide.
 
 ## 2. Cut into slices
 

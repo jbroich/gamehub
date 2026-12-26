@@ -8,7 +8,7 @@ A new game must never require a change to the hub. No game name, no game ID and 
 
 ## Way of Working
 
-- One work package from `PLAN.md` at a time. Do not anticipate anything from later packages.
+- Work packages from `PLAN.md` that do not depend on each other, not even through another one, may be built at the same time. Each one gets its own branch `claude/<package>`, for example `claude/2.3`, and its own pull request. Do not anticipate anything from later packages.
 - Read the dependencies and acceptance criteria before starting. If information from the project owner is missing, ask.
 - When finished, tick off the criteria and update the progress in `PLAN.md`. Only tick off what has actually been verified.
 - If the implementation deviates from `ARCHITECTURE.md`: stop, give the reason, get approval, write an ADR, update the document.
