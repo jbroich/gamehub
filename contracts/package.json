@@ -1,0 +1,26 @@
+{
+  "name": "gamehub-contracts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:api": "redocly lint game-api/v1.openapi.yaml",
+    "test": "vitest run",
+    "check": "npm run format:check && tsc --noEmit && npm run lint:api && npm run test"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.99.0",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}
