@@ -250,6 +250,7 @@ export interface components {
     schemas: {
         CatalogGame: {
             description: string;
+            developerName?: string;
             hasImage: boolean;
             /** Format: int32 */
             maxPlayers: number;
@@ -273,6 +274,7 @@ export interface components {
         GameDetails: {
             activeVersion: string;
             description: string;
+            developerName?: string;
             hasImage: boolean;
             slug: string;
             /** @enum {string} */
@@ -300,6 +302,7 @@ export interface components {
             reason: string;
         };
         ReviewedVersion: {
+            developerName?: string;
             slug: string;
             version: components["schemas"]["VersionDetails"];
         };

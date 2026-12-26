@@ -3,6 +3,7 @@ package dev.gamehub.registry.catalog;
 import dev.gamehub.registry.game.Game;
 import dev.gamehub.registry.game.GameImage;
 import dev.gamehub.registry.game.GameImageRepository;
+import dev.gamehub.registry.game.GameOverview;
 import dev.gamehub.registry.game.GameProblems;
 import dev.gamehub.registry.game.GameRepository;
 import dev.gamehub.registry.game.GameVersion;
@@ -12,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,23 +24,28 @@ class CatalogService {
     private final GameRepository gameRepository;
     private final GameVersionRepository versionRepository;
     private final GameImageRepository imageRepository;
+    private final GameOverview gameOverview;
     private final UserDirectory userDirectory;
 
     CatalogService(
             GameRepository gameRepository,
             GameVersionRepository versionRepository,
             GameImageRepository imageRepository,
+            GameOverview gameOverview,
             UserDirectory userDirectory) {
+        this.gameOverview = gameOverview;
         this.gameRepository = gameRepository;
         this.versionRepository = versionRepository;
         this.imageRepository = imageRepository;
         this.userDirectory = userDirectory;
     }
 
+    /** @param developerName null once the developer deleted their account */
     record CatalogGame(
             String slug,
             String name,
             String description,
+            @Nullable String developerName,
             boolean hasImage,
             String version,
             int minPlayers,
@@ -85,17 +92,23 @@ class CatalogService {
                 .collect(Collectors.toMap(GameVersion::getId, Function.identity()));
         var gameIdsWithImage = imageRepository.findGameIdsWithImage(
                 games.stream().map(Game::getId).toList());
+        var developerNames = gameOverview.findDeveloperNames(games);
         return games.stream()
                 .map(game -> describeGame(
-                        game, versionsById.get(game.getActiveVersionId()), gameIdsWithImage.contains(game.getId())))
+                        game,
+                        developerNames.get(game.getId()),
+                        versionsById.get(game.getActiveVersionId()),
+                        gameIdsWithImage.contains(game.getId())))
                 .toList();
     }
 
-    private static CatalogGame describeGame(Game game, GameVersion activeVersion, boolean hasImage) {
+    private static CatalogGame describeGame(
+            Game game, @Nullable String developerName, GameVersion activeVersion, boolean hasImage) {
         return new CatalogGame(
                 game.getSlug(),
                 activeVersion.getName(),
                 game.getDescription(),
+                developerName,
                 hasImage,
                 activeVersion.getVersion(),
                 activeVersion.getMinPlayers(),

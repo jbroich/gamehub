@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,8 +48,11 @@ class ReviewService {
         this.clock = clock;
     }
 
-    /** @param slug the game the version belongs to */
-    record ReviewedVersion(String slug, VersionDetails version) {}
+    /**
+     * @param slug the game the version belongs to
+     * @param developerName null once the developer deleted their account
+     */
+    record ReviewedVersion(String slug, @Nullable String developerName, VersionDetails version) {}
 
     @Transactional(readOnly = true)
     List<GameDetails> findAllGames() {
@@ -59,9 +63,12 @@ class ReviewService {
     List<ReviewedVersion> findVersions(VersionStatus status) {
         var gamesById = gameRepository.findAllByOrderBySlug().stream()
                 .collect(Collectors.toMap(Game::getId, Function.identity()));
+        var developerNames = gameOverview.findDeveloperNames(gamesById.values());
         return versionRepository.findByStatusOrderBySubmittedAt(status).stream()
                 .map(version -> new ReviewedVersion(
-                        gamesById.get(version.getGameId()).getSlug(), VersionDetails.describe(version)))
+                        gamesById.get(version.getGameId()).getSlug(),
+                        developerNames.get(version.getGameId()),
+                        VersionDetails.describe(version)))
                 .toList();
     }
 

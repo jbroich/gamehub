@@ -53,6 +53,11 @@ public class Game {
         return description;
     }
 
+    /** Null once the developer deleted their account. */
+    public UUID getOwnerUserId() {
+        return ownerUserId;
+    }
+
     public GameStatus getStatus() {
         return status;
     }

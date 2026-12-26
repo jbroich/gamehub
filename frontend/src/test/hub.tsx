@@ -1,0 +1,98 @@
+import { render, screen } from "@testing-library/react";
+import { vi } from "vitest";
+
+import type { Profile, Role } from "../api/hub";
+import { App } from "../App";
+
+type Answer = (body: unknown) => Response | Promise<Response>;
+
+export function createProblem(
+  status: number,
+  code: string,
+  errors?: { field: string; message: string }[],
+): Response {
+  return Response.json({ title: code, status, code, errors }, { status });
+}
+
+export const createEmptyAnswer = () => new Response(null, { status: 204 });
+
+/**
+ * Stands in for the hub. Knows one profile, everything else is decided by the
+ * test: `hub.answers["GET /games"] = () => Response.json([])`.
+ */
+export function startHub({
+  roles = ["PLAYER"],
+  isLoggedIn = true,
+}: { roles?: Role[]; isLoggedIn?: boolean } = {}) {
+  const hub = {
+    profile: isLoggedIn
+      ? ({
+          displayName: "mia",
+          language: "EN",
+          roles,
+          csrf: { headerName: "X-CSRF-TOKEN", token: "csrf-1" },
+        } as Profile)
+      : undefined,
+    /** Every call so far, for example `GET /games`. */
+    calls: [] as string[],
+    /** The content of every change, by its call. */
+    bodies: {} as Record<string, unknown>,
+    answers: { "GET /games": () => Response.json([]) } as Record<
+      string,
+      Answer
+    >,
+  };
+
+  const standardAnswers: Record<string, Answer> = {
+    "GET /me": () =>
+      hub.profile
+        ? Response.json(hub.profile)
+        : createProblem(401, "UNAUTHENTICATED"),
+    "PATCH /me": (change) => {
+      hub.profile = { ...hub.profile, ...(change as object) } as Profile;
+      return createEmptyAnswer();
+    },
+    "DELETE /me": () => {
+      hub.profile = undefined;
+      return createEmptyAnswer();
+    },
+    "POST /logout": () => {
+      hub.profile = undefined;
+      return createEmptyAnswer();
+    },
+  };
+
+  vi.stubGlobal("fetch", async (address: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    const call = `${method} ${address.replace("/api/v1", "")}`;
+    hub.calls.push(call);
+    if (method !== "GET") {
+      const token = new Headers(init?.headers).get("X-CSRF-TOKEN");
+      if (token !== "csrf-1") return createProblem(403, "CSRF_TOKEN_INVALID");
+    }
+    const body: unknown =
+      typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
+    if (method !== "GET") hub.bodies[call] = body;
+    const answer = hub.answers[call] ?? standardAnswers[call];
+    if (!answer) throw new Error(`The test has no answer for ${call}`);
+    return answer(body);
+  });
+  return hub;
+}
+
+/** Opens the hub like a browser at the given address. */
+export function openPage(path: string) {
+  window.history.replaceState(null, "", path);
+  const leaveTo = vi.fn();
+  render(<App leaveTo={leaveTo} />);
+  return { leaveTo };
+}
+
+export const getButton = (name: string) => screen.getByRole("button", { name });
+
+export const findButton = (name: string) =>
+  screen.findByRole("button", { name });
+
+export function failToConnect(): never {
+  throw new TypeError("Failed to fetch");
+}
