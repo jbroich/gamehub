@@ -287,10 +287,14 @@ export interface components {
         Profile: {
             csrf: components["schemas"]["Csrf"];
             displayName: string;
+            /** @enum {string} */
+            language?: "DE" | "EN";
             roles: ("PLAYER" | "DEVELOPER" | "ADMIN")[];
         };
         ProfileChange: {
-            displayName: string;
+            displayName?: string;
+            /** @enum {string} */
+            language?: "DE" | "EN";
         };
         Rejection: {
             reason: string;

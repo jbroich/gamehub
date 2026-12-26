@@ -67,6 +67,28 @@ class ProfileTest extends HubTest {
         assertThat(answer.parseJson().path("type").asString()).isEqualTo(Browser.HUB + "/problems/request-invalid");
     }
 
+    private static String readLanguage(Browser browser) {
+        return browser.callApi("/api/v1/me").parseJson().path("language").asString("");
+    }
+
+    @Test
+    void theLanguageBelongsToTheAccount() {
+        var username = "polyglot";
+        var phone = openBrowser().register(username, "correct horse");
+        assertThat(readLanguage(phone)).as("not chosen yet").isEmpty();
+
+        assertThat(phone.callApi("PATCH", "/api/v1/me", "{\"language\":\"DE\"}").status())
+                .isEqualTo(204);
+
+        var laptop = openBrowser().login(username, "correct horse");
+        assertThat(readLanguage(laptop)).isEqualTo("DE");
+        assertThat(readDisplayName(laptop)).as("stays as it is").isEqualTo(username);
+        changeDisplayName(laptop, "Polly");
+        assertThat(readLanguage(phone)).as("stays as it is").isEqualTo("DE");
+        assertThat(phone.callApi("PATCH", "/api/v1/me", "{\"language\":\"FR\"}").getCode())
+                .isEqualTo("REQUEST_INVALID");
+    }
+
     @Test
     void twoPlayersMayHaveTheSameName() {
         var mia = openBrowser().login("mia");

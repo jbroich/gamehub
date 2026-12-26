@@ -110,6 +110,10 @@
           "displayName" : {
             "type" : "string"
           },
+          "language" : {
+            "enum" : [ "DE", "EN" ],
+            "type" : "string"
+          },
           "roles" : {
             "items" : {
               "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
@@ -125,9 +129,12 @@
         "properties" : {
           "displayName" : {
             "type" : "string"
+          },
+          "language" : {
+            "enum" : [ "DE", "EN" ],
+            "type" : "string"
           }
         },
-        "required" : [ "displayName" ],
         "type" : "object"
       },
       "Rejection" : {

@@ -1,6 +1,7 @@
 package dev.gamehub.user.profile;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
@@ -24,8 +25,11 @@ class ProfileController {
         this.profileService = profileService;
     }
 
-    /** @param csrf has to be sent as a header with every change */
-    record Profile(String displayName, List<Role> roles, Csrf csrf) {}
+    /**
+     * @param language null until the player or their browser has chosen one
+     * @param csrf has to be sent as a header with every change
+     */
+    record Profile(String displayName, @Nullable Language language, List<Role> roles, Csrf csrf) {}
 
     enum Role {
         PLAYER,
@@ -35,13 +39,17 @@ class ProfileController {
 
     record Csrf(String headerName, String token) {}
 
-    record ProfileChange(String displayName) {}
+    /** Whatever is null stays as it is. */
+    record ProfileChange(
+            @Nullable String displayName, @Nullable Language language) {}
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     Profile getProfile(Authentication authentication, CsrfToken csrfToken) {
         var keycloakSubject = authentication.getName();
+        var preferences = profileService.getPreferences(keycloakSubject);
         return new Profile(
-                profileService.getDisplayName(keycloakSubject),
+                preferences.displayName(),
+                preferences.language(),
                 authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
                         .map(authority -> Role.valueOf(authority.substring("ROLE_".length())))
@@ -54,7 +62,7 @@ class ProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeProfile(Authentication authentication, @RequestBody ProfileChange profileChange) {
         var keycloakSubject = authentication.getName();
-        profileService.changeDisplayName(keycloakSubject, profileChange.displayName());
+        profileService.changePreferences(keycloakSubject, profileChange.displayName(), profileChange.language());
     }
 
     @DeleteMapping

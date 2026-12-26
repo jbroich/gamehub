@@ -4,6 +4,9 @@ spring:
   flyway:
     # Holds the history of the migrations and the tables of the platform.
     default-schema: platform
+  jackson:
+    # Fields without a value are left out, as openapi.json describes them.
+    default-property-inclusion: non_null
   jpa:
     open-in-view: false
     hibernate:

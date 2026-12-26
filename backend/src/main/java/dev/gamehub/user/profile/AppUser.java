@@ -1,6 +1,8 @@
 package dev.gamehub.user.profile;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -18,6 +20,10 @@ class AppUser {
     private String displayName;
     private Instant createdAt;
 
+    /** Null until the player or their browser has chosen one. */
+    @Enumerated(EnumType.STRING)
+    private Language language;
+
     protected AppUser() {}
 
     UUID getId() {
@@ -26,6 +32,14 @@ class AppUser {
 
     String getDisplayName() {
         return displayName;
+    }
+
+    Language getLanguage() {
+        return language;
+    }
+
+    void changeLanguage(Language newLanguage) {
+        language = newLanguage;
     }
 
     void changeDisplayName(DisplayName newDisplayName) {
