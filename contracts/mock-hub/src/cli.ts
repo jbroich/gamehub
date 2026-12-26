@@ -45,7 +45,10 @@ function positiveNumber(option: string, text: string): number {
 
 /** Without a trailing slash, because `Origin` has none either. */
 function gameOrigin(text: string): string {
-  if (!URL.canParse(text)) throw new Error("--game-url must be a URL");
+  // `localhost:5173` is a valid URL as well, with `localhost` as its protocol.
+  if (!/^https?:\/\//.test(text) || !URL.canParse(text)) {
+    throw new Error("--game-url must start with http:// or https://");
+  }
   return new URL(text).origin;
 }
 

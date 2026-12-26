@@ -42,6 +42,8 @@ interface Ticket {
   player: Player;
   expiresAt: number;
   used: boolean;
+  /** The game tried to redeem it, but the hub was not available. */
+  lostInOutage: boolean;
 }
 
 /** How the Game API fails: no connection at all, or an answer with 503. */
@@ -52,6 +54,8 @@ const ticketValiditySeconds = 60;
 const heartbeatIntervalSeconds = 15;
 /** Generous, but still well before the hub aborts the session at 60 s. */
 const longestHeartbeatGapSeconds = 30;
+/** Every game that runs longer has sent at least one, even with some delay. */
+const firstHeartbeatSeconds = 20;
 
 /** The longest delay between attempts in the guide is 30 s. */
 const resultRetrySeconds = 60;
@@ -109,6 +113,7 @@ export class Session {
   #lastSignOfLife: number | undefined;
   #lastHeartbeat: number | undefined;
   #heartbeats = 0;
+  #neverSentHeartbeat = false;
   #longestGapMs = 0;
 
   constructor(options: SessionOptions) {
@@ -286,6 +291,10 @@ export class Session {
     this.#endedAt = this.#now();
     this.#lostResult = undefined;
     this.#status = status;
+    const seconds = this.longestGapSeconds;
+    if (this.#heartbeats === 0 && seconds > firstHeartbeatSeconds) {
+      this.#neverSentHeartbeat = true;
+    }
   }
 
   /** The longest time without a heartbeat, including the one still going on. */
@@ -299,7 +308,12 @@ export class Session {
   issueTicket(player: Player): string {
     const ticket = randomBytes(32).toString("base64url");
     const expiresAt = this.#now() + ticketValiditySeconds * 1000;
-    this.#tickets.set(ticket, { player, expiresAt, used: false });
+    this.#tickets.set(ticket, {
+      player,
+      expiresAt,
+      used: false,
+      lostInOutage: false,
+    });
     return ticket;
   }
 
@@ -322,11 +336,18 @@ export class Session {
     return { status: 200, body: ticket.player };
   }
 
+  loseRedemption(body: unknown): void {
+    if (this.#checkRequest("POST /tickets/redeem", "TICKET", body)) return;
+    const ticket = this.#tickets.get((body as { ticket: string }).ticket);
+    if (ticket) ticket.lostInOutage = true;
+  }
+
   hasJoined(player: Player): boolean {
     return this.#joined.has(player);
   }
 
-  #violateExpired({ player }: Ticket): void {
+  #violateExpired({ player, lostInOutage }: Ticket): void {
+    if (lostInOutage) return;
     this.violate(
       "TICKET",
       `A code of ${player.displayName} was not redeemed within ${ticketValiditySeconds} s`,
@@ -380,7 +401,8 @@ export class Session {
       );
     }
     const gapSeconds = this.longestGapSeconds;
-    if (gapSeconds <= longestHeartbeatGapSeconds) return [...this.#violations];
+    const tooLong = gapSeconds > longestHeartbeatGapSeconds;
+    if (!tooLong && !this.#neverSentHeartbeat) return [...this.#violations];
     // Not stored, because the gap may still grow.
     const message = `No heartbeat for ${gapSeconds} s, expected one every ${heartbeatIntervalSeconds} s`;
     return [...this.#violations, { rule: "HEARTBEAT", message }];

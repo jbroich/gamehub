@@ -53,6 +53,9 @@ export function createMockHub(options: MockHubOptions) {
       if (operation === "PUT /result") {
         session.loseResult(await readJsonBody(request));
       }
+      if (operation === "POST /tickets/redeem") {
+        session.loseRedemption(await readJsonBody(request));
+      }
       // The attempt shows that the game is alive, although it gets no answer.
       if (operation === "POST /heartbeat") session.heartbeat();
       return outage === "UNREACHABLE"

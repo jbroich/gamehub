@@ -1,0 +1,16 @@
+{
+  "contractVersion": "1",
+  "id": "smallest-game",
+  "name": "Smallest Game",
+  "version": "1.0.0",
+  "image": "localhost/smallest-game:1.0.0",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "port": 8080,
+  "healthEndpoint": "/health",
+  "resources": {
+    "cpu": "134m",
+    "memory": "256Mi"
+  },
+  "maxSessionDurationMinutes": 120
+}

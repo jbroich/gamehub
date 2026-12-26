@@ -2,7 +2,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 // Runs the published image against real game containers, as a game's own
 // pipeline would.
@@ -61,7 +61,7 @@ async function startCheck(image: string, ...options: string[]) {
     `--name=${name}`,
     "--user=root",
     "--volume=/var/run/docker.sock:/var/run/docker.sock",
-    `--volume=${contracts}/game-manifest/examples/quiz-battle.json:/manifest.json:ro`,
+    `--volume=${contracts}/mock-hub/test/game/manifest.json:/manifest.json:ro`,
     "--publish=127.0.0.1::8080",
     "--publish=127.0.0.1::8081",
     mockHub,
@@ -198,6 +198,42 @@ describe.concurrent("check", { timeout: 180_000 }, () => {
     const response = await finish(check);
     expect(response.status).toBe(422);
     expect(await response.text()).toMatch(expected);
+  });
+
+  test("an interrupted check does not count as passed", async () => {
+    const check = await startCheck("game:none");
+    await openLink(check, 1);
+    await run("docker", ["stop", check.name]);
+    const { passed, report } = await outcomeOf(check);
+    expect(report).toContain("INTERRUPTED");
+    expect(passed).toBe(false);
+  });
+
+  test("a check stopped after the result still counts", async () => {
+    const check = await startCheck("game:none");
+    await play(check);
+    await vi.waitFor(
+      async () => {
+        const { stdout } = await run("docker", ["logs", check.name]);
+        expect(stdout).toContain("Result received");
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    await run("docker", ["stop", check.name]);
+    expect((await outcomeOf(check)).passed).toBe(true);
+  });
+
+  test("an address without http:// is refused", async () => {
+    const options = [
+      "--rm",
+      `--volume=${contracts}/mock-hub/test/game/manifest.json:/manifest.json:ro`,
+    ];
+    const check = run(
+      "docker",
+      ["run", ...options, mockHub, "--game-url=localhost:5173"],
+      { timeout: 20_000 },
+    );
+    await expect(check).rejects.toThrow("--game-url");
   });
 
   test("a missing image is explained", async () => {

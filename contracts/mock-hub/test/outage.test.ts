@@ -54,6 +54,26 @@ describe("outage switched on by the developer", () => {
     expect((await state()).violations).toEqual([]);
   });
 
+  test("a game that cannot redeem a code in time is not blamed", async () => {
+    const { address, control, openLink, redeem, pass, state } =
+      await startHub();
+    const ticket = await openLink(1);
+    await control("outage", { mode: "UNAVAILABLE" });
+    await fetch(`${address}/game-api/v1/tickets/redeem`, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ticket }),
+    });
+    pass(61);
+    await control("outage", { mode: "NONE" });
+    expect((await redeem(ticket)).status).toBe(422);
+    const { violations } = await state();
+    expect(violations.filter((v) => v.rule === "TICKET")).toEqual([]);
+  });
+
   test.each([{ mode: "SOMETIMES" }, {}])("refuses %o", async (body) => {
     const { control, state } = await startHub();
     expect((await control("outage", body)).status).toBe(400);

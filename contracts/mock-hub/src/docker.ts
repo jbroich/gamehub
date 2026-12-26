@@ -100,7 +100,9 @@ export class Docker {
   }
 
   async pull(image: string, signal: AbortSignal): Promise<void> {
-    const path = `/images/create?fromImage=${encodeURIComponent(image)}`;
+    // Without a tag, Docker would download every version of the image.
+    const reference = /(:[^/]+|@.+)$/.test(image) ? image : `${image}:latest`;
+    const path = `/images/create?fromImage=${encodeURIComponent(reference)}`;
     const progress = await this.#call("POST", path, { signal });
     // Errors that occur during the download are part of a successful answer.
     const failed = progress

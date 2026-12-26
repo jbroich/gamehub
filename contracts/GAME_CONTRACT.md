@@ -377,7 +377,7 @@ docker run --rm --user root --volume /var/run/docker.sock:/var/run/docker.sock \
 – Result          Not checked
 ```
 
-Open `http://localhost:8081` and play one session to check the one-time codes and the result, too. If nobody opens the page or a player link, the check ends after about a minute. When your game submits its result, the check refuses the first two attempts, so your game has to try again.
+Open `http://localhost:8081` and play one session to check the one-time codes and the result, too. If nobody opens the page or a player link, the check ends after about a minute. If you stop it before the result, it does not count as passed. When your game submits its result, the check refuses the first two attempts, so your game has to try again.
 
 The check has to control Docker to start your image. This gives it full access to your machine, so it needs the two additional options `--user root` and `--volume /var/run/docker.sock:…`. Development does not need them.
 
@@ -388,17 +388,22 @@ Every test player has a fixed link that always leads into the game with a new on
 ```yaml
 - run: docker build --tag my-game .
 - run: >
-    docker run --detach --user root
+    docker run --detach --name check --user root
     --volume /var/run/docker.sock:/var/run/docker.sock
     --volume ./manifest.json:/manifest.json:ro
     --publish 8080:8080 --publish 8081:8081
     ghcr.io/jbroich/gamehub-mock-hub:1 check --image my-game
-- run: curl --silent --output /dev/null --retry 10 --retry-all-errors http://localhost:8081
+- run: curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8081 || true
 - run: npx playwright test
-- run: curl --silent --show-error --fail-with-body --request POST http://localhost:8081/finish
+- if: always()
+  run: |
+    curl --silent --output /dev/null --request POST http://localhost:8081/finish || true
+    exit_code=$(docker wait check)
+    docker logs check
+    exit "$exit_code"
 ```
 
-The last call waits for outstanding heartbeats, codes and results, prints the report, and fails if there is a violation. How far your script goes is up to you:
+`/finish` tells the check that your script is done. It then waits for outstanding heartbeats, codes and results. The check also ends on its own, for example if your game crashes or submits a wrong result. The last step shows the report in every case and fails if there is a violation. How far your script goes is up to you:
 
 | Your script | Checked |
 |---|---|

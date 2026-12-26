@@ -138,7 +138,8 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
     await docker.connect(network, id, "hub");
     cleanups.push(() => docker.disconnect(network, id));
     const memory = Number.parseInt(manifest.resources.memory) * 1024 * 1024;
-    const cpus = Number.parseInt(manifest.resources.cpu) / 1000;
+    // Docker counts in billionths of a core, the manifest in thousandths.
+    const cpu = Number.parseInt(manifest.resources.cpu) * 1_000_000;
     const environment = gameEnvironment({
       manifest,
       instanceToken,
@@ -160,7 +161,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
         Memory: memory,
         MemorySwap: memory,
         // Docker refuses more than the machine has.
-        NanoCpus: Math.min(cpus, await docker.cpuCount()) * 1e9,
+        NanoCpus: Math.min(cpu, (await docker.cpuCount()) * 1e9),
       },
     });
     cleanups.push(() => docker.removeContainer(container));
@@ -254,7 +255,7 @@ function forward(port: number, host: string, target: number): Promise<Server> {
 }
 
 function createReport(
-  { manifest, image, strict }: CheckOptions,
+  { manifest, image, strict, signal }: CheckOptions,
   { session }: MockHub,
   facts: { user: string; readyAfter: number | undefined; logs: string },
 ): CheckReport {
@@ -301,8 +302,11 @@ function createReport(
     unchecked++;
     return line("–", "Not checked");
   });
-  const passed = violations.length === 0 && !(strict && unchecked > 0);
-  let verdict = passed ? "PASSED" : "FAILED";
+  // Whoever stops the check early must not mistake it for a success.
+  const interrupted = signal.aborted && !session.ended;
+  const failed = violations.length > 0 || (strict && unchecked > 0);
+  const passed = !failed && !interrupted;
+  let verdict = passed ? "PASSED" : failed ? "FAILED" : "INTERRUPTED";
   if (unchecked > 0) {
     verdict += `, ${unchecked} not checked${strict ? " (strict mode)" : ""}`;
   }

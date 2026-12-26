@@ -60,3 +60,18 @@ test("nobody expects heartbeats after the end of the session", async () => {
   pass(100);
   expect((await state()).violations).toEqual([]);
 });
+
+test.each([
+  [15, []],
+  // Two intervals would be a gap anyway.
+  [25, [{ rule: "HEARTBEAT" }]],
+])(
+  "a game over after %i s without any heartbeat",
+  async (seconds, violations) => {
+    const { call, pass, state } = await startHub();
+    await call("GET /session");
+    pass(seconds);
+    await call("PUT /result", { outcome: "ABORTED", reason: "Nobody came" });
+    expect((await state()).violations).toMatchObject(violations);
+  },
+);

@@ -123,3 +123,9 @@ test("a result that breaks the schema names only the actual problem", async () =
   });
   expect((await state()).violations).toMatchObject([{ rule: "RESULT" }]);
 });
+
+test("a wrong aborted result names only the actual problem", async () => {
+  const { submit } = await startedGame();
+  const answer = await submit({ outcome: "ABORTED", reason: "" });
+  expect(answer.body?.["detail"]).toMatch(/^reason: must match pattern/);
+});

@@ -74,23 +74,22 @@ export function requestErrors(name: string, body: unknown): string[] {
   return errors(requestValidator(name), body);
 }
 
+const resultSchemas = new Map<unknown, string>([
+  ["COMPLETED", "CompletedResult"],
+  ["ABORTED", "AbortedResult"],
+]);
+
 /** Like requestErrors, but worded for the developer of a game. */
 export function describeRequestErrors(name: string, body: unknown): string[] {
-  const validate = requestValidator(name);
-  if (!validate || validate(body)) return [];
-  const all = validate.errors ?? [];
   // A result matches one of two schemas. Errors of the other one only confuse.
   const outcome = (body as { outcome?: unknown } | null)?.outcome;
-  const otherSchema = {
-    COMPLETED: "AbortedResult",
-    ABORTED: "CompletedResult",
-  }[String(outcome)];
-  const relevant = otherSchema
-    ? all.filter(
-        (e) => e.keyword !== "oneOf" && !e.schemaPath.includes(otherSchema),
-      )
-    : all;
-  return [...new Set(relevant.map(describeError))];
+  const schema =
+    name === "PUT /result" ? resultSchemas.get(outcome) : undefined;
+  const validate = schema
+    ? ajv.compile({ $ref: `game-api#/components/schemas/${schema}` })
+    : requestValidator(name);
+  if (!validate || validate(body)) return [];
+  return [...new Set((validate.errors ?? []).map(describeError))];
 }
 
 export function responseErrors(
