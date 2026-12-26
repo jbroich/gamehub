@@ -159,6 +159,7 @@ gamehub/
 │   ├── game-manifest/v1.schema.json
 │   ├── game-api/v1.openapi.yaml
 │   ├── GAME_CONTRACT.md          Guide for game developers
+│   ├── validation/               Reads the contract, used by the tests and the mock hub
 │   ├── test/                     Checks the schema, OpenAPI and all examples
 │   └── mock-hub/                 Simulated hub for development and testing
 └── docs/adr/
@@ -382,6 +383,15 @@ Request to `PUT /result`:
 ### 6.5 Versioning
 
 New optional fields and endpoints are allowed within v1. Anything that could break an existing game leads to v2 under its own path. The hub offers the old and new version side by side and gives each instance the address that matches its `contractVersion`.
+
+### 6.6 Mock Hub
+
+The mock hub simulates the Game API for game developers. It reads the schema and the OpenAPI file from `contracts/`, so it cannot deviate from them unnoticed.
+
+- **Development:** a page with test players, outages and everything the game reports. The mock hub only waits for calls and never ends a session on its own.
+- **Check:** starts the finished image with the restrictions from 6.4 and reports violations. For this it needs access to Docker (ADR 016). A script of the game plays the session, because only the game knows its rules. Anything the script leaves out is marked as not checked and only fails in strict mode.
+
+CI publishes it publicly as `ghcr.io/jbroich/gamehub-mock-hub`. The tag is the major version of the contract. The hub does not require a check for submission.
 
 ## 7. Registering and Approving a Game
 

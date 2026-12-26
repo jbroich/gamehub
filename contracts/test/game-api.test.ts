@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { operations, requestErrors, responseErrors } from "./game-api.js";
+import {
+  operations,
+  requestErrors,
+  responseErrors,
+} from "../validation/game-api.ts";
 
 const mia = { playerId: "p_8Kx2", placement: 1, score: 1200 };
 const jonas = { playerId: "p_Qz71", placement: 2, score: 950 };

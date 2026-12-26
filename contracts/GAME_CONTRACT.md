@@ -336,6 +336,85 @@ Content-Type: application/json
 
 In the other direction the hub is strict: unknown fields in your requests are rejected with `400`, so that you notice typos right away.
 
+## Build and Test Without the GameHub
+
+The mock hub takes the place of the GameHub on your machine. You need Docker, your manifest, and nothing else from us.
+
+### While You Develop
+
+```sh
+docker run --rm --publish 8081:8081 --volume ./manifest.json:/manifest.json:ro \
+  ghcr.io/jbroich/gamehub-mock-hub:1
+```
+
+It prints the environment variables for your game. Start the game with them in any way you like, then open `http://localhost:8081`. There you can:
+
+- join as a test player, the first one is the host
+- simulate an outage of the hub, either without a connection or with `503`
+- cancel the session as the host would
+- see heartbeats, the result and violations of the contract
+
+The mock hub never ends a session on its own, so you can pause your game in a debugger. The access data is always the same. After "New session", restart your game. If the game itself runs in a container, replace `localhost` in `GAMEHUB_API_URL` with an address that leads to your machine, with Docker Desktop `host.docker.internal`.
+
+`--players 4` sets the number of test players. `--game-url http://localhost:5173` helps if the browser reaches your game at another address than `http://localhost:<port>`.
+
+### Check Your Image
+
+The check starts your finished image with the same restrictions as the hub and reports every violation:
+
+```sh
+docker build --tag my-game .
+docker run --rm --user root --volume /var/run/docker.sock:/var/run/docker.sock \
+  --volume ./manifest.json:/manifest.json:ro --publish 8080:8080 --publish 8081:8081 \
+  ghcr.io/jbroich/gamehub-mock-hub:1 check --image my-game
+```
+
+```text
+✓ Non-root user   User 1000
+✓ Health check    Ready after 2.8 s
+✓ One-time codes  2 of 2 players joined
+✗ Heartbeat       No heartbeat for 40 s, expected one every 15 s
+– Result          Not checked
+```
+
+Open `http://localhost:8081` and play one session to check the one-time codes and the result, too. If nobody opens the page or a player link, the check ends after about a minute. If you stop it before the result, it does not count as passed. When your game submits its result, the check refuses the first two attempts, so your game has to try again.
+
+The check has to control Docker to start your image. This gives it full access to your machine, so it needs the two additional options `--user root` and `--volume /var/run/docker.sock:…`. Development does not need them.
+
+### In Your Pipeline
+
+Every test player has a fixed link that always leads into the game with a new one-time code: `http://localhost:8081/play/1`, `/play/2` and so on. A script of yours, for example with Playwright, can open these links and play. For GitHub Actions:
+
+```yaml
+- run: docker build --tag my-game .
+- run: >
+    docker run --detach --name check --user root
+    --volume /var/run/docker.sock:/var/run/docker.sock
+    --volume ./manifest.json:/manifest.json:ro
+    --publish 8080:8080 --publish 8081:8081
+    ghcr.io/jbroich/gamehub-mock-hub:1 check --image my-game
+- run: curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8081 || true
+- run: npx playwright test
+- if: always()
+  run: |
+    curl --silent --output /dev/null --request POST http://localhost:8081/finish || true
+    exit_code=$(docker wait check)
+    docker logs check
+    exit "$exit_code"
+```
+
+`/finish` tells the check that your script is done. It then waits for outstanding heartbeats, codes and results. The check also ends on its own, for example if your game crashes or submits a wrong result. The last step shows the report in every case and fails if there is a violation. How far your script goes is up to you:
+
+| Your script | Checked |
+|---|---|
+| None, leave out `--detach` and the last three steps | Non-root user, health check, heartbeat |
+| Opens the player links | One-time codes as well |
+| Plays until the game is over | Result as well |
+
+Anything that was not checked is marked with `–` and does not fail the check. With `--strict` after `check`, it does. All options are listed by `ghcr.io/jbroich/gamehub-mock-hub:1 --help`.
+
+A successful check does not replace the approval by an admin.
+
 ## Time Limits
 
 These are the current values. They can change, so do not build your game around them.

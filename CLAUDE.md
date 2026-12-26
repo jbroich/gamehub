@@ -113,5 +113,6 @@ A new game must never require a change to the hub. No game name, no game ID and 
 | Fully check and build the frontend | `cd frontend && npm run check` |
 | Start the frontend | `cd frontend && npm run dev` |
 | Fully check the Game Contract | `cd contracts && npm ci && npm run check` |
+| Test the mock hub with real containers | `cd contracts && npm run test:container` |
 
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
