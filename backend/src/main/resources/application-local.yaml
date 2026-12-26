@@ -16,6 +16,13 @@ gamehub:
     instance-token-key: gamehub-local-instance-token-key-only-for-development
     # Traefik from compose.yaml leads from here to the instance.
     instance-address: http://gs-{id}.play.localhost:8088
+  docker:
+    enabled: true
+    hub-name: local
+    # Network and port of Traefik in compose.yaml.
+    network: gamehub-games
+    traefik-address: http://localhost:8088
+    reachability-timeout: 1s
   reconciler:
     # From inside a container to the hub, which runs outside of Docker.
     game-api-url: http://host.docker.internal:8081/game-api/v1

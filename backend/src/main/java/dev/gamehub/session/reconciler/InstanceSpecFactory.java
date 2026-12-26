@@ -7,6 +7,7 @@ import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.gameapi.InstanceTokens;
 import dev.gamehub.session.lifecycle.GameSessionRepository;
 import dev.gamehub.session.lifecycle.SessionProperties;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
@@ -47,11 +48,13 @@ class InstanceSpecFactory {
     InstanceSpec createSpec(UUID sessionId) {
         var session = sessionRepository.findById(sessionId).orElseThrow();
         var requirements = gameDirectory.getInstanceRequirements(session.getGameVersionId());
+        var publicAddress = sessionProperties.createInstanceAddress(sessionId);
         var latestRemoval = session.getDeadlineAt().plus(properties.resultGracePeriod());
         return new InstanceSpec(
                 new SessionId(sessionId),
                 requirements.imageReference(),
                 requirements.imageDigest(),
+                URI.create(publicAddress),
                 requirements.port(),
                 requirements.healthEndpoint(),
                 requirements.cpuMillis(),
@@ -62,7 +65,7 @@ class InstanceSpecFactory {
                         "GAMEHUB_API_URL", properties.gameApiUrl().toString(),
                         "GAMEHUB_INSTANCE_TOKEN", instanceTokens.createToken(sessionId),
                         "GAMEHUB_SESSION_ID", sessionId.toString(),
-                        "GAMEHUB_PUBLIC_URL", sessionProperties.createInstanceAddress(sessionId),
+                        "GAMEHUB_PUBLIC_URL", publicAddress,
                         "GAMEHUB_RETURN_URL", hubProperties.publicUrl() + "/lobby"));
     }
 }
