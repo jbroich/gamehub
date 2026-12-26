@@ -3,21 +3,24 @@ package dev.gamehub.lobby.state;
 import dev.gamehub.lobby.state.LobbyDetails.LobbyGame;
 import dev.gamehub.lobby.state.LobbyDetails.LobbyMember;
 import dev.gamehub.registry.GameDirectory;
+import dev.gamehub.session.GameSessions;
 import dev.gamehub.user.UserDirectory;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/** Puts a lobby together with what other modules know about its game and its members. */
+/** Puts a lobby together with what other modules know about its game, its members and its last session. */
 @Component
 public class LobbyDescriber {
 
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
+    private final GameSessions gameSessions;
 
-    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory) {
+    LobbyDescriber(GameDirectory gameDirectory, UserDirectory userDirectory, GameSessions gameSessions) {
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
+        this.gameSessions = gameSessions;
     }
 
     /** @param viewerUserId the member who gets to see it */
@@ -28,7 +31,8 @@ public class LobbyDescriber {
                 lobby.getStatus(),
                 lobby.getRevision(),
                 describeGame(lobby.getGameId()),
-                describeMembers(lobby, viewerUserId));
+                describeMembers(lobby, viewerUserId),
+                gameSessions.findLastSession(lobby.getId()).orElse(null));
     }
 
     private LobbyGame describeGame(UUID gameId) {

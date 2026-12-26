@@ -28,6 +28,10 @@ public interface LobbyRepository extends Repository<Lobby, UUID> {
     @Query("select lobby.id from Lobby lobby join lobby.members member where key(member) = :userId")
     Optional<UUID> findIdByMember(UUID userId);
 
+    @Query(
+            "select key(member) from Lobby lobby join lobby.members member where lobby.id = :lobbyId order by key(member)")
+    List<UUID> findMemberIds(UUID lobbyId);
+
     @Query("""
             select lobby.id from Lobby lobby
             where lobby.status = dev.gamehub.lobby.state.LobbyStatus.OPEN
