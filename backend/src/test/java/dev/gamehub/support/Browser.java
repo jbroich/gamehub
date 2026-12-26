@@ -45,18 +45,18 @@ public class Browser {
 
     public record Page(URI address, int status, String body, HttpResponse<String> response) {
 
-        public JsonNode json() {
+        public JsonNode parseJson() {
             return JSON.readTree(body);
         }
 
-        public String code() {
-            return json().path("code").asString();
+        public String getCode() {
+            return parseJson().path("code").asString();
         }
     }
 
     /** The same browser, but the hub now runs elsewhere, for example after a restart. */
-    public void hubMovedTo(int port) {
-        hubPort = port;
+    public void setHubPort(int newHubPort) {
+        hubPort = newHubPort;
     }
 
     public Browser register(String username, String password) {
@@ -103,21 +103,21 @@ public class Browser {
         page = follow(send(page.address().resolve(HtmlUtils.htmlUnescape(form.group(1))), request));
     }
 
-    public Page page() {
+    public Page getPage() {
         return page;
     }
 
-    public Page api(String path) {
+    public Page callApi(String path) {
         return get(URI.create(HUB + path));
     }
 
     /** Like the frontend: with the origin of the hub and the CSRF token of the session. */
-    public Page api(String method, String path, String json) {
-        var csrf = api("/api/v1/me").json().path("csrf");
-        return api(
+    public Page callApi(String method, String path, String jsonBody) {
+        var csrf = callApi("/api/v1/me").parseJson().path("csrf");
+        return callApi(
                 method,
                 path,
-                json,
+                jsonBody,
                 Map.of(
                         "Origin",
                         HUB,
@@ -125,36 +125,36 @@ public class Browser {
                         csrf.path("token").asString("none")));
     }
 
-    public Page api(String method, String path, String json, Map<String, String> headers) {
+    public Page callApi(String method, String path, String jsonBody, Map<String, String> headers) {
         var request = HttpRequest.newBuilder()
-                .method(method, json == null ? BodyPublishers.noBody() : BodyPublishers.ofString(json));
-        if (json != null) request.header("Content-Type", "application/json");
+                .method(method, jsonBody == null ? BodyPublishers.noBody() : BodyPublishers.ofString(jsonBody));
+        if (jsonBody != null) request.header("Content-Type", "application/json");
         headers.forEach(request::header);
         return send(URI.create(HUB + path), request);
     }
 
     /** Several tabs that load at the same time. Returns the status of each answer. */
-    public List<Integer> apiInParallel(String path, int tabs) {
+    public List<Integer> callApiInParallel(String path, int tabs) {
         var start = new CyclicBarrier(tabs);
         Callable<Integer> load = () -> {
             start.await();
-            return api(path).status();
+            return callApi(path).status();
         };
         try (var threads = Executors.newFixedThreadPool(tabs)) {
             var statuses = new ArrayList<Integer>();
             for (var answer : threads.invokeAll(Collections.nCopies(tabs, load))) statuses.add(answer.get());
             return statuses;
-        } catch (InterruptedException | ExecutionException e) {
-            throw new AssertionError(e);
+        } catch (InterruptedException | ExecutionException exception) {
+            throw new AssertionError(exception);
         }
     }
 
-    public Map<String, String> hubCookies() {
+    public Map<String, String> getHubCookies() {
         return cookies.getOrDefault("localhost:" + 5173, Map.of());
     }
 
     /** Everything the hub ever sent to this browser: headers, addresses and contents. */
-    public String receivedFromHub() {
+    public String getReceivedFromHub() {
         return String.join("\n", received);
     }
 
@@ -190,11 +190,11 @@ public class Browser {
         HttpResponse<String> response;
         try {
             response = http.send(request.uri(target).build(), BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new AssertionError("Request to " + target + " failed", e);
-        } catch (InterruptedException e) {
+        } catch (IOException exception) {
+            throw new AssertionError("Request to " + target + " failed", exception);
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new AssertionError(e);
+            throw new AssertionError(exception);
         }
         for (var cookie : response.headers().allValues("Set-Cookie")) {
             var pair = cookie.split(";", 2)[0].split("=", 2);

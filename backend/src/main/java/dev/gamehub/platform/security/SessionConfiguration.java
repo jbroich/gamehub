@@ -37,16 +37,16 @@ class SessionConfiguration implements BeanClassLoaderAware {
     @Bean
     ConversionService springSessionConversionService() {
         var deserializer = new DeserializingConverter(classLoader);
-        var conversions = new GenericConversionService();
-        conversions.addConverter(Object.class, byte[].class, new SerializingConverter());
-        conversions.addConverter(byte[].class, Object.class, bytes -> {
+        var conversionService = new GenericConversionService();
+        conversionService.addConverter(Object.class, byte[].class, new SerializingConverter());
+        conversionService.addConverter(byte[].class, Object.class, bytes -> {
             try {
                 return deserializer.convert(bytes);
-            } catch (SerializationFailedException e) {
+            } catch (SerializationFailedException exception) {
                 log.warn("Ignoring an unreadable session attribute");
                 return null;
             }
         });
-        return conversions;
+        return conversionService;
     }
 }

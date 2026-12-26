@@ -9,16 +9,16 @@ import org.springframework.stereotype.Component;
 @Component
 class ProfileCreation {
 
-    private final ProfileService profiles;
+    private final ProfileService profileService;
 
-    ProfileCreation(ProfileService profiles) {
-        this.profiles = profiles;
+    ProfileCreation(ProfileService profileService) {
+        this.profileService = profileService;
     }
 
     @EventListener
-    void onLogin(AuthenticationSuccessEvent event) {
-        if (event.getAuthentication().getPrincipal() instanceof OidcUser user) {
-            profiles.ensureProfile(user.getSubject(), user.getPreferredUsername());
+    void createProfileOnLogin(AuthenticationSuccessEvent event) {
+        if (event.getAuthentication().getPrincipal() instanceof OidcUser oidcUser) {
+            profileService.createProfileIfMissing(oidcUser.getSubject(), oidcUser.getPreferredUsername());
         }
     }
 }

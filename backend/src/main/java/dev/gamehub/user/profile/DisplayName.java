@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 /** The name other players see. It is not unique. */
 record DisplayName(String value) {
 
-    private static final int SHORTEST = 2;
-    private static final int LONGEST = 20;
+    private static final int MIN_LENGTH = 2;
+    private static final int MAX_LENGTH = 20;
 
     /** Visible characters and spaces. Rules out control characters and reversed writing directions. */
     private static final Pattern VISIBLE = Pattern.compile("[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S} ]+");
@@ -16,14 +16,15 @@ record DisplayName(String value) {
     private static final Pattern LETTER_OR_DIGIT = Pattern.compile("[\\p{L}\\p{N}]");
 
     /** Returns nothing if the text cannot be a name. */
-    static Optional<DisplayName> parse(String text) {
-        if (text == null) return Optional.empty();
-        var name = Normalizer.normalize(text, Normalizer.Form.NFC).strip().replaceAll(" {2,}", " ");
-        var length = name.codePointCount(0, name.length());
-        var valid = length >= SHORTEST
-                && length <= LONGEST
-                && VISIBLE.matcher(name).matches()
-                && LETTER_OR_DIGIT.matcher(name).find();
-        return valid ? Optional.of(new DisplayName(name)) : Optional.empty();
+    static Optional<DisplayName> parse(String enteredText) {
+        if (enteredText == null) return Optional.empty();
+        var normalizedName =
+                Normalizer.normalize(enteredText, Normalizer.Form.NFC).strip().replaceAll(" {2,}", " ");
+        var length = normalizedName.codePointCount(0, normalizedName.length());
+        var isValid = length >= MIN_LENGTH
+                && length <= MAX_LENGTH
+                && VISIBLE.matcher(normalizedName).matches()
+                && LETTER_OR_DIGIT.matcher(normalizedName).find();
+        return isValid ? Optional.of(new DisplayName(normalizedName)) : Optional.empty();
     }
 }

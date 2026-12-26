@@ -26,31 +26,31 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
-    ProblemDetail handle(ProblemException e) {
-        return problems.of(e.status(), e.code(), e.getMessage());
+    ProblemDetail handleProblem(ProblemException exception) {
+        return problems.createProblem(exception.getStatus(), exception.getCode(), exception.getMessage());
     }
 
     /** Spring Security answers these itself. */
     @ExceptionHandler
-    void handle(AccessDeniedException e) {
-        throw e;
+    void rethrowAccessDenied(AccessDeniedException exception) {
+        throw exception;
     }
 
     @ExceptionHandler
-    ProblemDetail handle(Exception e) {
-        log.error("Unexpected error", e);
-        return problems.of(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Something went wrong");
+    ProblemDetail handleUnexpectedError(Exception exception) {
+        log.error("Unexpected error", exception);
+        return problems.createProblem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Something went wrong");
     }
 
     /** Everything Spring MVC refuses on its own, without its texts, which may name internals. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
-            Exception e, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+            Exception exception, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         var status = HttpStatus.valueOf(statusCode.value());
         var problem = switch (status) {
-            case BAD_REQUEST -> problems.of(status, "REQUEST_INVALID", "Request is not valid");
-            case NOT_FOUND -> problems.of(status, "NOT_FOUND", "This does not exist");
-            default -> problems.of(status, status.name(), status.getReasonPhrase());
+            case BAD_REQUEST -> problems.createProblem(status, "REQUEST_INVALID", "Request is not valid");
+            case NOT_FOUND -> problems.createProblem(status, "NOT_FOUND", "This does not exist");
+            default -> problems.createProblem(status, status.name(), status.getReasonPhrase());
         };
         return ResponseEntity.status(status).headers(headers).body(problem);
     }

@@ -12,28 +12,29 @@ import org.springframework.stereotype.Component;
 @Component
 class LoginRequests implements OAuth2AuthorizationRequestResolver {
 
-    private final DefaultOAuth2AuthorizationRequestResolver standard;
+    private final DefaultOAuth2AuthorizationRequestResolver standardResolver;
 
     LoginRequests(ClientRegistrationRepository registrations) {
-        standard = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/oauth2/authorization");
-        standard.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+        standardResolver = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/oauth2/authorization");
+        standardResolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
     }
 
     @Override
     public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
-        return withAction(standard.resolve(request), request);
+        return addRequestedAction(standardResolver.resolve(request), request);
     }
 
     @Override
     public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
-        return withAction(standard.resolve(request, registrationId), request);
+        return addRequestedAction(standardResolver.resolve(request, registrationId), request);
     }
 
-    private static OAuth2AuthorizationRequest withAction(OAuth2AuthorizationRequest login, HttpServletRequest request) {
-        if (login == null || !"delete-account".equals(request.getParameter("action"))) {
-            return login;
+    private static OAuth2AuthorizationRequest addRequestedAction(
+            OAuth2AuthorizationRequest authorizationRequest, HttpServletRequest request) {
+        if (authorizationRequest == null || !"delete-account".equals(request.getParameter("action"))) {
+            return authorizationRequest;
         }
-        return OAuth2AuthorizationRequest.from(login)
+        return OAuth2AuthorizationRequest.from(authorizationRequest)
                 .additionalParameters(parameters -> parameters.put("kc_action", "delete_account"))
                 .build();
     }

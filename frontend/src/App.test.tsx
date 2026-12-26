@@ -10,11 +10,11 @@ const hub = {
   answers: {} as Record<string, () => Response>,
 };
 
-function problem(status: number, code: string): Response {
+function createProblem(status: number, code: string): Response {
   return Response.json({ title: code, status, code }, { status });
 }
 
-const noContent = () => new Response(null, { status: 204 });
+const createEmptyAnswer = () => new Response(null, { status: 204 });
 
 beforeEach(() => {
   hub.displayName = "mia";
@@ -29,7 +29,7 @@ beforeEach(() => {
     if (answer) return Promise.resolve().then(answer);
     if (call !== "GET /api/v1/me") {
       if (headers.get("X-CSRF-TOKEN") !== "csrf-1") {
-        return Promise.resolve(problem(403, "CSRF_TOKEN_INVALID"));
+        return Promise.resolve(createProblem(403, "CSRF_TOKEN_INVALID"));
       }
       if (typeof init?.body === "string") {
         const change = JSON.parse(init.body) as { displayName: string };
@@ -37,11 +37,11 @@ beforeEach(() => {
       } else {
         hub.displayName = undefined;
       }
-      return Promise.resolve(noContent());
+      return Promise.resolve(createEmptyAnswer());
     }
     return Promise.resolve(
       hub.displayName === undefined
-        ? problem(401, "UNAUTHENTICATED")
+        ? createProblem(401, "UNAUTHENTICATED")
         : Response.json({
             displayName: hub.displayName,
             roles: ["PLAYER"],
@@ -56,7 +56,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const button = (name: string) => screen.getByRole("button", { name });
+const getButton = (name: string) => screen.getByRole("button", { name });
 
 test("shows the platform name as the main heading", async () => {
   render(<App />);
@@ -95,7 +95,7 @@ test("a lost connection can be tried again", async () => {
     "GameHub cannot be reached",
   );
   hub.answers = {};
-  fireEvent.click(button("Try again"));
+  fireEvent.click(getButton("Try again"));
   expect(await screen.findByText("mia")).toBeInTheDocument();
 });
 
@@ -104,17 +104,18 @@ test("changes the display name", async () => {
   fireEvent.change(await screen.findByLabelText("Display name"), {
     target: { value: "Mia the Great" },
   });
-  fireEvent.click(button("Save"));
+  fireEvent.click(getButton("Save"));
   expect(await screen.findByText("Saved")).toBeInTheDocument();
   expect(screen.getByRole("banner")).toHaveTextContent("Mia the Great");
 });
 
 test("explains why a display name is not possible", async () => {
-  hub.answers["PATCH /api/v1/me"] = () => problem(400, "DISPLAY_NAME_INVALID");
+  hub.answers["PATCH /api/v1/me"] = () =>
+    createProblem(400, "DISPLAY_NAME_INVALID");
   render(<App />);
   const input = await screen.findByLabelText("Display name");
   fireEvent.change(input, { target: { value: "!!" } });
-  fireEvent.click(button("Save"));
+  fireEvent.click(getButton("Save"));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "2 to 20 characters",
   );
@@ -133,7 +134,7 @@ test("logs out", async () => {
 test("warns if the login service did not confirm the logout", async () => {
   hub.answers["POST /api/v1/logout"] = () => {
     hub.displayName = undefined;
-    return problem(502, "LOGOUT_INCOMPLETE");
+    return createProblem(502, "LOGOUT_INCOMPLETE");
   };
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
@@ -149,8 +150,8 @@ test("a login that ended in the meantime leads back to the start", async () => {
   render(<App />);
   await screen.findByLabelText("Display name");
   hub.displayName = undefined;
-  hub.answers["PATCH /api/v1/me"] = () => problem(401, "UNAUTHENTICATED");
-  fireEvent.click(button("Save"));
+  hub.answers["PATCH /api/v1/me"] = () => createProblem(401, "UNAUTHENTICATED");
+  fireEvent.click(getButton("Save"));
   expect(
     await screen.findByRole("link", { name: "Log in or register" }),
   ).toBeInTheDocument();
@@ -166,11 +167,11 @@ test.each([
   fireEvent.change(await screen.findByLabelText("Display name"), {
     target: { value: "Mia the Great" },
   });
-  fireEvent.click(button("Delete account"));
+  fireEvent.click(getButton("Delete account"));
 
   hub.displayName = "jonas";
-  hub.answers[call] = () => problem(403, "CSRF_TOKEN_INVALID");
-  fireEvent.click(button(name));
+  hub.answers[call] = () => createProblem(403, "CSRF_TOKEN_INVALID");
+  fireEvent.click(getButton(name));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "login has changed",
@@ -202,9 +203,9 @@ test("deletes the account only after a confirmation", async () => {
   );
   expect(hub.calls).toEqual(["GET /api/v1/me"]);
 
-  fireEvent.click(button("Keep account"));
-  fireEvent.click(button("Delete account"));
-  fireEvent.click(button("Delete permanently"));
+  fireEvent.click(getButton("Keep account"));
+  fireEvent.click(getButton("Delete account"));
+  fireEvent.click(getButton("Delete permanently"));
 
   await vi.waitFor(() =>
     expect(leaveTo).toHaveBeenCalledWith(
@@ -215,13 +216,13 @@ test("deletes the account only after a confirmation", async () => {
 });
 
 test("an account that could not be deleted stays", async () => {
-  hub.answers["DELETE /api/v1/me"] = () => problem(500, "INTERNAL_ERROR");
+  hub.answers["DELETE /api/v1/me"] = () => createProblem(500, "INTERNAL_ERROR");
   const leaveTo = vi.fn();
   render(<App leaveTo={leaveTo} />);
   fireEvent.click(
     await screen.findByRole("button", { name: "Delete account" }),
   );
-  fireEvent.click(button("Delete permanently"));
+  fireEvent.click(getButton("Delete permanently"));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Your account was not deleted",
   );

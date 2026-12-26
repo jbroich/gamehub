@@ -11,47 +11,47 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class ProfileService {
 
-    private final AppUserRepository users;
-    private final LoginSessions sessions;
+    private final AppUserRepository userRepository;
+    private final LoginSessions loginSessions;
     private final Clock clock;
 
-    ProfileService(AppUserRepository users, LoginSessions sessions, Clock clock) {
-        this.users = users;
-        this.sessions = sessions;
+    ProfileService(AppUserRepository userRepository, LoginSessions loginSessions, Clock clock) {
+        this.userRepository = userRepository;
+        this.loginSessions = loginSessions;
         this.clock = clock;
     }
 
     /** Creates the profile at the first login. The username is only the first display name. */
     @Transactional
-    void ensureProfile(String subject, String username) {
-        users.insertIfMissing(UUID.randomUUID(), subject, username, clock.instant());
+    void createProfileIfMissing(String keycloakSubject, String username) {
+        userRepository.insertIfMissing(UUID.randomUUID(), keycloakSubject, username, clock.instant());
     }
 
     @Transactional(readOnly = true)
-    String displayName(String subject) {
-        return find(subject).displayName();
+    String getDisplayName(String keycloakSubject) {
+        return findUser(keycloakSubject).getDisplayName();
     }
 
     @Transactional
-    void rename(String subject, String text) {
-        var name = DisplayName.parse(text)
+    void changeDisplayName(String keycloakSubject, String newDisplayName) {
+        var displayName = DisplayName.parse(newDisplayName)
                 .orElseThrow(() -> new ProblemException(
                         HttpStatus.BAD_REQUEST,
                         "DISPLAY_NAME_INVALID",
                         "A display name has 2 to 20 visible characters and at least one letter or digit"));
-        find(subject).rename(name);
+        findUser(keycloakSubject).changeDisplayName(displayName);
     }
 
     @Transactional
-    void delete(String subject) {
-        users.deleteByKeycloakSubject(subject);
-        sessions.endAll(subject);
+    void deleteProfile(String keycloakSubject) {
+        userRepository.deleteByKeycloakSubject(keycloakSubject);
+        loginSessions.endAllSessions(keycloakSubject);
     }
 
     /** Only missing if a login overlapped with the deletion on another device. The next login creates a new one. */
-    private AppUser find(String subject) {
-        return users.findByKeycloakSubject(subject).orElseThrow(() -> {
-            sessions.endAll(subject);
+    private AppUser findUser(String keycloakSubject) {
+        return userRepository.findByKeycloakSubject(keycloakSubject).orElseThrow(() -> {
+            loginSessions.endAllSessions(keycloakSubject);
             return new ProblemException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Not logged in");
         });
     }

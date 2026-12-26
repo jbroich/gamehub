@@ -15,22 +15,22 @@ import org.springframework.web.client.RestTemplate;
 class KeycloakClient {
 
     private final HubProperties.Keycloak keycloak;
-    private final JdkClientHttpRequestFactory requests;
+    private final JdkClientHttpRequestFactory requestFactory;
 
     KeycloakClient(HubProperties properties) {
         keycloak = properties.keycloak();
-        requests = new JdkClientHttpRequestFactory(
+        requestFactory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(keycloak.timeout()).build());
-        requests.setReadTimeout(keycloak.timeout());
+        requestFactory.setReadTimeout(keycloak.timeout());
     }
 
-    RestClient.Builder builder() {
-        return RestClient.builder().requestFactory(requests);
+    RestClient.Builder createRestClientBuilder() {
+        return RestClient.builder().requestFactory(requestFactory);
     }
 
     /** For parts of Spring Security that do not support RestClient. */
-    RestTemplate template() {
-        return new RestTemplate(requests);
+    RestTemplate createRestTemplate() {
+        return new RestTemplate(requestFactory);
     }
 
     /**
@@ -38,15 +38,15 @@ class KeycloakClient {
      *
      * @throws RestClientException if Keycloak did not confirm it
      */
-    void logout(String refreshToken) {
+    void endLogin(String refreshToken) {
         var form = new LinkedMultiValueMap<String, String>();
         form.set("client_id", keycloak.clientId());
         form.set("client_secret", keycloak.clientSecret());
         form.set("refresh_token", refreshToken);
-        builder()
+        createRestClientBuilder()
                 .build()
                 .post()
-                .uri(keycloak.endpoint("logout"))
+                .uri(keycloak.getEndpointUrl("logout"))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form)
                 .retrieve()

@@ -11,13 +11,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["show"];
+        get: operations["getProfile"];
         put?: never;
         post?: never;
-        delete: operations["delete"];
+        delete: operations["deleteProfile"];
         options?: never;
         head?: never;
-        patch: operations["change"];
+        patch: operations["changeProfile"];
         trace?: never;
     };
 }
@@ -45,7 +45,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    show: {
+    getProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -65,7 +65,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    deleteProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -83,7 +83,7 @@ export interface operations {
             };
         };
     };
-    change: {
+    changeProfile: {
         parameters: {
             query?: never;
             header?: never;

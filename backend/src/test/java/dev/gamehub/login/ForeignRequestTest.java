@@ -20,9 +20,9 @@ class ForeignRequestTest extends HubTest {
     private Map<String, String> headers;
 
     @BeforeEach
-    void login() {
-        mia = browser().login("mia");
-        var csrf = mia.api("/api/v1/me").json().path("csrf");
+    void loginAsMia() {
+        mia = openBrowser().login("mia");
+        var csrf = mia.callApi("/api/v1/me").parseJson().path("csrf");
         headers = new HashMap<>(Map.of(
                 "Origin",
                 Browser.HUB,
@@ -30,12 +30,13 @@ class ForeignRequestTest extends HubTest {
                 csrf.path("token").asString()));
     }
 
-    private Browser.Page change() {
-        return mia.api("PATCH", "/api/v1/me", CHANGE, headers);
+    private Browser.Page sendNameChange() {
+        return mia.callApi("PATCH", "/api/v1/me", CHANGE, headers);
     }
 
-    private void nothingChanged() {
-        assertThat(mia.api("/api/v1/me").json().path("displayName").asString()).isNotEqualTo("Hacked");
+    private void assertNothingChanged() {
+        assertThat(mia.callApi("/api/v1/me").parseJson().path("displayName").asString())
+                .isNotEqualTo("Hacked");
     }
 
     @ParameterizedTest
@@ -50,53 +51,54 @@ class ForeignRequestTest extends HubTest {
     void aForeignOriginIsRejectedEvenWithTheRightToken(String origin) {
         headers.put("Origin", origin);
 
-        assertThat(change().status()).isEqualTo(403);
-        assertThat(change().code()).isEqualTo("ORIGIN_NOT_ALLOWED");
-        nothingChanged();
+        assertThat(sendNameChange().status()).isEqualTo(403);
+        assertThat(sendNameChange().getCode()).isEqualTo("ORIGIN_NOT_ALLOWED");
+        assertNothingChanged();
     }
 
     @Test
     void aMissingOriginIsRejected() {
         headers.remove("Origin");
 
-        assertThat(change().code()).isEqualTo("ORIGIN_NOT_ALLOWED");
+        assertThat(sendNameChange().getCode()).isEqualTo("ORIGIN_NOT_ALLOWED");
     }
 
     @Test
     void aMissingTokenIsRejected() {
         headers.keySet().removeIf(name -> !name.equals("Origin"));
 
-        assertThat(change().status()).isEqualTo(403);
-        assertThat(change().code()).isEqualTo("CSRF_TOKEN_INVALID");
-        nothingChanged();
+        assertThat(sendNameChange().status()).isEqualTo(403);
+        assertThat(sendNameChange().getCode()).isEqualTo("CSRF_TOKEN_INVALID");
+        assertNothingChanged();
     }
 
     @Test
     void theTokenOfAnotherSessionIsRejected() {
-        var other = browser().login("jonas").api("/api/v1/me").json().path("csrf");
+        var other =
+                openBrowser().login("jonas").callApi("/api/v1/me").parseJson().path("csrf");
         headers.put(other.path("headerName").asString(), other.path("token").asString());
 
-        assertThat(change().code()).isEqualTo("CSRF_TOKEN_INVALID");
+        assertThat(sendNameChange().getCode()).isEqualTo("CSRF_TOKEN_INVALID");
     }
 
     @Test
     void logoutIsProtectedAsWell() {
-        assertThat(mia.api("POST", "/api/v1/logout", null, Map.of("Origin", Browser.HUB))
-                        .code())
+        assertThat(mia.callApi("POST", "/api/v1/logout", null, Map.of("Origin", Browser.HUB))
+                        .getCode())
                 .isEqualTo("CSRF_TOKEN_INVALID");
-        assertThat(mia.api("/api/v1/me").status()).isEqualTo(200);
+        assertThat(mia.callApi("/api/v1/me").status()).isEqualTo(200);
     }
 
     @Test
     void noOtherOriginMayReadAnswers() {
-        var answer = mia.api("GET", "/api/v1/me", null, Map.of("Origin", "http://gs-1.play.localhost:8088"));
+        var answer = mia.callApi("GET", "/api/v1/me", null, Map.of("Origin", "http://gs-1.play.localhost:8088"));
 
         assertThat(answer.response().headers().map()).doesNotContainKey("access-control-allow-origin");
     }
 
     @Test
     void theHubCannotBeEmbedded() {
-        assertThat(mia.api("/api/v1/me").response().headers().firstValue("Content-Security-Policy"))
+        assertThat(mia.callApi("/api/v1/me").response().headers().firstValue("Content-Security-Policy"))
                 .hasValueSatisfying(policy -> assertThat(policy).contains("frame-ancestors 'none'"));
     }
 }

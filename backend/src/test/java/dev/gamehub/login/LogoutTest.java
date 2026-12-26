@@ -9,35 +9,35 @@ class LogoutTest extends HubTest {
 
     @Test
     void loggingOutAlsoEndsTheLoginInKeycloak() {
-        var browser = browser().login("jonas");
-        var sessions = KEYCLOAK.openSessions("jonas");
+        var browser = openBrowser().login("jonas");
+        var sessions = KEYCLOAK.countOpenSessions("jonas");
 
-        assertThat(browser.api("POST", "/api/v1/logout", null).status()).isEqualTo(204);
+        assertThat(browser.callApi("POST", "/api/v1/logout", null).status()).isEqualTo(204);
 
-        assertThat(browser.api("/api/v1/me").status()).isEqualTo(401);
-        assertThat(KEYCLOAK.openSessions("jonas")).isEqualTo(sessions - 1);
+        assertThat(browser.callApi("/api/v1/me").status()).isEqualTo(401);
+        assertThat(KEYCLOAK.countOpenSessions("jonas")).isEqualTo(sessions - 1);
         browser.openLogin();
-        assertThat(browser.page().body()).as("asks for the password again").contains("name=\"password\"");
+        assertThat(browser.getPage().body()).as("asks for the password again").contains("name=\"password\"");
     }
 
     @Test
     void otherDevicesStayLoggedIn() {
-        var phone = browser().login("jonas");
-        var laptop = browser().login("jonas");
+        var phone = openBrowser().login("jonas");
+        var laptop = openBrowser().login("jonas");
 
-        phone.api("POST", "/api/v1/logout", null);
+        phone.callApi("POST", "/api/v1/logout", null);
 
-        assertThat(laptop.api("/api/v1/me").status()).isEqualTo(200);
+        assertThat(laptop.callApi("/api/v1/me").status()).isEqualTo(200);
     }
 
     @Test
     void anOutageOfKeycloakIsReported() {
-        var browser = browser().login("jonas");
-        var csrf = browser.api("/api/v1/me").json().path("csrf");
+        var browser = openBrowser().login("jonas");
+        var csrf = browser.callApi("/api/v1/me").parseJson().path("csrf");
 
         KEYCLOAK.pause();
         try {
-            var answer = browser.api(
+            var answer = browser.callApi(
                     "POST",
                     "/api/v1/logout",
                     null,
@@ -48,8 +48,10 @@ class LogoutTest extends HubTest {
                             csrf.path("token").asString()));
 
             assertThat(answer.status()).isEqualTo(502);
-            assertThat(answer.code()).isEqualTo("LOGOUT_INCOMPLETE");
-            assertThat(browser.api("/api/v1/me").status()).as("the hub itself").isEqualTo(401);
+            assertThat(answer.getCode()).isEqualTo("LOGOUT_INCOMPLETE");
+            assertThat(browser.callApi("/api/v1/me").status())
+                    .as("the hub itself")
+                    .isEqualTo(401);
         } finally {
             KEYCLOAK.unpause();
         }

@@ -20,11 +20,11 @@ class AppUser {
 
     protected AppUser() {}
 
-    String displayName() {
+    String getDisplayName() {
         return displayName;
     }
 
-    void rename(DisplayName name) {
-        displayName = name.value();
+    void changeDisplayName(DisplayName newDisplayName) {
+        displayName = newDisplayName.value();
     }
 }

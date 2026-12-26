@@ -31,13 +31,13 @@ class RightsRefreshFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RightsRefreshFilter.class);
 
-    private final OAuth2AuthorizedClientManager tokens;
+    private final OAuth2AuthorizedClientManager authorizedClientManager;
     private final Clock clock;
     private final Duration pauseAfterOutage;
-    private volatile Instant nextAttempt = Instant.MIN;
+    private volatile Instant nextRefreshAttempt = Instant.MIN;
 
-    RightsRefreshFilter(OAuth2AuthorizedClientManager tokens, HubProperties properties, Clock clock) {
-        this.tokens = tokens;
+    RightsRefreshFilter(OAuth2AuthorizedClientManager authorizedClientManager, HubProperties properties, Clock clock) {
+        this.authorizedClientManager = authorizedClientManager;
         this.clock = clock;
         this.pauseAfterOutage = properties.keycloak().pauseAfterOutage();
     }
@@ -46,35 +46,35 @@ class RightsRefreshFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof OAuth2AuthenticationToken login
-                && !clock.instant().isBefore(nextAttempt)
-                && !isStillValid(login, request, response)) {
-            new SecurityContextLogoutHandler().logout(request, response, login);
+        if (authentication instanceof OAuth2AuthenticationToken authenticationToken
+                && !clock.instant().isBefore(nextRefreshAttempt)
+                && !isLoginStillValid(authenticationToken, request, response)) {
+            new SecurityContextLogoutHandler().logout(request, response, authenticationToken);
         }
         chain.doFilter(request, response);
     }
 
-    private boolean isStillValid(
-            OAuth2AuthenticationToken login, HttpServletRequest request, HttpServletResponse response) {
+    private boolean isLoginStillValid(
+            OAuth2AuthenticationToken authenticationToken, HttpServletRequest request, HttpServletResponse response) {
         try {
-            var token = tokens.authorize(
-                    OAuth2AuthorizeRequest.withClientRegistrationId(login.getAuthorizedClientRegistrationId())
-                            .principal(login)
-                            .attribute(HttpServletRequest.class.getName(), request)
-                            .attribute(HttpServletResponse.class.getName(), response)
-                            .build());
-            return token != null;
-        } catch (ClientAuthorizationException e) {
-            if (OAuth2ErrorCodes.INVALID_GRANT.equals(e.getError().getErrorCode())) return false;
-            waitForKeycloak(e);
+            var authorizedClient = authorizedClientManager.authorize(OAuth2AuthorizeRequest.withClientRegistrationId(
+                            authenticationToken.getAuthorizedClientRegistrationId())
+                    .principal(authenticationToken)
+                    .attribute(HttpServletRequest.class.getName(), request)
+                    .attribute(HttpServletResponse.class.getName(), response)
+                    .build());
+            return authorizedClient != null;
+        } catch (ClientAuthorizationException exception) {
+            if (OAuth2ErrorCodes.INVALID_GRANT.equals(exception.getError().getErrorCode())) return false;
+            pauseRefreshing(exception);
             return true;
-        } catch (OAuth2AuthenticationException e) {
-            if (e.getCause() instanceof JwtException && !(e.getCause() instanceof BadJwtException)) {
+        } catch (OAuth2AuthenticationException exception) {
+            if (exception.getCause() instanceof JwtException && !(exception.getCause() instanceof BadJwtException)) {
                 // The token itself may be fine, but the hub could not get the keys to check it.
-                waitForKeycloak(e);
+                pauseRefreshing(exception);
                 return true;
             }
-            log.warn("Keycloak renewed a login with an unusable token: {}", e.getMessage());
+            log.warn("Keycloak renewed a login with an unusable token: {}", exception.getMessage());
             return false;
         }
     }
@@ -83,8 +83,8 @@ class RightsRefreshFilter extends OncePerRequestFilter {
      * An outage must not throw everyone out of their lobbies. Asking again right away would only slow down every
      * request.
      */
-    private void waitForKeycloak(Exception e) {
-        nextAttempt = clock.instant().plus(pauseAfterOutage);
-        log.warn("Keycloak did not renew a login, the last known roles stay valid: {}", e.getMessage());
+    private void pauseRefreshing(Exception exception) {
+        nextRefreshAttempt = clock.instant().plus(pauseAfterOutage);
+        log.warn("Keycloak did not renew a login, the last known roles stay valid: {}", exception.getMessage());
     }
 }

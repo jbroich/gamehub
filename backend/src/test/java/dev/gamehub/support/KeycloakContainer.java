@@ -30,61 +30,66 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
         waitingFor(Wait.forHttp("/realms/gamehub").withStartupTimeout(Duration.ofMinutes(3)));
     }
 
-    public String address() {
+    public String getAddress() {
         return "http://localhost:" + getMappedPort(8080);
     }
 
-    public String realmUrl() {
-        return address() + "/realms/gamehub";
+    public String getRealmUrl() {
+        return getAddress() + "/realms/gamehub";
     }
 
     public void grantRole(String username, String role) {
-        admin().post()
-                .uri("/users/{id}/role-mappings/realm", userId(username))
+        createAdminClient()
+                .post()
+                .uri("/users/{id}/role-mappings/realm", findUserId(username))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(List.of(role(role)))
+                .body(List.of(findRole(role)))
                 .retrieve()
                 .toBodilessEntity();
     }
 
     public void revokeRole(String username, String role) {
-        admin().method(org.springframework.http.HttpMethod.DELETE)
-                .uri("/users/{id}/role-mappings/realm", userId(username))
+        createAdminClient()
+                .method(org.springframework.http.HttpMethod.DELETE)
+                .uri("/users/{id}/role-mappings/realm", findUserId(username))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(List.of(role(role)))
+                .body(List.of(findRole(role)))
                 .retrieve()
                 .toBodilessEntity();
     }
 
     public void setEnabled(String username, boolean enabled) {
-        change(username, Map.of("username", username, "enabled", enabled));
+        changeUser(username, Map.of("username", username, "enabled", enabled));
     }
 
     public void setEmail(String username, String email) {
-        change(username, Map.of("username", username, "email", email));
+        changeUser(username, Map.of("username", username, "email", email));
     }
 
-    private void change(String username, Map<String, Object> user) {
-        admin().put()
-                .uri("/users/{id}", userId(username))
+    private void changeUser(String username, Map<String, Object> changedFields) {
+        createAdminClient()
+                .put()
+                .uri("/users/{id}", findUserId(username))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(user)
+                .body(changedFields)
                 .retrieve()
                 .toBodilessEntity();
     }
 
     /** What Keycloak stores about a user, or nothing if the user does not exist. */
-    public JsonNode user(String username) {
-        return admin().get()
+    public JsonNode findUser(String username) {
+        return createAdminClient()
+                .get()
                 .uri("/users?exact=true&username={name}", username)
                 .retrieve()
                 .body(JsonNode.class)
                 .path(0);
     }
 
-    public int openSessions(String username) {
-        return admin().get()
-                .uri("/users/{id}/sessions", userId(username))
+    public int countOpenSessions(String username) {
+        return createAdminClient()
+                .get()
+                .uri("/users/{id}/sessions", findUserId(username))
                 .retrieve()
                 .body(JsonNode.class)
                 .size();
@@ -99,21 +104,21 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
         getDockerClient().unpauseContainerCmd(getContainerId()).exec();
     }
 
-    private String userId(String username) {
-        return user(username).path("id").asString();
+    private String findUserId(String username) {
+        return findUser(username).path("id").asString();
     }
 
-    private JsonNode role(String name) {
-        return admin().get().uri("/roles/{name}", name).retrieve().body(JsonNode.class);
+    private JsonNode findRole(String name) {
+        return createAdminClient().get().uri("/roles/{name}", name).retrieve().body(JsonNode.class);
     }
 
-    private RestClient admin() {
+    private RestClient createAdminClient() {
         var form = new LinkedMultiValueMap<String, String>();
         form.setAll(Map.of(
                 "grant_type", "password", "client_id", "admin-cli", "username", "admin", "password", "admin-local"));
         var token = RestClient.create()
                 .post()
-                .uri(URI.create(address() + "/realms/master/protocol/openid-connect/token"))
+                .uri(URI.create(getAddress() + "/realms/master/protocol/openid-connect/token"))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form)
                 .retrieve()
@@ -121,7 +126,7 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
                 .path("access_token")
                 .asString();
         return RestClient.builder()
-                .baseUrl(address() + "/admin/realms/gamehub")
+                .baseUrl(getAddress() + "/admin/realms/gamehub")
                 .defaultHeaders(headers -> headers.setBearerAuth(token))
                 .build();
     }

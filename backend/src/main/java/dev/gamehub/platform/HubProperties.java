@@ -37,8 +37,8 @@ public record HubProperties(
             @NotNull Duration timeout,
             @NotNull Duration pauseAfterOutage) {
 
-        public String endpoint(String name) {
-            return realmUrl + "/protocol/openid-connect/" + name;
+        public String getEndpointUrl(String endpointName) {
+            return realmUrl + "/protocol/openid-connect/" + endpointName;
         }
 
         /** Records print all their values, and this one must not end up in a log. */

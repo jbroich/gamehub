@@ -56,9 +56,9 @@ class LoginConfiguration {
                 .redirectUri(properties.publicUrl() + "/login/oauth2/code/" + KEYCLOAK)
                 .scope("openid")
                 .issuerUri(keycloak.realmUrl().toString())
-                .authorizationUri(keycloak.endpoint("auth"))
-                .tokenUri(keycloak.endpoint("token"))
-                .jwkSetUri(keycloak.endpoint("certs"))
+                .authorizationUri(keycloak.getEndpointUrl("auth"))
+                .tokenUri(keycloak.getEndpointUrl("token"))
+                .jwkSetUri(keycloak.getEndpointUrl("certs"))
                 .userNameAttributeName(IdTokenClaimNames.SUB)
                 .build());
     }
@@ -69,10 +69,10 @@ class LoginConfiguration {
     }
 
     @Bean
-    RestClientAuthorizationCodeTokenResponseClient codeTokenClient(KeycloakClient keycloak) {
-        var client = new RestClientAuthorizationCodeTokenResponseClient();
-        client.setRestClient(tokenClient(keycloak));
-        return client;
+    RestClientAuthorizationCodeTokenResponseClient codeTokenClient(KeycloakClient keycloakClient) {
+        var codeTokenClient = new RestClientAuthorizationCodeTokenResponseClient();
+        codeTokenClient.setRestClient(createTokenRestClient(keycloakClient));
+        return codeTokenClient;
     }
 
     /** Gets a new token as soon as the old one has expired. Spring Security then takes over the roles in it. */
@@ -80,13 +80,13 @@ class LoginConfiguration {
     OAuth2AuthorizedClientManager tokenRefresh(
             ClientRegistrationRepository registrations,
             OAuth2AuthorizedClientRepository authorizedClients,
-            KeycloakClient keycloak,
+            KeycloakClient keycloakClient,
             ApplicationEventPublisher events,
             Clock clock) {
-        var tokens = new RestClientRefreshTokenTokenResponseClient();
-        tokens.setRestClient(tokenClient(keycloak));
+        var refreshTokenClient = new RestClientRefreshTokenTokenResponseClient();
+        refreshTokenClient.setRestClient(createTokenRestClient(keycloakClient));
         var provider = new RefreshTokenOAuth2AuthorizedClientProvider();
-        provider.setAccessTokenResponseClient(tokens);
+        provider.setAccessTokenResponseClient(refreshTokenClient);
         provider.setApplicationEventPublisher(events);
         provider.setClock(clock);
         // The default of one minute is the whole lifetime of a token.
@@ -99,11 +99,11 @@ class LoginConfiguration {
     /** The default does the same, but without a time limit for getting the keys of Keycloak. */
     @Bean
     JwtDecoderFactory<ClientRegistration> tokenDecoders(
-            ClientRegistrationRepository registrations, KeycloakClient keycloak) {
+            ClientRegistrationRepository registrations, KeycloakClient keycloakClient) {
         var registration = registrations.findByRegistrationId(KEYCLOAK);
         var decoder = NimbusJwtDecoder.withJwkSetUri(
                         registration.getProviderDetails().getJwkSetUri())
-                .restOperations(keycloak.template())
+                .restOperations(keycloakClient.createRestTemplate())
                 .build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 new JwtTimestampValidator(), new OidcIdTokenValidator(registration)));
@@ -117,8 +117,9 @@ class LoginConfiguration {
         };
     }
 
-    private static RestClient tokenClient(KeycloakClient keycloak) {
-        return keycloak.builder()
+    private static RestClient createTokenRestClient(KeycloakClient keycloakClient) {
+        return keycloakClient
+                .createRestClientBuilder()
                 .configureMessageConverters(converters -> converters
                         .addCustomConverter(new FormHttpMessageConverter())
                         .addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
@@ -130,14 +131,14 @@ class LoginConfiguration {
     @Bean
     GrantedAuthoritiesMapper rolesFromKeycloak() {
         return authorities -> authorities.stream()
-                .flatMap(authority -> authority instanceof OidcUserAuthority user
-                        ? rolesIn(user.getIdToken().getClaim("roles"))
+                .flatMap(authority -> authority instanceof OidcUserAuthority oidcAuthority
+                        ? extractRoles(oidcAuthority.getIdToken().getClaim("roles"))
                         : Stream.empty())
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    private static Stream<GrantedAuthority> rolesIn(Object claim) {
-        return claim instanceof List<?> roles
+    private static Stream<GrantedAuthority> extractRoles(Object rolesClaim) {
+        return rolesClaim instanceof List<?> roles
                 ? ROLES.stream().filter(roles::contains).map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                 : Stream.empty();
     }

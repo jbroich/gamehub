@@ -33,12 +33,12 @@ public abstract class HubTest {
     }
 
     @DynamicPropertySource
-    static void connect(DynamicPropertyRegistry registry) {
+    static void registerConnections(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("gamehub.public-url", () -> Browser.HUB);
-        registry.add("gamehub.keycloak.realm-url", KEYCLOAK::realmUrl);
+        registry.add("gamehub.keycloak.realm-url", KEYCLOAK::getRealmUrl);
         registry.add("gamehub.keycloak.client-id", () -> "gamehub");
         registry.add("gamehub.keycloak.client-secret", () -> "gamehub-local");
     }
@@ -49,7 +49,7 @@ public abstract class HubTest {
     @Autowired
     protected MutableClock clock;
 
-    protected Browser browser() {
+    protected Browser openBrowser() {
         return new Browser(port);
     }
 

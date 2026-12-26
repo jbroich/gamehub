@@ -19,11 +19,11 @@ public class LoginSessions {
     /**
      * Ends all logins of the user who sent the current request, including the one of this request.
      *
-     * @param name the name of the principal, which is the ID in Keycloak
+     * @param keycloakSubject the ID of the user in Keycloak, which Spring Security uses as the name of the principal
      */
-    public void endAll(String name) {
-        sessions.findByPrincipalName(name).keySet().forEach(sessions::deleteById);
-        var current = currentRequest.getSession(false);
-        if (current != null) current.invalidate();
+    public void endAllSessions(String keycloakSubject) {
+        sessions.findByPrincipalName(keycloakSubject).keySet().forEach(sessions::deleteById);
+        var currentSession = currentRequest.getSession(false);
+        if (currentSession != null) currentSession.invalidate();
     }
 }

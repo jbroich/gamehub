@@ -18,11 +18,11 @@ public class ProblemException extends RuntimeException {
         this.code = code;
     }
 
-    public HttpStatus status() {
+    public HttpStatus getStatus() {
         return status;
     }
 
-    public String code() {
+    public String getCode() {
         return code;
     }
 }

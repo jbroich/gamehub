@@ -16,7 +16,7 @@ export class HubError extends Error {
   }
 }
 
-async function call(
+async function callHub(
   method: string,
   path: string,
   csrf?: Csrf,
@@ -40,7 +40,7 @@ async function call(
 /** Returns nothing if nobody is logged in. */
 export async function getProfile(): Promise<Profile | undefined> {
   try {
-    return (await (await call("GET", "/me")).json()) as Profile;
+    return (await (await callHub("GET", "/me")).json()) as Profile;
   } catch (error) {
     if (error instanceof HubError && error.code === "UNAUTHENTICATED") return;
     throw error;
@@ -52,13 +52,13 @@ export async function changeDisplayName(
   displayName: string,
 ): Promise<void> {
   const change: components["schemas"]["ProfileChange"] = { displayName };
-  await call("PATCH", "/me", csrf, change);
+  await callHub("PATCH", "/me", csrf, change);
 }
 
 export async function deleteProfile(csrf: Csrf): Promise<void> {
-  await call("DELETE", "/me", csrf);
+  await callHub("DELETE", "/me", csrf);
 }
 
 export async function logout(csrf: Csrf): Promise<void> {
-  await call("POST", "/logout", csrf);
+  await callHub("POST", "/logout", csrf);
 }

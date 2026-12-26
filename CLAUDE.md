@@ -25,6 +25,15 @@ A new game must never require a change to the hub. No game name, no game ID and 
 - `platform` contains no business logic.
 - Never weaken the module test to get a green build.
 
+## Naming
+
+Applies to all code, including tests, in Java and TypeScript.
+
+- Name variables, parameters and fields after what they are, so that they make sense without their context: `keycloakSubject`, not `subject`. `exception`, not `e`. `newDisplayName`, not `text`.
+- Do not use abbreviations or generic names such as `data`, `value`, `tmp` or `client` if there is a more precise one.
+- Method names start with a verb: `getDisplayName`, `createProblem`, `findUser`. Methods that return a boolean read like a statement: `isLoginStillValid`, `hasJoined`.
+- Exceptions, because a convention decides there: accessors of records, methods with `@Bean` (the name of the bean), methods that override or implement others, React components, and test methods, which are sentences.
+
 ## Backend
 
 - Java 21, Spring Boot, Maven. Records for DTOs and values, constructor injection.

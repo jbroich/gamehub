@@ -51,7 +51,7 @@
   "paths" : {
     "/api/v1/me" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "deleteProfile",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -60,7 +60,7 @@
         "tags" : [ "profile-controller" ]
       },
       "get" : {
-        "operationId" : "show",
+        "operationId" : "getProfile",
         "responses" : {
           "200" : {
             "content" : {
@@ -76,7 +76,7 @@
         "tags" : [ "profile-controller" ]
       },
       "patch" : {
-        "operationId" : "change",
+        "operationId" : "changeProfile",
         "requestBody" : {
           "content" : {
             "application/json" : {

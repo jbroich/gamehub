@@ -15,27 +15,28 @@ import tools.jackson.databind.json.JsonMapper;
 public class Problems {
 
     private final HubProperties properties;
-    private final JsonMapper json;
+    private final JsonMapper jsonMapper;
 
-    Problems(HubProperties properties, JsonMapper json) {
+    Problems(HubProperties properties, JsonMapper jsonMapper) {
         this.properties = properties;
-        this.json = json;
+        this.jsonMapper = jsonMapper;
     }
 
-    public ProblemDetail of(HttpStatus status, String code, String title) {
+    public ProblemDetail createProblem(HttpStatus status, String code, String title) {
         var problem = ProblemDetail.forStatus(status);
-        var name = code.toLowerCase(Locale.ROOT).replace('_', '-');
-        problem.setType(properties.publicUrl().resolve("/problems/" + name));
+        var pathName = code.toLowerCase(Locale.ROOT).replace('_', '-');
+        problem.setType(properties.publicUrl().resolve("/problems/" + pathName));
         problem.setTitle(title);
         problem.setProperty("code", code);
         return problem;
     }
 
     /** For filters, which run outside of Spring MVC. */
-    public void send(HttpServletResponse response, HttpStatus status, String code, String title) throws IOException {
+    public void sendProblem(HttpServletResponse response, HttpStatus status, String code, String title)
+            throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(json.writeValueAsString(of(status, code, title)));
+        response.getWriter().write(jsonMapper.writeValueAsString(createProblem(status, code, title)));
     }
 }

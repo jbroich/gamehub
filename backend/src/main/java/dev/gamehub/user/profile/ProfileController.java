@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/me")
 class ProfileController {
 
-    private final ProfileService profiles;
+    private final ProfileService profileService;
 
-    ProfileController(ProfileService profiles) {
-        this.profiles = profiles;
+    ProfileController(ProfileService profileService) {
+        this.profileService = profileService;
     }
 
     /** @param csrf has to be sent as a header with every change */
@@ -38,26 +38,29 @@ class ProfileController {
     record ProfileChange(String displayName) {}
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    Profile show(Authentication user, CsrfToken csrf) {
+    Profile getProfile(Authentication authentication, CsrfToken csrfToken) {
+        var keycloakSubject = authentication.getName();
         return new Profile(
-                profiles.displayName(user.getName()),
-                user.getAuthorities().stream()
+                profileService.getDisplayName(keycloakSubject),
+                authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
                         .map(authority -> Role.valueOf(authority.substring("ROLE_".length())))
                         .sorted()
                         .toList(),
-                new Csrf(csrf.getHeaderName(), csrf.getToken()));
+                new Csrf(csrfToken.getHeaderName(), csrfToken.getToken()));
     }
 
     @PatchMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void change(Authentication user, @RequestBody ProfileChange change) {
-        profiles.rename(user.getName(), change.displayName());
+    void changeProfile(Authentication authentication, @RequestBody ProfileChange profileChange) {
+        var keycloakSubject = authentication.getName();
+        profileService.changeDisplayName(keycloakSubject, profileChange.displayName());
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(Authentication user) {
-        profiles.delete(user.getName());
+    void deleteProfile(Authentication authentication) {
+        var keycloakSubject = authentication.getName();
+        profileService.deleteProfile(keycloakSubject);
     }
 }

@@ -53,7 +53,8 @@ class SecurityConfiguration {
                                             properties.loginLifetime().toSeconds()));
                             response.sendRedirect(startPage);
                         })
-                        .failureHandler((request, response, e) -> response.sendRedirect(startPage + "?login=failed")))
+                        .failureHandler(
+                                (request, response, exception) -> response.sendRedirect(startPage + "?login=failed")))
                 .logout(logout -> logout.logoutUrl("/api/v1/logout")
                         .addLogoutHandler(keycloakLogout)
                         .logoutSuccessHandler(keycloakLogout))
@@ -61,17 +62,18 @@ class SecurityConfiguration {
                 .csrf(csrf -> csrf.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
                 .addFilterBefore(new OriginFilter(properties.publicUrl().toString(), problems), CsrfFilter.class)
                 .addFilterBefore(new RightsRefreshFilter(tokenRefresh, properties, clock), AuthorizationFilter.class)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, e) ->
-                                problems.send(response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Not logged in"))
-                        .accessDeniedHandler((request, response, e) -> {
-                            if (e instanceof CsrfException) {
-                                problems.send(
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                                (request, response, exception) -> problems.sendProblem(
+                                        response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Not logged in"))
+                        .accessDeniedHandler((request, response, exception) -> {
+                            if (exception instanceof CsrfException) {
+                                problems.sendProblem(
                                         response,
                                         HttpStatus.FORBIDDEN,
                                         "CSRF_TOKEN_INVALID",
                                         "CSRF token is not valid");
                             } else {
-                                problems.send(response, HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Access denied");
+                                problems.sendProblem(response, HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Access denied");
                             }
                         }))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))

@@ -20,39 +20,40 @@ import org.springframework.web.client.RestClientException;
 class KeycloakLogout implements LogoutHandler, LogoutSuccessHandler {
 
     private static final Logger log = LoggerFactory.getLogger(KeycloakLogout.class);
-    private static final String FAILED = KeycloakLogout.class.getName() + ".failed";
+    private static final String KEYCLOAK_LOGOUT_FAILED = KeycloakLogout.class.getName() + ".failed";
 
     private final OAuth2AuthorizedClientRepository authorizedClients;
-    private final KeycloakClient keycloak;
+    private final KeycloakClient keycloakClient;
     private final Problems problems;
 
-    KeycloakLogout(OAuth2AuthorizedClientRepository authorizedClients, KeycloakClient keycloak, Problems problems) {
+    KeycloakLogout(
+            OAuth2AuthorizedClientRepository authorizedClients, KeycloakClient keycloakClient, Problems problems) {
         this.authorizedClients = authorizedClients;
-        this.keycloak = keycloak;
+        this.keycloakClient = keycloakClient;
         this.problems = problems;
     }
 
     @Override
     public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         if (authentication == null) return;
-        OAuth2AuthorizedClient client =
+        OAuth2AuthorizedClient authorizedClient =
                 authorizedClients.loadAuthorizedClient(LoginConfiguration.KEYCLOAK, authentication, request);
-        if (client == null || client.getRefreshToken() == null) return;
+        if (authorizedClient == null || authorizedClient.getRefreshToken() == null) return;
         try {
-            keycloak.logout(client.getRefreshToken().getTokenValue());
-        } catch (RestClientException e) {
-            log.warn("Keycloak did not confirm a logout: {}", e.getMessage());
-            request.setAttribute(FAILED, true);
+            keycloakClient.endLogin(authorizedClient.getRefreshToken().getTokenValue());
+        } catch (RestClientException exception) {
+            log.warn("Keycloak did not confirm a logout: {}", exception.getMessage());
+            request.setAttribute(KEYCLOAK_LOGOUT_FAILED, true);
         }
     }
 
     @Override
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException {
-        if (request.getAttribute(FAILED) == null) {
+        if (request.getAttribute(KEYCLOAK_LOGOUT_FAILED) == null) {
             response.setStatus(HttpStatus.NO_CONTENT.value());
         } else {
-            problems.send(
+            problems.sendProblem(
                     response,
                     HttpStatus.BAD_GATEWAY,
                     "LOGOUT_INCOMPLETE",
