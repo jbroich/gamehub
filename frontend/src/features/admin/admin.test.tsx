@@ -1,7 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
-import type { GameDetails, ReviewedVersion } from "../../api/hub";
+import type {
+  ActiveSession,
+  GameDetails,
+  ReviewedVersion,
+} from "../../api/hub";
 import { createGameDetails, createVersion } from "../../test/games";
 import {
   createEmptyAnswer,
@@ -15,6 +19,7 @@ import {
 
 const versionsCall = "GET /admin/versions?status=SUBMITTED";
 const gamesCall = "GET /admin/games";
+const sessionsCall = "GET /admin/sessions";
 
 const reviewedVersion: ReviewedVersion = {
   slug: "quiz",
@@ -43,6 +48,7 @@ function startHubWith({
     hub.answers[gamesCall] = () => Response.json(newGames);
   }
   show(versions, games);
+  hub.answers[sessionsCall] = () => Response.json([]);
   return Object.assign(hub, { show });
 }
 
@@ -308,6 +314,63 @@ describe("all games", () => {
       "cannot be reached",
     );
     await waitFor(() => expect(getButton("Disable: quiz")).toBeEnabled());
+  });
+});
+
+describe("running sessions", () => {
+  const session: ActiveSession = {
+    id: "session-1",
+    gameSlug: "quiz",
+    gameName: "Quiz Battle",
+    status: "RUNNING",
+    createdAt: "2026-03-05T12:00:00Z",
+    deadlineAt: "2026-03-05T14:00:00Z",
+    playerNames: ["Jonas", "Mia"],
+  };
+  const cancelCall = "POST /sessions/session-1/cancel";
+
+  test("nobody is playing", async () => {
+    startHubWith({});
+    openPage("/admin");
+    expect(
+      await screen.findByText("Nobody is playing right now."),
+    ).toBeInTheDocument();
+  });
+
+  test("cancelling one needs a confirmation", async () => {
+    const hub = startHubWith({});
+    hub.answers[sessionsCall] = () => Response.json([session]);
+    hub.answers[cancelCall] = () => {
+      hub.answers[sessionsCall] = () => Response.json([]);
+      return createEmptyAnswer();
+    };
+    openPage("/admin");
+    fireEvent.click(await findButton("Cancel session Quiz Battle Jonas, Mia"));
+    expect(screen.getByText(/ends for everyone/)).toHaveFocus();
+    expect(hub.calls).not.toContain(cancelCall);
+
+    fireEvent.click(getButton("End it for everyone"));
+    expect(
+      await screen.findByText("The session of Quiz Battle is cancelled."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nobody is playing right now."),
+    ).toBeInTheDocument();
+  });
+
+  test("a session that cannot be cancelled stays", async () => {
+    const hub = startHubWith({});
+    hub.answers[sessionsCall] = () => Response.json([session]);
+    hub.answers[cancelCall] = failToConnect;
+    openPage("/admin");
+    fireEvent.click(await findButton("Cancel session Quiz Battle Jonas, Mia"));
+    fireEvent.click(getButton("End it for everyone"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "cannot be reached",
+    );
+    expect(
+      getButton("Cancel session Quiz Battle Jonas, Mia"),
+    ).toBeInTheDocument();
   });
 });
 

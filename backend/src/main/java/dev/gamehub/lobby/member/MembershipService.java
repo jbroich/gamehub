@@ -4,11 +4,13 @@ import dev.gamehub.lobby.state.InviteCode;
 import dev.gamehub.lobby.state.Lobby;
 import dev.gamehub.lobby.state.LobbyDescriber;
 import dev.gamehub.lobby.state.LobbyDetails;
+import dev.gamehub.lobby.state.LobbyExit;
 import dev.gamehub.lobby.state.LobbyLocks;
 import dev.gamehub.lobby.state.LobbyProblems;
 import dev.gamehub.lobby.state.LobbyRepository;
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.registry.GameDirectory;
+import dev.gamehub.session.GameSessions;
 import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.Optional;
@@ -25,6 +27,8 @@ class MembershipService {
 
     private final LobbyRepository lobbyRepository;
     private final LobbyLocks lobbyLocks;
+    private final LobbyExit lobbyExit;
+    private final GameSessions gameSessions;
     private final LobbyDescriber lobbyDescriber;
     private final WrongInviteCodes wrongInviteCodes;
     private final GameDirectory gameDirectory;
@@ -34,6 +38,8 @@ class MembershipService {
     MembershipService(
             LobbyRepository lobbyRepository,
             LobbyLocks lobbyLocks,
+            LobbyExit lobbyExit,
+            GameSessions gameSessions,
             LobbyDescriber lobbyDescriber,
             WrongInviteCodes wrongInviteCodes,
             GameDirectory gameDirectory,
@@ -41,6 +47,8 @@ class MembershipService {
             Clock clock) {
         this.lobbyRepository = lobbyRepository;
         this.lobbyLocks = lobbyLocks;
+        this.lobbyExit = lobbyExit;
+        this.gameSessions = gameSessions;
         this.lobbyDescriber = lobbyDescriber;
         this.wrongInviteCodes = wrongInviteCodes;
         this.gameDirectory = gameDirectory;
@@ -52,8 +60,9 @@ class MembershipService {
     LobbyDetails createLobby(String keycloakSubject, String gameSlug, boolean mayLeaveCurrentLobby) {
         var userId = lobbyLocks.lockPlayer(keycloakSubject);
         var game = gameDirectory.getPlayableGame(gameSlug);
-        lobbyRepository
-                .findIdByMember(userId)
+        var currentLobbyId = lobbyRepository.findIdByMember(userId);
+        currentLobbyId.ifPresent(gameSessions::lockActiveSession);
+        currentLobbyId
                 .flatMap(lobbyLocks::lockLobby)
                 .ifPresent(currentLobby -> leaveForAnotherLobby(currentLobby, userId, mayLeaveCurrentLobby));
         var lobby = lobbyRepository.save(new Lobby(userId, game.id(), generateUnusedInviteCode(), clock.instant()));
@@ -78,6 +87,7 @@ class MembershipService {
         var lobbyIdToJoin = InviteCode.parse(enteredInviteCode)
                 .flatMap(inviteCode -> lobbyRepository.findIdByInviteCode(inviteCode.value()));
         var currentLobbyId = lobbyRepository.findIdByMember(userId);
+        currentLobbyId.ifPresent(gameSessions::lockActiveSession);
         var lockedLobbies = lobbyRepository.findByIdsForUpdate(Stream.of(lobbyIdToJoin, currentLobbyId)
                 .flatMap(Optional::stream)
                 .toList());
@@ -112,7 +122,7 @@ class MembershipService {
         if (!isAllowed) {
             throw new ProblemException(HttpStatus.CONFLICT, "ALREADY_IN_LOBBY", "You are already in another lobby");
         }
-        currentLobby.leave(userId, clock.instant());
+        lobbyExit.leaveLobby(currentLobby, userId);
         // Right away, because the database only accepts the player in the next lobby after they left this one.
         lobbyRepository.flush();
     }
@@ -148,7 +158,9 @@ class MembershipService {
 
     @Transactional
     void leaveLobby(String keycloakSubject, UUID lobbyId) {
-        var userId = userDirectory.getUserId(keycloakSubject);
-        lobbyLocks.lockLobbyOfMember(lobbyId, userId).leave(userId, clock.instant());
+        // In the order that LobbyLocks explains.
+        var userId = lobbyLocks.lockPlayer(keycloakSubject);
+        gameSessions.lockActiveSession(lobbyId);
+        lobbyExit.leaveLobby(lobbyLocks.lockLobbyOfMember(lobbyId, userId), userId);
     }
 }

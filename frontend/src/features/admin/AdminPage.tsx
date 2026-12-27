@@ -1,8 +1,13 @@
-import { findAllGames, findSubmittedVersions } from "../../api/hub";
+import {
+  findActiveSessions,
+  findAllGames,
+  findSubmittedVersions,
+} from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { ActiveSessions } from "./ActiveSessions";
 import { AllGames } from "./AllGames";
 import { SubmittedVersions } from "./SubmittedVersions";
 import { adminTexts } from "./texts";
@@ -21,6 +26,7 @@ function AdminLists() {
   const texts = useTexts(adminTexts);
   const submittedVersions = useLoading(findSubmittedVersions);
   const allGames = useLoading(findAllGames);
+  const activeSessions = useLoading(findActiveSessions);
 
   /** An approval changes both lists. */
   async function reloadBoth() {
@@ -36,6 +42,17 @@ function AdminLists() {
             <SubmittedVersions
               reviewedVersions={versions}
               reload={reloadBoth}
+            />
+          )}
+        </LoadedContent>
+      </section>
+      <section className="admin-section">
+        <h2>{texts.sessionsTitle}</h2>
+        <LoadedContent {...activeSessions}>
+          {(sessions) => (
+            <ActiveSessions
+              sessions={sessions}
+              reload={activeSessions.reload}
             />
           )}
         </LoadedContent>

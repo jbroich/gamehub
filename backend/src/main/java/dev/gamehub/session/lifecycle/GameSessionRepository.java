@@ -33,6 +33,11 @@ public interface GameSessionRepository extends Repository<GameSession, UUID> {
             where session.lobbyId = :lobbyId and session.status in (STARTING, RUNNING)""")
     Optional<GameSession> findActiveByLobbyId(UUID lobbyId);
 
+    @Query("""
+            select session from GameSession session
+            where session.status in (STARTING, RUNNING) order by session.createdAt""")
+    List<GameSession> findAllActive();
+
     Optional<GameSession> findFirstByLobbyIdOrderByCreatedAtDesc(UUID lobbyId);
 
     /** The oldest first, so that nobody waits longer than necessary. */

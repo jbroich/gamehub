@@ -16,6 +16,40 @@
         "required" : [ "code", "password", "username" ],
         "type" : "object"
       },
+      "ActiveSession" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deadlineAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "gameName" : {
+            "type" : "string"
+          },
+          "gameSlug" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "playerNames" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "STARTING", "RUNNING", "COMPLETED", "FAILED", "ABORTED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "deadlineAt", "gameName", "gameSlug", "id", "playerNames", "status" ],
+        "type" : "object"
+      },
       "AutomaticUpdatesChange" : {
         "properties" : {
           "enabled" : {
@@ -653,6 +687,27 @@
           }
         },
         "tags" : [ "invitation-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/sessions" : {
+      "get" : {
+        "operationId" : "findActiveSessions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ActiveSession"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "active-session-controller" ]
       }
     },
     "/api/v1/admin/versions" : {

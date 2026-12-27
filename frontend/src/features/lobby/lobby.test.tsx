@@ -345,6 +345,12 @@ describe("what every member can do", () => {
     expect(screen.getByText(/closed for good/)).toBeInTheDocument();
   });
 
+  test("the last one learns that the running game ends", async () => {
+    await openLobby({ members: [mia], status: "IN_GAME" });
+    fireEvent.click(getButton("Leave lobby"));
+    expect(screen.getByText(/the running game ends/)).toBeInTheDocument();
+  });
+
   test("leaving that did not work can be tried again", async () => {
     const { hub } = await openLobby();
     hub.answers[leaveCall] = () => createProblem(500, "INTERNAL_ERROR");

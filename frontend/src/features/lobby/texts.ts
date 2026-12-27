@@ -89,6 +89,8 @@ export const lobbyTexts = defineTexts(
       `${nextHost} ist am längsten dabei und wird dann der Host.`,
     leaveAsLast:
       "Außer dir ist niemand hier. Die Lobby wird dann endgültig geschlossen.",
+    leaveAsLastInGame:
+      "Außer dir ist niemand hier. Die Lobby wird dann endgültig geschlossen, und das laufende Spiel endet ohne Ergebnis.",
 
     // Game
     game: "Spiel",
@@ -194,6 +196,8 @@ export const lobbyTexts = defineTexts(
       `${nextHost} has been here the longest and then becomes the host.`,
     leaveAsLast:
       "Nobody is here except you. The lobby is then closed for good.",
+    leaveAsLastInGame:
+      "Nobody is here except you. The lobby is then closed for good, and the running game ends without a result.",
 
     game: "Game",
     changeGame: "Change game",
