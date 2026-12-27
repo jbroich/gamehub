@@ -1,29 +1,29 @@
 :root {
-  color-scheme: light;
-  --color-bg: #f8f9ff;
-  --color-sidebar: #f6f7ff;
-  --color-surface: white;
-  --color-surface-raised: #f1eeff;
-  --color-border: #d6d8e8;
-  --color-border-subtle: #e5e5f1;
-  --color-text: #191833;
-  --color-text-muted: #5d5e79;
-  --color-accent: #5c3ce1;
-  --color-accent-deep: #4d2ecf;
+  color-scheme: light dark;
+  --color-bg: light-dark(#f8f9ff, #0c0d1a);
+  --color-sidebar: light-dark(#f6f7ff, #101222);
+  --color-surface: light-dark(white, #17192c);
+  --color-surface-raised: light-dark(#f1eeff, #282945);
+  --color-border: light-dark(#d6d8e8, #414361);
+  --color-border-subtle: light-dark(#e5e5f1, #2b2e49);
+  --color-text: light-dark(#191833, #f7f6ff);
+  --color-text-muted: light-dark(#5d5e79, #c0c1db);
+  --color-accent: light-dark(#5c3ce1, #baabff);
+  --color-accent-deep: light-dark(#4d2ecf, #5735d8);
   --color-ink: white;
-  --color-error: #bd2e60;
-  --color-success: #0b7563;
-  --color-warning: #bf1f58;
-  --color-glass: #ffffffde;
-  --color-shadow: #3223730d;
-  --color-rim: #27213912;
-  --color-violet: #edeaff;
-  --color-sky: #e8e4ff;
-  --color-cloud: #d9e3ff;
-  --color-mist: #e6e3ffde;
-  --color-caption: #554f80;
-  --color-ready: #d7f6ec;
-  --color-scrim: #211b4870;
+  --color-error: light-dark(#bd2e60, #ff98ac);
+  --color-success: light-dark(#0b7563, #64ebcd);
+  --color-warning: light-dark(#bf1f58, #ff82aa);
+  --color-glass: light-dark(#ffffffde, #141530e6);
+  --color-shadow: light-dark(#3223730d, #03041440);
+  --color-rim: light-dark(#27213912, #c9ceff1c);
+  --color-violet: light-dark(#edeaff, #252044);
+  --color-sky: light-dark(#e8e4ff, #201d46);
+  --color-cloud: light-dark(#d9e3ff, #141a3b);
+  --color-mist: light-dark(#e6e3ffde, #211e49e6);
+  --color-caption: light-dark(#554f80, #d2ceff);
+  --color-ready: light-dark(#d7f6ec, #143b40);
+  --color-scrim: light-dark(#211b4870, #020415ac);
   --color-chip: #8654f9;
   --color-coral: #ff4764;
   --color-aqua: #00bfb9;
@@ -53,8 +53,14 @@
   --tile-width: 14rem;
   --gutter: clamp(var(--space-4), 5.75vw, 6rem);
   --shadow: 0 var(--space-2) var(--space-6) var(--color-shadow);
-  --raised: 0 var(--space-2) var(--space-4) #5732ed25;
-  --button-face: #6343ed;
+  --raised: 0 var(--space-2) var(--space-4) light-dark(#5732ed25, #05031952);
+  --button-face: light-dark(#6343ed, #7050f0);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 @media (width < 62rem) {
   :root {

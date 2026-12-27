@@ -22,7 +22,7 @@
     1rem/1.5 Outfit,
     sans-serif;
   height: auto;
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 #keycloak-bg .pf-v5-c-login {
@@ -62,6 +62,11 @@
     black 46%,
     transparent
   );
+}
+@media (prefers-color-scheme: dark) {
+  .pf-v5-c-login::before {
+    background-image: url("../brand/sky-night.webp");
+  }
 }
 .pf-v5-c-login::after {
   height: calc(var(--scene-height) * 0.79);

@@ -34,6 +34,12 @@ Nobody can register. To create an account, log in as `admin`, open **Einladungen
 - Reload the realm: `docker compose up --wait --force-recreate keycloak`. Users created in Keycloak are lost.
 - Check the environment (Bash with `curl` and `jq`): `./scripts/check-local-env.sh`
 
+### GameHub appearance
+
+Sky follows the system color scheme until you choose light or dark mode with the
+sun or moon button in the header. The hub remembers your choice in this browser.
+The Keycloak login page runs on its own origin and follows the system setting.
+
 ### GameHub login theme
 
 Open the login from the hub to preview the theme in German or English. Only the
