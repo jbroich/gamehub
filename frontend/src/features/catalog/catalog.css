@@ -21,6 +21,9 @@
   background: url("/sky.webp") center 55% / cover no-repeat;
   mask-image: linear-gradient(90deg, transparent, black 45%);
 }
+:root[data-theme="dark"] .sky::before {
+  background-image: url("/sky-night.webp");
+}
 .sky::after {
   background: linear-gradient(
     110deg,

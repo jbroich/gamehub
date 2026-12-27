@@ -7,6 +7,7 @@ import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
 import { useLoginUrl } from "./login/useLoginUrl";
 import { ErrorMessage } from "./ui/states";
+import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { Icon } from "./ui/Icon";
 import { commonTexts } from "./ui/texts";
 
@@ -153,6 +154,7 @@ export function Layout() {
           )}
         </nav>
         <div className="account">
+          <ThemeSwitch />
           {login.state !== "LOGGED_IN" && <LanguageSwitch />}
           {login.state === "LOGGED_IN" && (
             <details

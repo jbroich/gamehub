@@ -173,6 +173,26 @@ main:focus,
 .account .button .icon {
   width: 1rem;
 }
+.account .theme-switch {
+  width: var(--space-10);
+  height: var(--space-10);
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  border-color: var(--color-rim);
+  border-radius: var(--round);
+}
+.theme-switch:enabled:hover {
+  color: var(--color-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch:hover .icon {
+    transform: rotate(-15deg);
+  }
+  .theme-switch .icon {
+    transition: transform 0.2s ease-out;
+  }
+}
 .account .language {
   border-radius: var(--round);
   border: 1px solid var(--color-rim);
@@ -1032,6 +1052,23 @@ input::placeholder {
   }
 }
 @media (width<26rem) {
+  .account .theme-switch {
+    width: var(--space-8);
+    height: var(--space-8);
+  }
+  .header .account .button.primary {
+    padding-inline: var(--space-2);
+  }
+  .header:has(.account > .language) .brand {
+    gap: var(--space-1);
+    font-size: 1.1rem;
+  }
+  .header:has(.account > .language) .brand::before {
+    width: var(--space-6);
+  }
+  .account > .language button {
+    min-width: var(--space-6);
+  }
   .header nav a .icon {
     display: none;
   }
