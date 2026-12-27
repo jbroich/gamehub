@@ -6,6 +6,16 @@ export const invitationsTexts = defineTexts(
     title: "Einladungen",
     explanation:
       "Ein Konto gibt es nur auf Einladung. Jeder Link gilt für eine Person und sieben Tage.",
+    role: "Rolle",
+    roles: { PLAYER: "Spieler", DEVELOPER: "Entwickler", ADMIN: "Admin" },
+    aboutRoles: {
+      PLAYER: "Kann mitspielen.",
+      DEVELOPER: "Kann mitspielen und eigene Spiele einreichen.",
+      ADMIN:
+        "Kann alles: Spiele freigeben, Runden abbrechen und weitere Leute einladen, auch als Admin.",
+    },
+    adminWarning:
+      "Wer diesen Link öffnet, bekommt alle Rechte. Schick ihn nur direkt an die Person, nicht in eine Gruppe.",
     create: "Einladung erstellen",
     newLink: "Link für die neue Einladung",
     newLinkHint:
@@ -30,6 +40,16 @@ export const invitationsTexts = defineTexts(
     title: "Invitations",
     explanation:
       "Accounts are by invitation only. Every link is for one person and lasts seven days.",
+    role: "Role",
+    roles: { PLAYER: "Player", DEVELOPER: "Developer", ADMIN: "Admin" },
+    aboutRoles: {
+      PLAYER: "Can play.",
+      DEVELOPER: "Can play and submit own games.",
+      ADMIN:
+        "Can do everything: approve games, cancel sessions and invite others, also as admins.",
+    },
+    adminWarning:
+      "Whoever opens this link gets all rights. Only send it to the person directly, not to a group.",
     create: "Create invitation",
     newLink: "Link for the new invitation",
     newLinkHint: "Pass the link on now, it is only shown this once.",

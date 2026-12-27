@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.HubTest;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.boot.logging.LoggingSystem;
@@ -26,7 +28,12 @@ class InvitationTest extends HubTest {
     private LoggingSystem loggingSystem;
 
     private JsonNode createInvitation() {
-        var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", null);
+        return createInvitation("PLAYER");
+    }
+
+    private JsonNode createInvitation(String role) {
+        var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", """
+                {"role":"%s"}""".formatted(role));
         assertThat(answer.status()).isEqualTo(201);
         return answer.parseJson();
     }
@@ -59,6 +66,41 @@ class InvitationTest extends HubTest {
                 .extracting(Map.Entry::getKey)
                 .contains("username")
                 .doesNotContain("email", "firstName", "lastName", "attributes");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DEVELOPER, DEVELOPER;PLAYER", "ADMIN, ADMIN;DEVELOPER;PLAYER"})
+    void theNewAccountHasTheRoleOfTheInvitation(String invitedRole, String expectedRoles) {
+        var username = "new-" + invitedRole.toLowerCase(Locale.ROOT);
+        var invitation = createInvitation(invitedRole);
+        assertThat(invitation.path("invitation").path("role").asString()).isEqualTo(invitedRole);
+
+        assertThat(redeem(getCodeOf(invitation), username, PASSWORD).status()).isEqualTo(204);
+
+        var me = openBrowser().login(username, PASSWORD).callApi("/api/v1/me").parseJson();
+        assertThat(me.path("roles").valueStream().map(JsonNode::asString))
+                .containsExactlyInAnyOrder(expectedRoles.split(";"));
+    }
+
+    /** Whoever is invited must not be able to choose. */
+    @Test
+    void theInvitedPersonCannotAskForMore() {
+        var code = getCodeOf(createInvitation());
+
+        openBrowser().callApi("POST", "/api/v1/invitations/redeem", """
+                {"code":"%s","username":"greedy","password":"%s","role":"ADMIN"}""".formatted(code, PASSWORD));
+
+        var greedy = openBrowser().login("greedy", PASSWORD);
+        assertThat(greedy.callApi("/api/v1/me").parseJson().path("roles").toString())
+                .isEqualTo("[\"PLAYER\"]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"role\":null}", "{\"role\":\"OWNER\"}"})
+    void anInvitationNeedsAKnownRole(String request) {
+        var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", request);
+
+        assertThat(answer.status()).isEqualTo(400);
     }
 
     /** Somebody may look for an error with more detailed logs. */
@@ -188,7 +230,13 @@ class InvitationTest extends HubTest {
         var stranger = openBrowser();
 
         assertThat(player.callApi(invitationPath).status()).isEqualTo(403);
-        assertThat(player.callApi("POST", invitationPath, null).status()).isEqualTo(403);
+        var forAnAdmin = "{\"role\":\"ADMIN\"}";
+        assertThat(player.callApi("POST", invitationPath, forAnAdmin).status()).isEqualTo(403);
+        assertThat(openBrowser()
+                        .login("dev")
+                        .callApi("POST", invitationPath, forAnAdmin)
+                        .status())
+                .isEqualTo(403);
         assertThat(player.callApi("DELETE", onePath, null).status()).isEqualTo(403);
         assertThat(stranger.callApi(invitationPath).status()).isEqualTo(401);
         assertThat(stranger.callApi("POST", invitationPath, null).status()).isIn(401, 403);

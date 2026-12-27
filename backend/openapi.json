@@ -222,9 +222,23 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
+            "type" : "string"
           }
         },
-        "required" : [ "createdAt", "expiresAt", "id" ],
+        "required" : [ "createdAt", "expiresAt", "id", "role" ],
+        "type" : "object"
+      },
+      "InvitationRequest" : {
+        "properties" : {
+          "role" : {
+            "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "role" ],
         "type" : "object"
       },
       "JsonNode" : { },
@@ -654,6 +668,16 @@
       },
       "post" : {
         "operationId" : "createInvitation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "201" : {
             "content" : {

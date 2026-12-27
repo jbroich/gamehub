@@ -1,5 +1,6 @@
 package dev.gamehub.user.invitation;
 
+import dev.gamehub.platform.ProblemException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,10 +25,13 @@ class InvitationAdminController {
         this.invitationService = invitationService;
     }
 
-    record InvitationDetails(UUID id, Instant createdAt, Instant expiresAt) {
+    record InvitationRequest(InvitedRole role) {}
+
+    record InvitationDetails(UUID id, InvitedRole role, Instant createdAt, Instant expiresAt) {
 
         static InvitationDetails of(Invitation invitation) {
-            return new InvitationDetails(invitation.getId(), invitation.getCreatedAt(), invitation.getExpiresAt());
+            return new InvitationDetails(
+                    invitation.getId(), invitation.getRole(), invitation.getCreatedAt(), invitation.getExpiresAt());
         }
     }
 
@@ -48,8 +53,12 @@ class InvitationAdminController {
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    NewInvitation createInvitation() {
-        var created = invitationService.createInvitation();
+    NewInvitation createInvitation(@RequestBody InvitationRequest invitationRequest) {
+        if (invitationRequest.role() == null) {
+            throw new ProblemException(
+                    HttpStatus.BAD_REQUEST, "REQUEST_INVALID", "An invitation needs a role for the new account");
+        }
+        var created = invitationService.createInvitation(invitationRequest.role());
         return new NewInvitation(
                 InvitationDetails.of(created.invitation()), created.code().value());
     }

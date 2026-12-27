@@ -234,9 +234,9 @@ Friends improve their games while the group plays them. Requested by the project
 If players only close the game without leaving the lobby, the game itself decides when to give up. The guide for developers says so.
 
 ### 6.7 Roles for invitations (S), after 6.2
-- [ ] An admin chooses whether an invitation is for a player, a developer or an admin
-- [ ] The new account has this role right away
-- [ ] The hub cannot give more rights in Keycloak than that
+- [x] An admin chooses whether an invitation is for a player, a developer or an admin
+- [x] The new account has this role right away
+- [x] The hub needs no further rights in Keycloak for that
 
 ## Coverage of the MVP Steps
 

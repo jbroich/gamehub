@@ -508,7 +508,7 @@ Argo CD manages the namespace and its rules, not the instances. Instances carry 
 
 ### 8.4 Roles
 
-`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (invite, approve, disable, abort sessions). The roles come from Keycloak. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
+`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (invite, approve, disable, abort sessions). An invitation says which role the new account gets, and admins get `DEVELOPER` as well. The hub needs no further rights in Keycloak for that. Later changes are made in Keycloak, where the roles come from. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
 
 ## 9. Data Model
 
@@ -519,7 +519,7 @@ All times are in UTC, primary keys are UUIDs.
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`user_account.invitation`**
-`id`, `code_hash` (unique), `created_at`, `expires_at`, `claimed_at` (set while the account is created)
+`id`, `code_hash` (unique), `role` (`PLAYER`, `DEVELOPER`, `ADMIN`), `created_at`, `expires_at`, `claimed_at` (set while the account is created)
 Deleted once it was used, so nobody can see later who was invited (ADR 022).
 
 **`registry.game`**

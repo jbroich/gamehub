@@ -5,6 +5,7 @@ import {
   findOpenInvitations,
   revokeInvitation,
   type InvitationDetails,
+  type Role,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
@@ -27,6 +28,9 @@ export function InvitationsPage() {
   );
 }
 
+/** The one with the fewest rights comes first and is chosen at the start. */
+const roles: Role[] = ["PLAYER", "DEVELOPER", "ADMIN"];
+
 function Invitations() {
   const texts = useTexts(invitationsTexts);
   const openInvitations = useLoading(findOpenInvitations);
@@ -36,14 +40,18 @@ function Invitations() {
   /** Only here, because the hub does not know it anymore. */
   const [newCode, setNewCode] = useState<string>();
 
+  const [role, setRole] = useState<Role>("PLAYER");
+
   async function create() {
     setNewCode(undefined);
     await change(
       async (csrf) => {
-        setNewCode(await createInvitation(csrf));
+        setNewCode(await createInvitation(csrf, role));
       },
       { what: "created" },
     );
+    // Nobody should invite a second admin by accident.
+    setRole("PLAYER");
   }
 
   async function revoke(invitationId: string) {
@@ -58,6 +66,32 @@ function Invitations() {
     <>
       <div className="panel">
         <p>{texts.explanation}</p>
+        <fieldset className="role-choice" disabled={isRunning}>
+          <legend>{texts.role}</legend>
+          {roles.map((choice) => (
+            <label key={choice}>
+              <input
+                type="radio"
+                name="role"
+                value={choice}
+                checked={role === choice}
+                aria-describedby={`about-${choice}`}
+                onChange={() => setRole(choice)}
+              />
+              <span>
+                {texts.roles[choice]}
+                <span id={`about-${choice}`} className="muted">
+                  {texts.aboutRoles[choice]}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {role === "ADMIN" && (
+          <p className="waiting" role="status">
+            {texts.adminWarning}
+          </p>
+        )}
         <button
           type="button"
           className="primary"
@@ -166,13 +200,14 @@ function OpenInvitations({
     <div className="panel">
       <WideTable
         label={texts.openTitle}
-        headings={[texts.createdAt, texts.expiresAt, texts.actions]}
+        headings={[texts.createdAt, texts.role, texts.expiresAt, texts.actions]}
       >
-        {invitations.map(({ id, createdAt, expiresAt }) => (
+        {invitations.map(({ id, role, createdAt, expiresAt }) => (
           <tr key={id}>
             <th scope="row" id={`created-${id}`}>
               <PointInTime instant={createdAt} />
             </th>
+            <td>{texts.roles[role]}</td>
             <td>
               <PointInTime instant={expiresAt} />
             </td>

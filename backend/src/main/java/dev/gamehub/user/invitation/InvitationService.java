@@ -3,6 +3,7 @@ package dev.gamehub.user.invitation;
 import dev.gamehub.platform.ProblemException;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,11 +36,11 @@ class InvitationService {
     record CreatedInvitation(Invitation invitation, InvitationCode code) {}
 
     @Transactional
-    CreatedInvitation createInvitation() {
+    CreatedInvitation createInvitation(InvitedRole role) {
         var now = clock.instant();
         invitationRepository.deleteExpired(now);
         var code = InvitationCode.generate();
-        var invitation = new Invitation(code, now, now.plus(properties.lifetime()));
+        var invitation = new Invitation(code, role, now, now.plus(properties.lifetime()));
         invitationRepository.save(invitation);
         return new CreatedInvitation(invitation, code);
     }
@@ -69,16 +70,23 @@ class InvitationService {
      */
     void redeemInvitation(InvitationCode code, String username, String password) {
         var codeHash = code.calculateHash();
-        var claimed = transactionTemplate.execute(transaction -> invitationRepository.claim(codeHash, clock.instant()));
-        if (claimed == 0) throw createInvalidInvitation();
+        var role = transactionTemplate
+                .execute(transaction -> claimInvitation(codeHash))
+                .orElseThrow(InvitationService::createInvalidInvitation);
         try {
-            keycloakAccounts.createAccount(username, password);
+            keycloakAccounts.createAccount(username, password, role.getAdditionalKeycloakRoles());
         } catch (RuntimeException exception) {
             // Another username or password may work.
             transactionTemplate.executeWithoutResult(transaction -> invitationRepository.release(codeHash));
             throw exception;
         }
         transactionTemplate.executeWithoutResult(transaction -> invitationRepository.deleteUsed(codeHash));
+    }
+
+    /** Returns nothing if the invitation is not open anymore. */
+    private Optional<InvitedRole> claimInvitation(String codeHash) {
+        var claimed = invitationRepository.claim(codeHash, clock.instant());
+        return claimed == 0 ? Optional.empty() : Optional.of(invitationRepository.getRole(codeHash));
     }
 
     /** Always the same answer, whatever is wrong with the code. */

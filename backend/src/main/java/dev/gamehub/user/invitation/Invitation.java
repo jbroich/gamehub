@@ -1,6 +1,8 @@
 package dev.gamehub.user.invitation;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -19,21 +21,29 @@ class Invitation {
     @JdbcTypeCode(SqlTypes.CHAR)
     private String codeHash;
 
+    @Enumerated(EnumType.STRING)
+    private InvitedRole role;
+
     private Instant createdAt;
     private Instant expiresAt;
     private Instant claimedAt;
 
     protected Invitation() {}
 
-    Invitation(InvitationCode code, Instant createdAt, Instant expiresAt) {
+    Invitation(InvitationCode code, InvitedRole role, Instant createdAt, Instant expiresAt) {
         this.id = UUID.randomUUID();
         this.codeHash = code.calculateHash();
+        this.role = role;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
     }
 
     UUID getId() {
         return id;
+    }
+
+    InvitedRole getRole() {
+        return role;
     }
 
     Instant getCreatedAt() {
