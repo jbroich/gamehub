@@ -193,10 +193,12 @@ In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL
 Everything on the VPS comes from `gitops`, except for K3s, Argo CD and the firewall. The restore was rehearsed there from Cloudflare R2, and the copies of the encryption password and of the Sealed Secrets key outside the server were checked. Setting up an empty server was only rehearsed in parts: the tests in `gitops` restore the data into a new database, but not a whole server at once.
 
 ### 6.2 Hub delivery (M), after 5.1, 5.2 and 6.1
-- [ ] A merge to `main` writes the new digest to `gitops` and is rolled out without manual work
-- [ ] The CI key can only write to `gitops` and can only be used on `main`
-- [ ] A running session survives the deployment
-- [ ] Argo CD does not delete any game instances
+- [x] A merge to `main` writes the new digest to `gitops` and is rolled out without manual work
+- [x] The CI key can only write to `gitops` and can only be used on `main`
+- [x] A running session survives the deployment
+- [x] Argo CD does not delete any game instances
+
+Seen on the VPS with the first real delivery: the pipeline changed one line in `gitops`, Argo CD replaced the hub, the new one was ready after 18 seconds, and the round of the quiz that was running went on in the same pod.
 
 The repository is public since 2026-12-27, and a ruleset with required checks protects `main`. The key for `gitops` is a secret of the environment `gitops`, which only `main` may use.
 
@@ -258,4 +260,4 @@ In the suggested order, to be broken down after acceptance:
 | 3 | Done |
 | 4 | Done |
 | 5 | Done |
-| 6 | In progress: 6.1 done |
+| 6 | In progress: 6.1 and 6.2 done |
