@@ -6,9 +6,9 @@ import { GamePage } from "./features/catalog/GamePage";
 import { DeveloperGamePage } from "./features/developer/DeveloperGamePage";
 import { DeveloperPage } from "./features/developer/DeveloperPage";
 import { InvitationPage } from "./features/invitations/InvitationPage";
-import { InvitationsPage } from "./features/invitations/InvitationsPage";
 import { JoinPage } from "./features/lobby/JoinPage";
 import { LobbyPage } from "./features/lobby/LobbyPage";
+import { PeoplePage } from "./features/people/PeoplePage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { LanguageProvider } from "./i18n/language";
 import { Layout } from "./Layout";
@@ -37,7 +37,7 @@ export function App({
                 element={<DeveloperGamePage />}
               />
               <Route path="admin" element={<AdminPage />} />
-              <Route path="invitations" element={<InvitationsPage />} />
+              <Route path="people" element={<PeoplePage />} />
               <Route path="invitation" element={<InvitationPage />} />
               <Route
                 path="profile"

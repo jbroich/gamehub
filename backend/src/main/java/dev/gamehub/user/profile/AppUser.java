@@ -33,6 +33,10 @@ class AppUser {
         return id;
     }
 
+    String getKeycloakSubject() {
+        return keycloakSubject;
+    }
+
     String getDisplayName() {
         return displayName;
     }

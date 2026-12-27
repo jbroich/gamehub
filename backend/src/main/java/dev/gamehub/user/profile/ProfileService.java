@@ -78,6 +78,13 @@ public class ProfileService {
                 .collect(Collectors.toMap(AppUser::getId, AppUser::getDisplayName));
     }
 
+    /** Accounts that have never logged in are missing. */
+    @Transactional(readOnly = true)
+    public Map<String, String> findDisplayNamesByKeycloakSubject(Collection<String> keycloakSubjects) {
+        return userRepository.findByKeycloakSubjectIn(keycloakSubjects).stream()
+                .collect(Collectors.toMap(AppUser::getKeycloakSubject, AppUser::getDisplayName));
+    }
+
     @Transactional(readOnly = true)
     public UUID getUserId(String keycloakSubject) {
         return findUser(keycloakSubject).getId();

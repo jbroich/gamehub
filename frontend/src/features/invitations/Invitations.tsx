@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   createInvitation,
@@ -8,31 +8,21 @@ import {
   type Role,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
-import { RequireLogin } from "../../login/RequireLogin";
 import { useListChange } from "../../login/useListChange";
 import { ChangeResult } from "../../ui/ChangeResult";
+import { Choice } from "../../ui/Choice";
 import { Icon } from "../../ui/Icon";
 import { PointInTime } from "../../ui/PointInTime";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { WideTable } from "../../ui/WideTable";
+import { roles, roleTexts } from "../accounts/roles";
 import { invitationsTexts } from "./texts";
 
-export function InvitationsPage() {
+/** For admins. */
+export function Invitations() {
   const texts = useTexts(invitationsTexts);
-  return (
-    <>
-      <h1>{texts.title}</h1>
-      <RequireLogin role="ADMIN">{() => <Invitations />}</RequireLogin>
-    </>
-  );
-}
-
-/** The one with the fewest rights comes first and is chosen at the start. */
-const roles: Role[] = ["PLAYER", "DEVELOPER", "ADMIN"];
-
-function Invitations() {
-  const texts = useTexts(invitationsTexts);
+  const roleText = useTexts(roleTexts);
   const openInvitations = useLoading(findOpenInvitations);
   const { isRunning, error, done, change } = useListChange<{
     what: "created" | "revoked";
@@ -71,60 +61,63 @@ function Invitations() {
 
   return (
     <>
-      <div className="panel">
-        <p>{texts.explanation}</p>
-        <div className="columns">
-          <fieldset className="choices" disabled={isRunning}>
-            <legend>{texts.audience}</legend>
-            <Choice
-              name="audience"
-              label={texts.onePerson}
-              description={texts.aboutOnePerson}
-              isChosen={!isForGroup}
-              onChoose={() => chooseAudience(false)}
-            />
-            <Choice
-              name="audience"
-              label={texts.group}
-              description={texts.aboutGroup}
-              isChosen={isForGroup}
-              onChoose={() => chooseAudience(true)}
-            />
-          </fieldset>
-          <fieldset className="choices" disabled={isRunning}>
-            <legend>{texts.role}</legend>
-            {roles
-              .filter((choice) => !isForGroup || choice !== "ADMIN")
-              .map((choice) => (
-                <Choice
-                  key={choice}
-                  name="role"
-                  label={texts.roles[choice]}
-                  description={texts.aboutRoles[choice]}
-                  isChosen={role === choice}
-                  onChoose={() => setRole(choice)}
-                />
-              ))}
-          </fieldset>
+      <section className="admin-section">
+        <h2>{texts.title}</h2>
+        <div className="panel">
+          <p>{texts.explanation}</p>
+          <div className="columns">
+            <fieldset className="choices" disabled={isRunning}>
+              <legend>{texts.audience}</legend>
+              <Choice
+                name="audience"
+                label={texts.onePerson}
+                description={texts.aboutOnePerson}
+                isChosen={!isForGroup}
+                onChoose={() => chooseAudience(false)}
+              />
+              <Choice
+                name="audience"
+                label={texts.group}
+                description={texts.aboutGroup}
+                isChosen={isForGroup}
+                onChoose={() => chooseAudience(true)}
+              />
+            </fieldset>
+            <fieldset className="choices" disabled={isRunning}>
+              <legend>{roleText.role}</legend>
+              {roles
+                .filter((choice) => !isForGroup || choice !== "ADMIN")
+                .map((choice) => (
+                  <Choice
+                    key={choice}
+                    name="role"
+                    label={roleText.names[choice]}
+                    description={roleText.descriptions[choice]}
+                    isChosen={role === choice}
+                    onChoose={() => setRole(choice)}
+                  />
+                ))}
+            </fieldset>
+          </div>
+          {role === "ADMIN" && (
+            <p className="waiting" role="status">
+              {texts.adminWarning}
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary"
+            disabled={isRunning}
+            onClick={() => void create()}
+          >
+            {texts.create}
+          </button>
+          <ChangeResult error={error}>
+            {done && texts.done[done.what]}
+          </ChangeResult>
+          {newCode !== undefined && <NewLink key={newCode} code={newCode} />}
         </div>
-        {role === "ADMIN" && (
-          <p className="waiting" role="status">
-            {texts.adminWarning}
-          </p>
-        )}
-        <button
-          type="button"
-          className="primary"
-          disabled={isRunning}
-          onClick={() => void create()}
-        >
-          {texts.create}
-        </button>
-        <ChangeResult error={error}>
-          {done && texts.done[done.what]}
-        </ChangeResult>
-        {newCode !== undefined && <NewLink key={newCode} code={newCode} />}
-      </div>
+      </section>
       <section className="admin-section">
         <h2>{texts.openTitle}</h2>
         <LoadedContent {...openInvitations}>
@@ -138,40 +131,6 @@ function Invitations() {
         </LoadedContent>
       </section>
     </>
-  );
-}
-
-function Choice({
-  name,
-  label,
-  description,
-  isChosen,
-  onChoose,
-}: {
-  /** The same for all choices that belong together. */
-  name: string;
-  label: string;
-  description: string;
-  isChosen: boolean;
-  onChoose: () => void;
-}) {
-  const descriptionId = useId();
-  return (
-    <label>
-      <input
-        type="radio"
-        name={name}
-        checked={isChosen}
-        aria-describedby={descriptionId}
-        onChange={onChoose}
-      />
-      <span>
-        {label}
-        <span id={descriptionId} className="muted">
-          {description}
-        </span>
-      </span>
-    </label>
   );
 }
 
@@ -243,6 +202,7 @@ function OpenInvitations({
   onRevoke: (invitationId: string) => void;
 }) {
   const texts = useTexts(invitationsTexts);
+  const roleText = useTexts(roleTexts);
   if (invitations.length === 0) {
     return (
       <EmptyMessage>
@@ -256,7 +216,7 @@ function OpenInvitations({
         label={texts.openTitle}
         headings={[
           texts.createdAt,
-          texts.role,
+          roleText.role,
           texts.uses,
           texts.expiresAt,
           texts.actions,
@@ -268,7 +228,7 @@ function OpenInvitations({
               <th scope="row" id={`created-${id}`}>
                 <PointInTime instant={createdAt} />
               </th>
-              <td>{texts.roles[role]}</td>
+              <td>{roleText.names[role]}</td>
               <td>
                 {maxUses === 1
                   ? texts.onePerson

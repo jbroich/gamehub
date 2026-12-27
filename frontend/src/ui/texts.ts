@@ -59,7 +59,9 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Ein Passwort hat mindestens 8 Zeichen und ist nicht der Benutzername.",
     PASSWORDS_DIFFERENT: "Die beiden Passwörter sind nicht gleich.",
     LOGIN_SERVICE_UNAVAILABLE:
-      "Der Anmeldedienst antwortet gerade nicht. Die Einladung gilt weiter, bitte versuche es gleich noch einmal.",
+      "Der Anmeldedienst antwortet gerade nicht. Es ist noch nichts passiert, bitte versuche es gleich noch einmal.",
+    ACCOUNT_NOT_FOUND:
+      "Dieses Konto gibt es nicht mehr. Vielleicht wurde es gerade gelöscht.",
     LOBBY_FULL: "Diese Lobby ist voll.",
     REMOVED_FROM_LOBBY:
       "Der Host hat dich aus dieser Lobby entfernt. Du kannst ihr nicht mehr beitreten.",
@@ -117,7 +119,9 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "A password has at least 8 characters and is not the username.",
     PASSWORDS_DIFFERENT: "The two passwords are not the same.",
     LOGIN_SERVICE_UNAVAILABLE:
-      "The login service does not answer at the moment. The invitation is still valid, please try again shortly.",
+      "The login service does not answer at the moment. Nothing has happened yet, please try again shortly.",
+    ACCOUNT_NOT_FOUND:
+      "This account no longer exists. Maybe it has just been deleted.",
     LOBBY_FULL: "This lobby is full.",
     REMOVED_FROM_LOBBY:
       "The host removed you from this lobby. You cannot join it anymore.",

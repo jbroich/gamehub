@@ -28,6 +28,7 @@ describe("for admins", () => {
     const hub = startHub({ roles: ["PLAYER", "ADMIN"] });
     const open = [invitation];
     hub.answers["GET /admin/invitations"] = () => Response.json(open);
+    hub.answers["GET /admin/accounts"] = () => Response.json([]);
     hub.answers["POST /admin/invitations"] = () => {
       const created = {
         ...invitation,
@@ -47,7 +48,9 @@ describe("for admins", () => {
   }
 
   const findRows = async () =>
-    within(await screen.findByRole("table")).getAllByRole("row").length - 1;
+    within(
+      await screen.findByRole("region", { name: "Open invitations" }),
+    ).getAllByRole("row").length - 1;
 
   test("a new invitation shows its link", async () => {
     startHubWithInvitations();
@@ -57,7 +60,7 @@ describe("for admins", () => {
       value: { writeText },
     });
     openPage("/");
-    fireEvent.click(await screen.findByRole("link", { name: "Invitations" }));
+    fireEvent.click(await screen.findByRole("link", { name: "People" }));
     fireEvent.click(await findButton("Create invitation"));
 
     const link = "http://localhost:3000/invitation#secret-code";
@@ -76,7 +79,7 @@ describe("for admins", () => {
   test("a player is invited unless somebody chooses another role", async () => {
     const hub = startHubWithInvitations();
     const createCall = "POST /admin/invitations";
-    openPage("/invitations");
+    openPage("/people");
     fireEvent.click(await findButton("Create invitation"));
     await screen.findByLabelText("Link for the new invitation");
     expect(hub.bodies[createCall]).toEqual({
@@ -96,7 +99,7 @@ describe("for admins", () => {
 
   test("inviting an admin comes with a warning", async () => {
     const hub = startHubWithInvitations();
-    openPage("/invitations");
+    openPage("/people");
     await findButton("Create invitation");
     expect(screen.queryByText(/gets all rights/)).not.toBeInTheDocument();
 
@@ -115,7 +118,7 @@ describe("for admins", () => {
 
   test("a group gets one link, but no admins", async () => {
     const hub = startHubWithInvitations();
-    openPage("/invitations");
+    openPage("/people");
     await findButton("Create invitation");
     fireEvent.click(screen.getByLabelText(/^Admin/));
 
@@ -135,7 +138,7 @@ describe("for admins", () => {
     const hub = startHubWithInvitations();
     hub.answers["GET /admin/invitations"] = () =>
       Response.json([{ ...invitation, maxUses: 20, useCount: 3 }]);
-    openPage("/invitations");
+    openPage("/people");
     expect(
       await screen.findByText("Group, 3 of 20 joined"),
     ).toBeInTheDocument();
@@ -143,7 +146,7 @@ describe("for admins", () => {
 
   test("an invitation can be revoked", async () => {
     startHubWithInvitations();
-    openPage("/invitations");
+    openPage("/people");
     fireEvent.click(await screen.findByRole("button", { name: /^Revoke Dec/ }));
     expect(
       await screen.findByText(/The invitation is revoked/),
@@ -159,7 +162,7 @@ describe("for admins", () => {
       hub.answers["GET /admin/invitations"] = () => Response.json([]);
       return createProblem(404, "INVITATION_NOT_FOUND");
     };
-    openPage("/invitations");
+    openPage("/people");
     fireEvent.click(await screen.findByRole("button", { name: /^Revoke Dec/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Maybe somebody has just created an account",
@@ -171,12 +174,12 @@ describe("for admins", () => {
 
   test("players do not see the page", async () => {
     startHub();
-    openPage("/invitations");
+    openPage("/people");
     expect(
       await screen.findByText("You are not allowed to see this page."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Invitations" }),
+      screen.queryByRole("link", { name: "People" }),
     ).not.toBeInTheDocument();
   });
 });

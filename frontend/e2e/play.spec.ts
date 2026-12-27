@@ -147,7 +147,7 @@ test("an admin invites a friend, who creates an account and logs in", async ({
   browser,
 }) => {
   const admin = await logIn(browser, "admin");
-  await admin.getByRole("link", { name: "Einladungen" }).click();
+  await admin.getByRole("link", { name: "Leute" }).click();
   await admin.getByRole("button", { name: "Einladung erstellen" }).click();
   const link = await admin
     .getByLabel("Link für die neue Einladung")

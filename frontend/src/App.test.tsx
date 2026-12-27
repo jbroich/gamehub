@@ -95,7 +95,7 @@ describe("navigation", () => {
     },
     {
       roles: ["PLAYER", "ADMIN"],
-      links: ["Games", "Favorites", "Lobby", "Approvals", "Invitations"],
+      links: ["Games", "Favorites", "Lobby", "Approvals", "People"],
     },
   ] as const)("$roles see $links", async ({ roles, links }) => {
     startHub({ roles: [...roles] });

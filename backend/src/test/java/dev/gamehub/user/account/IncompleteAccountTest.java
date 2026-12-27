@@ -1,4 +1,4 @@
-package dev.gamehub.user.invitation;
+package dev.gamehub.user.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,7 +13,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,10 +69,9 @@ class IncompleteAccountTest {
         var keycloak = new HubProperties.Keycloak(
                 URI.create(address + "/realm"), "hub", "secret", Duration.ofSeconds(2), Duration.ofSeconds(2));
         var hubProperties = new HubProperties(URI.create("http://hub.example.test"), Duration.ofDays(1), keycloak);
-        var invitationProperties = new InvitationProperties(
-                Duration.ofDays(7), Duration.ofMinutes(15), 20, URI.create(address + "/admin"), "accounts", "secret");
-        new KeycloakAccounts(hubProperties, invitationProperties)
-                .createAccount("lena", "correct horse", Set.of("DEVELOPER"));
+        var adminProperties = new KeycloakAdminProperties(URI.create(address + "/admin"), "accounts", "secret");
+        new KeycloakAccounts(hubProperties, adminProperties)
+                .createAccount("lena", "correct horse", AccountRole.DEVELOPER);
     }
 
     @Test
