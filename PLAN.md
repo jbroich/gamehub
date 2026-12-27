@@ -164,10 +164,12 @@ The tests run against the same K3s version as on the VPS, including its Traefik.
 
 ### 5.2 Games namespace (M), after 0.4
 In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod security.
-- [ ] Automated tests prove every restriction in ARCHITECTURE.md 8.3
-- [ ] The hub cannot create or read anything outside `gamehub-games`
+- [x] Automated tests prove every restriction in ARCHITECTURE.md 8.3
+- [x] The hub cannot create or read anything outside `gamehub-games`
 
 From 5.1: the hub needs `get`, `list`, `create` and `delete` for Pods, Services, Ingresses and Secrets, and nothing else so far. It expects a ServiceAccount `game` without permissions. Without the NetworkPolicies, no game starts.
+
+`scripts/test-games.sh` in `gitops` proves the rules of the namespace. What the hub itself sets for each game and the waiting for the network rules are part of the tests from 5.1. That Traefik does not lead to the Game API can only be tested with the hub in 6.2.
 
 ## Phase 6: Delivery and MVP Acceptance
 
@@ -187,6 +189,8 @@ In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL
 - [ ] Argo CD does not delete any game instances
 
 From 5.1: `gamehub.kubernetes.enabled` switches on the adapter for the cluster.
+
+From 5.2: the rules expect the hub in the namespace `gamehub` with the ServiceAccount `hub` and the label `app: hub`. Port 8081 must not be reachable through Traefik, and the hub needs its own rules for incoming connections, see ADR 021.
 
 ### 6.3 Second game (S), after 6.2
 A very small game in a third language, in its own repository.
@@ -239,5 +243,5 @@ In the suggested order, to be broken down after acceptance:
 | 2 | Done |
 | 3 | Done |
 | 4 | Done |
-| 5 | In progress: 5.1 done |
+| 5 | Done |
 | 6 | Open |
