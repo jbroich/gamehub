@@ -98,7 +98,7 @@ Create games, submit a manifest, resolve the digest, approve, disable.
 - [x] Withdrawing a version brings back the one approved before it, if its image still exists
 
 ### 2.3 Frontend foundation and catalog (M), after 2.2
-Dark theme, navigation, game overview, detail page, simple pages for submission and approval. In German and English. Designed for PC screens first, because most games are played there.
+Sky theme, navigation, game overview, detail page, simple pages for submission and approval. In German and English. Designed for PC screens first, because most games are played there.
 - [x] Usable from a width of 360 pixels and entirely by keyboard
 - [x] Loading, empty and error states are designed
 - [x] An approved game appears without restarting the hub

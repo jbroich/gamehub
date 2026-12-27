@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTexts } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
 import type { startScene } from "./scene/startScene";
@@ -8,21 +8,18 @@ const finishes = {
   violet: 0x8752fb,
   coral: 0xff4764,
   aqua: 0x00c3c0,
-  gold: 0xffa717,
+  blue: 0x367cf9,
 };
 type Finish = keyof typeof finishes;
 
-export function Playroom({ children }: { children: ReactNode }) {
+export function Playroom() {
   const texts = useTexts(catalogTexts);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof startScene> | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const [finish, setFinish] = useState<Finish>("violet");
-  const showingGames = Boolean(children);
-  useEffect(() => {
-    if (ready) scene.current?.showGames(showingGames);
-  }, [showingGames, ready]);
+  const [customizing, setCustomizing] = useState(false);
 
   useEffect(() => {
     const surface = canvas.current;
@@ -48,38 +45,52 @@ export function Playroom({ children }: { children: ReactNode }) {
     <div className={ready ? "playroom live" : "playroom"}>
       <canvas
         ref={canvas}
-        tabIndex={ready && !showingGames ? 0 : -1}
-        aria-hidden={!ready || showingGames}
+        tabIndex={ready ? 0 : -1}
+        aria-hidden={!ready}
         aria-label={texts.controls}
       />
-      {children}
-      {ready && !showingGames && (
+
+      {ready && (
         <div className="scene-controls">
-          <div className="finishes" role="group" aria-label={texts.finish}>
-            {(Object.keys(finishes) as Finish[]).map((color) => (
-              <button
-                type="button"
-                className={color}
-                key={color}
-                aria-pressed={finish === color}
-                aria-label={texts.finishes[color]}
-                title={texts.finishes[color]}
-                onClick={() => {
-                  scene.current?.setFinish(finishes[color]);
-                  setFinish(color);
-                }}
-              />
-            ))}
-          </div>
           <button
             type="button"
-            aria-label={texts.spin}
-            title={texts.spin}
-            onClick={() => scene.current?.spin()}
+            className="paint"
+            title={texts.finish}
+            aria-label={texts.finish}
+            aria-expanded={customizing}
+            onClick={() => setCustomizing(!customizing)}
           >
-            <Icon name="spin" />
-            360°
+            <Icon name="palette" />
           </button>
+          {customizing && (
+            <>
+              <div className="finishes" role="group" aria-label={texts.finish}>
+                {(Object.keys(finishes) as Finish[]).map((color) => (
+                  <button
+                    type="button"
+                    className={color}
+                    key={color}
+                    aria-pressed={finish === color}
+                    aria-label={texts.finishes[color]}
+                    title={texts.finishes[color]}
+                    onClick={() => {
+                      scene.current?.setFinish(finishes[color]);
+                      setFinish(color);
+                    }}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label={texts.spin}
+                title={texts.spin}
+                onClick={() => scene.current?.spin()}
+              >
+                <Icon name="spin" />
+                360°
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="pause"

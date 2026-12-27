@@ -10,12 +10,7 @@
 
 body {
   margin: 0;
-  background: radial-gradient(
-      ellipse at 60% 0%,
-      var(--color-violet),
-      transparent 65%
-    )
-    var(--color-bg) fixed;
+  background: var(--color-bg);
   color: var(--color-text);
   font-family: Outfit, system-ui, sans-serif;
   line-height: 1.5;
@@ -109,7 +104,7 @@ main:focus,
 }
 .header {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--space-3) var(--space-12);
@@ -117,7 +112,7 @@ main:focus,
   min-height: var(--header-height);
   padding: var(--space-3) var(--edge-space);
   border-bottom: 1px solid var(--color-rim);
-  background: var(--color-sky);
+  background: var(--color-surface);
 }
 .header a {
   display: flex;
@@ -134,29 +129,12 @@ main:focus,
   color: var(--color-text);
   font-weight: 800;
   font-size: 1.75rem;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.038em;
+  gap: var(--space-2);
 }
-.brand b,
 .header nav a:hover,
 .header .profile-link:hover {
   color: var(--color-accent);
-}
-.brand-icon,
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  background: var(--button-face);
-  box-shadow: var(--raised);
-  width: var(--space-10);
-  height: var(--space-10);
-  color: var(--color-ink);
-  border-radius: var(--radius);
-  transform: rotate(-9deg);
-  flex: none;
-}
-.brand-icon .icon {
-  width: 1.8rem;
-  height: 1.8rem;
 }
 .header nav,
 .account {
@@ -165,6 +143,7 @@ main:focus,
   gap: var(--space-3);
 }
 .header nav {
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 .header nav a,
@@ -172,7 +151,7 @@ main:focus,
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
 }
-.header a.active {
+.header a[aria-current="page"] {
   background: var(--color-violet);
   color: var(--color-accent);
 }
@@ -233,11 +212,11 @@ main:focus,
   transform: none;
   width: var(--space-8);
   height: var(--space-8);
-  background: linear-gradient(
-    135deg,
-    var(--color-success),
-    var(--color-accent)
-  );
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--color-sky);
+  color: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-border-subtle);
 }
 .account .logout {
@@ -332,7 +311,8 @@ button[type="submit"],
 button.primary,
 .header .button.primary,
 .button.primary {
-  border-color: var(--color-accent);
+  min-height: 2.75rem;
+  border-color: transparent;
   background: var(--button-face);
   color: var(--color-ink);
   box-shadow: var(--raised);
@@ -342,8 +322,8 @@ button.primary,
 button[type="submit"]:enabled:hover,
 button.primary:enabled:hover,
 .button.primary:hover {
-  border-color: var(--color-text);
-  background: var(--color-text);
+  border-color: var(--color-accent-deep);
+  background: var(--color-accent-deep);
 }
 
 button.danger {
@@ -432,40 +412,28 @@ textarea {
 }
 
 .game-image.placeholder {
-  --glow: var(--color-violet);
-  --light: var(--color-accent);
+  --end: var(--color-chip);
   container-type: inline-size;
   display: grid;
   place-items: center;
+  color: var(--color-ink);
   background:
-    radial-gradient(circle at center, var(--glow), transparent 62%),
-    repeating-radial-gradient(
-      circle at 50% 50%,
-      transparent 0 7%,
-      var(--glow) 7.3% 7.7%
-    ),
-    linear-gradient(140deg, var(--color-ink), var(--glow)), var(--color-bg);
+    radial-gradient(circle at 70% 8%, var(--end), transparent 80%),
+    var(--color-accent-deep);
 }
 .placeholder[data-palette="1"] {
-  --glow: var(--color-cyan);
-  --light: var(--color-success);
+  --end: var(--color-ocean);
 }
 .placeholder[data-palette="2"] {
-  --glow: var(--color-rose);
-  --light: var(--color-warning);
+  --end: var(--color-berry);
 }
 .placeholder span {
   font-size: 22cqw;
   font-weight: 850;
   line-height: 1;
-  color: var(--light);
   transform: rotate(-9deg);
-  text-shadow:
-    0 0.065em var(--color-edge),
-    0 0.09em var(--color-ink),
-    0 0 0.45em var(--glow);
+  text-shadow: var(--raised);
 }
-
 .game {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -547,16 +515,12 @@ textarea {
     width: 100%;
     justify-content: center;
   }
-  .account .profile-link span:last-child {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-  }
+
   .header .brand {
     font-size: 1.35rem;
     gap: var(--space-2);
   }
-  .brand-icon {
+  .header .brand::before {
     height: var(--space-8);
     width: var(--space-8);
   }
@@ -589,10 +553,12 @@ textarea {
 }
 
 @media (width < 39rem) {
-  .header nav:has(a:only-child) {
-    display: none;
+  .header nav {
+    gap: 0;
   }
-  .header nav a .icon,
+  .header nav a .icon {
+    width: 1rem;
+  }
   .account .button .icon {
     display: none;
   }
@@ -905,7 +871,8 @@ textarea.code {
   text-align: left;
 }
 .invite-dialog::backdrop {
-  background: var(--color-glass);
+  background: var(--color-scrim);
+  backdrop-filter: blur(6px);
 }
 .invite-dialog input {
   width: 100%;
@@ -986,4 +953,161 @@ input::placeholder {
 /* Below the buttons, so that nobody mistakes one for the answer. */
 .session .confirmation {
   flex-basis: 100%;
+}
+
+.person {
+  position: relative;
+}
+.person summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 650;
+}
+.person summary span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9rem;
+  white-space: nowrap;
+}
+.person summary::-webkit-details-marker {
+  display: none;
+}
+.person .face {
+  width: var(--space-10);
+  height: var(--space-10);
+  background: var(--color-sky) url("/pilot.webp") center 33% /230% auto
+    no-repeat;
+  border-radius: 50%;
+  border: 2px solid var(--color-sky);
+}
+.options {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  right: 0;
+  display: grid;
+  min-width: 12rem;
+  gap: var(--space-2);
+  background: var(--color-surface);
+  padding: var(--space-3);
+  border-radius: var(--radius-large);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow);
+}
+.options .language button {
+  flex: 1;
+}
+.options .logout,
+.options .profile-link {
+  justify-content: flex-start;
+  font-size: 0.95rem;
+}
+.account .logout:hover {
+  background: var(--color-violet);
+  color: var(--color-accent);
+}
+.header:has(nav a:nth-child(5)) {
+  column-gap: var(--space-4);
+}
+@media (width<73rem) {
+  .header nav:has(a:nth-child(4)) {
+    order: 1;
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (width<56rem) {
+  .header {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .person summary span:nth-child(2) {
+    max-width: 6rem;
+  }
+  .person .face {
+    width: var(--space-8);
+    height: var(--space-8);
+  }
+}
+@media (width<26rem) {
+  .header nav a .icon {
+    display: none;
+  }
+}
+@media (width<23rem) {
+  .person summary span:nth-child(2) {
+    max-width: 4rem;
+  }
+}
+main > a:first-child {
+  font-weight: 600;
+  text-decoration: none;
+}
+.game > div:last-child {
+  background: linear-gradient(
+    140deg,
+    var(--color-violet),
+    var(--color-surface) 60%
+  );
+}
+.game .primary {
+  min-height: var(--space-12);
+}
+.members .badge {
+  font-size: 0.8125rem;
+  border: 0;
+  background: var(--color-sky);
+  color: var(--color-caption);
+  padding: var(--space-1) var(--space-2);
+  font-weight: 550;
+}
+.members .ready {
+  background: var(--color-ready);
+  color: var(--color-success);
+}
+.members .row button {
+  font-size: 0.875rem;
+}
+.panel h2,
+.game h1 {
+  letter-spacing: -0.03em;
+}
+.invite-panel {
+  background: linear-gradient(120deg, var(--color-violet), var(--color-cloud));
+}
+.invite-panel .row input {
+  background: var(--color-glass);
+}
+.invite-dialog h2 {
+  font-size: 1.55rem;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  margin: 0 0 var(--space-4);
+}
+.invite-dialog label {
+  font-size: 0.94rem;
+  margin-bottom: var(--space-2);
+}
+.invite-dialog input {
+  min-height: 2.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .header a {
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      translate 0.22s,
+      box-shadow 0.22s;
+  }
+}
+
+.brand::before {
+  content: "";
+  width: 2.9375rem;
+  height: 2.75rem;
+  background: url("/gamehub.svg") center/contain no-repeat;
 }

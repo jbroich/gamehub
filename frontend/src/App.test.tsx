@@ -88,11 +88,14 @@ describe("trouble while the hub is open", () => {
 
 describe("navigation", () => {
   test.each([
-    { roles: ["PLAYER"], links: ["Games", "Lobby"] },
-    { roles: ["PLAYER", "DEVELOPER"], links: ["Games", "Lobby", "My games"] },
+    { roles: ["PLAYER"], links: ["Games", "Favorites", "Lobby"] },
+    {
+      roles: ["PLAYER", "DEVELOPER"],
+      links: ["Games", "Favorites", "Lobby", "My games"],
+    },
     {
       roles: ["PLAYER", "ADMIN"],
-      links: ["Games", "Lobby", "Approvals", "Invitations"],
+      links: ["Games", "Favorites", "Lobby", "Approvals", "Invitations"],
     },
   ] as const)("$roles see $links", async ({ roles, links }) => {
     startHub({ roles: [...roles] });
@@ -121,7 +124,7 @@ describe("navigation", () => {
     openPage("/nowhere");
     fireEvent.click(await screen.findByRole("link", { name: "To the games" }));
     expect(
-      await screen.findByRole("heading", { name: "Games" }),
+      await screen.findByRole("heading", { name: "All games" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveFocus();
   });
@@ -143,7 +146,9 @@ describe("language", () => {
     const hub = startHub({ isLoggedIn: false });
     openPage("/");
     fireEvent.click(await findButton("Deutsch"));
-    expect(screen.getByRole("heading", { name: "Spiele" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Alle Spiele" }),
+    ).toBeInTheDocument();
     expect(localStorage.getItem("gamehub.language")).toBe("DE");
     expect(hub.calls).not.toContain("PATCH /me");
   });
@@ -187,7 +192,9 @@ describe("language", () => {
     startHub({ isLoggedIn: false });
     openPage("/");
     fireEvent.click(await findButton("Deutsch"));
-    expect(screen.getByRole("heading", { name: "Spiele" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Alle Spiele" }),
+    ).toBeInTheDocument();
     storage.mockRestore();
   });
 
