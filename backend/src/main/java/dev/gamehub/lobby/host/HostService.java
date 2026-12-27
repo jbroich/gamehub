@@ -1,6 +1,7 @@
 package dev.gamehub.lobby.host;
 
 import dev.gamehub.lobby.state.Lobby;
+import dev.gamehub.lobby.state.LobbyExit;
 import dev.gamehub.lobby.state.LobbyLocks;
 import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.GameSessions;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 class HostService {
 
     private final LobbyLocks lobbyLocks;
+    private final LobbyExit lobbyExit;
     private final GameSessions gameSessions;
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
@@ -22,11 +24,13 @@ class HostService {
 
     HostService(
             LobbyLocks lobbyLocks,
+            LobbyExit lobbyExit,
             GameSessions gameSessions,
             GameDirectory gameDirectory,
             UserDirectory userDirectory,
             Clock clock) {
         this.lobbyLocks = lobbyLocks;
+        this.lobbyExit = lobbyExit;
         this.gameSessions = gameSessions;
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
@@ -42,7 +46,7 @@ class HostService {
         var lobby = lockLobbyOfHost(keycloakSubject, lobbyId);
         if (lobby.isHost(userId)) {
             // Hosts do not lock themselves out, this is the same as leaving.
-            lobby.leave(userId, clock.instant());
+            lobbyExit.leaveLobby(lobby, userId);
         } else {
             lobby.removeMember(userId, clock.instant());
             gameSessions.revokeAccess(lobbyId, userId);

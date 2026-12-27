@@ -228,8 +228,10 @@ Friends improve their games while the group plays them. Requested by the project
 - [ ] A developer updated their game this way on the VPS
 
 ### 6.6 Ending sessions (S), after 6.2
-- [ ] A running session ends when the last player leaves the lobby
-- [ ] Admins see all running sessions and can cancel each of them
+- [x] A running session ends when the last player leaves the lobby
+- [x] Admins see all running sessions and can cancel each of them
+
+If players only close the game without leaving the lobby, the game itself decides when to give up. The guide for developers says so.
 
 ### 6.7 Roles for invitations (S), after 6.2
 - [ ] An admin chooses whether an invitation is for a player, a developer or an admin

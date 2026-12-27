@@ -97,6 +97,14 @@ public class GameSessions {
         sessionLifecycle.abortSession(sessionId, reason);
     }
 
+    /** Does nothing if no session is active in the lobby. The caller has locked the session. */
+    @Transactional
+    public void cancelActiveSession(UUID lobbyId, EndReason reason) {
+        sessionRepository
+                .findActiveByLobbyIdForUpdate(lobbyId)
+                .ifPresent(session -> sessionLifecycle.abortSession(session.getId(), reason));
+    }
+
     /**
      * From now on, the user cannot enter the active session of the lobby anymore, but stays in its result. Does nothing
      * if there is no such session or if they do not take part. The caller has locked the session.

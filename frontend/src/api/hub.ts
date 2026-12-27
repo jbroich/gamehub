@@ -11,6 +11,7 @@ export type GameDetails = Schemas["GameDetails"];
 export type GameStatus = GameDetails["status"];
 export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
+export type ActiveSession = Schemas["ActiveSession"];
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
@@ -174,6 +175,11 @@ export async function withdrawOwnVersion(
 
 export function findSubmittedVersions(): Promise<ReviewedVersion[]> {
   return readFromHub("/admin/versions?status=SUBMITTED");
+}
+
+/** Everything that is starting or running, the oldest first. */
+export function findActiveSessions(): Promise<ActiveSession[]> {
+  return readFromHub("/admin/sessions");
 }
 
 export function findAllGames(): Promise<GameDetails[]> {

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * <p>Whoever needs several locks takes them in this order, so that no two requests wait for each other:
  *
  * <ol>
- *   <li>players in the order of their IDs: one to join or create a lobby, to delete the account or to be removed by
+ *   <li>players in the order of their IDs: one to join, create or leave a lobby, to delete the account or to be removed by
  *       the host, and all members to start a game
  *   <li>sessions in the order of their IDs, see {@link GameSessions}
  *   <li>lobbies in the order of their IDs, all at once

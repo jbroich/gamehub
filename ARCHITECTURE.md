@@ -259,8 +259,8 @@ Final states never change. Whether resources have been released is tracked separ
 
 Reasons for ending without a result: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `CANCELLED_BY_ADMIN`, `ABORTED_BY_GAME`.
 
-- **Participants** are fixed at the start: everyone who is in the lobby. Whoever leaves the lobby on their own may finish the game and also enter it again. Whoever the host removes gets no new one-time code, and an unused one stops working. Both stay in the result.
-- **Cancelling:** The current host of the lobby can cancel a session while it is starting and while it is running, even if somebody else started it. An admin can do it in an emergency, also if the lobby is closed. A cancelled session has no result.
+- **Participants** are fixed at the start: everyone who is in the lobby. Whoever leaves the lobby on their own may finish the game and also enter it again, as long as somebody is in the lobby. Whoever the host removes gets no new one-time code, and an unused one stops working. Both stay in the result.
+- **Cancelling:** The current host of the lobby can cancel a session while it is starting and while it is running, even if somebody else started it. An admin sees all active sessions and can cancel each of them. A cancelled session has no result.
 - **The latest end** (`deadline_at`) is fixed at the start, because games learn it before they are ready: creation, plus the limit for the start, plus the maximum duration of the version.
 - **The end** opens the lobby in the same transaction. If the lobby was closed in the meantime, it stays closed, and the session still ends properly.
 - **A result before `RUNNING`** can happen, because the hub notices a moment later than the game that it is ready. `ABORTED` is accepted. `COMPLETED` is answered with `503`, so that the game tries again.
@@ -597,6 +597,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /developer/games/{slug}/versions` | Submit a manifest | owner |
 | `POST /developer/games/{slug}/versions/{version}/withdraw` | Withdraw an approved version | owner |
 | `GET /admin/games` | All games, also disabled ones | admin |
+| `GET /admin/sessions` | Active sessions with their players | admin |
 | `GET /admin/versions?status=SUBMITTED` | Pending approvals | admin |
 | `PUT /admin/games/{slug}/automatic-updates` | Turn automatic updates on or off | admin |
 | `POST /admin/versions/{id}/approve` | Approve | admin |
@@ -640,7 +641,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
 - Whoever closes the page or loses the connection stays a member. The others see it after about 5 seconds, or after 15 if the network disappears without ending the connection.
 - Players can join while a game is running. They wait for the next session.
-- If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good.
+- If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good, and a running session ends as if the host had cancelled it. Otherwise it could go on for hours without anybody who may cancel it.
 - The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.
 - If the game is disabled or its last version withdrawn, the lobby stays. It reports the game as not `playable` until the host chooses another one.
 - As soon as the game is ready, everyone who has the lobby open gets into it in the same tab. Whoever opens the lobby while the game is running came back from it, so they return with a button. Members who joined after the start wait for the next session.

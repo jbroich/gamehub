@@ -26,6 +26,23 @@ export const adminTexts = defineTexts(
     reason: "Grund für die Ablehnung",
     reasonHint: "Der Entwickler liest diesen Text bei seiner Version.",
 
+    sessionsTitle: "Laufende Runden",
+    noSessions: "Gerade spielt niemand.",
+    game: "Spiel",
+    playersInSession: "Mitspieler",
+    sessionStatus: {
+      STARTING: "Startet",
+      RUNNING: "Läuft",
+    } as Record<string, string>,
+    startedAt: "Gestartet",
+    endsAt: "Endet spätestens",
+    cancelSession: "Runde abbrechen",
+    cancelSessionConfirm: "Für alle beenden",
+    cancelSessionWarning:
+      "Die Runde endet für alle ohne Ergebnis. Das lässt sich nicht rückgängig machen.",
+    sessionCancelled: (gameName: string) =>
+      `Die Runde ${gameName} ist abgebrochen.`,
+
     gamesTitle: "Alle Spiele",
     noGames: "Noch hat niemand ein Spiel angelegt.",
     status: "Status",
@@ -81,6 +98,23 @@ export const adminTexts = defineTexts(
     reject: "Reject",
     reason: "Reason for the rejection",
     reasonHint: "The developer reads this text next to the version.",
+
+    sessionsTitle: "Running sessions",
+    noSessions: "Nobody is playing right now.",
+    game: "Game",
+    playersInSession: "Players",
+    sessionStatus: {
+      STARTING: "Starting",
+      RUNNING: "Running",
+    } as Record<string, string>,
+    startedAt: "Started",
+    endsAt: "Ends at the latest",
+    cancelSession: "Cancel session",
+    cancelSessionConfirm: "End it for everyone",
+    cancelSessionWarning:
+      "The session ends for everyone without a result. This cannot be undone.",
+    sessionCancelled: (gameName: string) =>
+      `The session of ${gameName} is cancelled.`,
 
     gamesTitle: "All games",
     noGames: "Nobody has created a game yet.",

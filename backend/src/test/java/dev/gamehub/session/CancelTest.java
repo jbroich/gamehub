@@ -99,29 +99,6 @@ class CancelTest extends SessionTest {
     }
 
     @Test
-    void anAdminCancelsEvenIfTheLobbyIsClosed() {
-        var lobby = createReadyLobby(mia, jonas);
-        var sessionId = startRunningGame(mia, lobby);
-        leaveLobby(mia, lobby);
-        leaveLobby(jonas, lobby);
-
-        assertThat(requestCancel(mia, sessionId).getCode())
-                .as("nobody is host anymore")
-                .isEqualTo("SESSION_NOT_FOUND");
-        assertThat(requestCancel(admin, sessionId).status()).isEqualTo(204);
-
-        assertThat(connectInstance(sessionId)
-                        .sendHeartbeat()
-                        .parseJson()
-                        .path("action")
-                        .asString())
-                .isEqualTo("SHUTDOWN");
-        assertThat(requestToJoin(mia, getInviteCode(lobby), false).getCode())
-                .as("the lobby stays closed")
-                .isEqualTo("INVITE_CODE_INVALID");
-    }
-
-    @Test
     void strangersDoNotEvenLearnThatASessionExists() {
         var lobby = createReadyLobby(mia, jonas);
         var sessionId = startRunningGame(mia, lobby);

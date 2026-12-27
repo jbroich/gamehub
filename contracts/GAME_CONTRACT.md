@@ -143,6 +143,7 @@ Content-Type: application/json
 ```
 
 - `players` contains everyone from the lobby and never changes. Some of them may never open the game. How long you wait for them is up to you.
+- Players may also simply close your game. The hub does not notice that, so end the session yourself once everybody has been gone for a minute or two. Otherwise it keeps a place on the server until `maxSessionDurationMinutes` is over. If at least one of them finished, submit the result, otherwise `ABORTED`.
 - If nobody at all redeems a code within 5 minutes, the hub aborts the session.
 - Display names come from players. Escape them like any other user input.
 

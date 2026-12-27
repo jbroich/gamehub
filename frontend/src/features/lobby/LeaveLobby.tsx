@@ -25,8 +25,9 @@ export function LeaveLobby({
     if (!isHost) return texts.leaveAsMember;
     // The hub sorts them by when they joined.
     const nextHost = lobby.members.find((member) => !member.you);
-    return nextHost
-      ? texts.leaveAsHost(nextHost.displayName)
+    if (nextHost) return texts.leaveAsHost(nextHost.displayName);
+    return lobby.status === "IN_GAME"
+      ? texts.leaveAsLastInGame
       : texts.leaveAsLast;
   }
 

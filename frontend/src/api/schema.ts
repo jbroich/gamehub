@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findActiveSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/versions": {
         parameters: {
             query?: never;
@@ -525,6 +541,19 @@ export interface components {
             password: string;
             username: string;
         };
+        ActiveSession: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deadlineAt: string;
+            gameName: string;
+            gameSlug: string;
+            /** Format: uuid */
+            id: string;
+            playerNames: string[];
+            /** @enum {string} */
+            status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
+        };
         AutomaticUpdatesChange: {
             enabled: boolean;
         };
@@ -844,6 +873,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    findActiveSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveSession"][];
+                };
             };
         };
     };
