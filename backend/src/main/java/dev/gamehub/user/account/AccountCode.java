@@ -1,4 +1,4 @@
-package dev.gamehub.user.invitation;
+package dev.gamehub.user.account;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -7,8 +7,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Lets somebody create an account once. Part of the link that an admin passes on. */
-record InvitationCode(String value) {
+/** Lets somebody create an account or get back into theirs. Part of the link that an admin passes on. */
+public record AccountCode(String value) {
 
     /** 256 bits, so nobody can guess one. */
     private static final int RANDOM_BYTES = 32;
@@ -16,14 +16,14 @@ record InvitationCode(String value) {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     /** Only has characters that need no encoding in an address. */
-    static InvitationCode generate() {
+    public static AccountCode generate() {
         var randomBytes = new byte[RANDOM_BYTES];
         RANDOM.nextBytes(randomBytes);
-        return new InvitationCode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes));
+        return new AccountCode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes));
     }
 
-    /** What the hub stores, so that nobody can create an account with what they find in the database. */
-    String calculateHash() {
+    /** What the hub stores, so that nobody can use what they find in the database. */
+    public String calculateHash() {
         try {
             var hash = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
@@ -35,6 +35,6 @@ record InvitationCode(String value) {
     /** Records print all their values, and a code must not end up in a log. */
     @Override
     public String toString() {
-        return "InvitationCode[hidden]";
+        return "AccountCode[hidden]";
     }
 }

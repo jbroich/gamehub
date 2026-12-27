@@ -66,8 +66,11 @@ export function startHub({
     const method = init?.method ?? "GET";
     const call = `${method} ${address.replace("/api/v1", "")}`;
     hub.calls.push(call);
-    // Whoever was invited has no login, so there is no token either.
-    if (method !== "GET" && !call.startsWith("POST /invitations/")) {
+    // These people have no login, so there is no token either.
+    if (
+      method !== "GET" &&
+      !/^POST \/(invitations|password-resets)\//.test(call)
+    ) {
       const token = new Headers(init?.headers).get("X-CSRF-TOKEN");
       if (token !== "csrf-1") return createProblem(403, "CSRF_TOKEN_INVALID");
     }

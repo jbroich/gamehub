@@ -1,5 +1,6 @@
 package dev.gamehub.user.invitation;
 
+import dev.gamehub.user.account.AccountCode;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,7 +52,7 @@ class InvitationController {
                 Objects.requireNonNullElse(accountCreation.password(), ""));
     }
 
-    private static InvitationCode parseCode(String code) {
-        return new InvitationCode(Objects.requireNonNullElse(code, ""));
+    private static AccountCode parseCode(String code) {
+        return new AccountCode(Objects.requireNonNullElse(code, ""));
     }
 }

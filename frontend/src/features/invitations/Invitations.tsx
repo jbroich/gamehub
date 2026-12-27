@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import {
   createInvitation,
@@ -11,7 +11,7 @@ import { useTexts } from "../../i18n/language";
 import { useListChange } from "../../login/useListChange";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Choice } from "../../ui/Choice";
-import { Icon } from "../../ui/Icon";
+import { LinkToShare } from "../../ui/LinkToShare";
 import { PointInTime } from "../../ui/PointInTime";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
@@ -115,7 +115,15 @@ export function Invitations() {
           <ChangeResult error={error}>
             {done && texts.done[done.what]}
           </ChangeResult>
-          {newCode !== undefined && <NewLink key={newCode} code={newCode} />}
+          {newCode !== undefined && (
+            <LinkToShare
+              key={newCode}
+              path="/invitation"
+              code={newCode}
+              label={texts.newLink}
+              hint={texts.newLinkHint}
+            />
+          )}
         </div>
       </section>
       <section className="admin-section">
@@ -130,64 +138,6 @@ export function Invitations() {
           )}
         </LoadedContent>
       </section>
-    </>
-  );
-}
-
-function NewLink({ code }: { code: string }) {
-  const texts = useTexts(invitationsTexts);
-  const linkField = useRef<HTMLInputElement>(null);
-  const [copyResult, setCopyResult] = useState<"copied" | "notCopied">();
-  // Browsers do not send the part after the # to servers, so it is in no log.
-  const link = `${window.location.origin}/invitation#${code}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopyResult("copied");
-    } catch {
-      // The browser refuses, or has no clipboard for pages without https.
-      setCopyResult("notCopied");
-      linkField.current?.focus();
-    }
-  }
-
-  async function share() {
-    setCopyResult(undefined);
-    try {
-      await navigator.share({ title: "GameHub", url: link });
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      await copy();
-    }
-  }
-
-  return (
-    <>
-      <label htmlFor="new-link">{texts.newLink}</label>
-      <div className="row">
-        <input
-          id="new-link"
-          ref={linkField}
-          value={link}
-          readOnly
-          aria-describedby="new-link-hint"
-          onFocus={(event) => event.target.select()}
-        />
-        <button type="button" onClick={() => void copy()}>
-          <Icon name="link" />
-          {texts.copy}
-        </button>
-        {typeof navigator.share === "function" && (
-          <button type="button" onClick={() => void share()}>
-            {texts.share}
-          </button>
-        )}
-      </div>
-      <p id="new-link-hint" className="muted">
-        {texts.newLinkHint}
-      </p>
-      <p role="status">{copyResult && texts[copyResult]}</p>
     </>
   );
 }

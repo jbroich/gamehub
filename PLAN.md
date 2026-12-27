@@ -248,6 +248,11 @@ If players only close the game without leaving the lobby, the game itself decide
 - [x] Admins change the role of an account in the hub, without Keycloak
 - [x] Nobody can take their own admin role away by accident
 
+### 6.10 Forgotten passwords (S), after 6.9
+- [x] An admin creates a link, with which the player chooses a new password
+- [x] The admin never learns the new password
+- [x] All logins of the account end, and a lock after too many wrong passwords is lifted
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |

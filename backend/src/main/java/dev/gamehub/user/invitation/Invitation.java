@@ -1,5 +1,6 @@
 package dev.gamehub.user.invitation;
 
+import dev.gamehub.user.account.AccountCode;
 import dev.gamehub.user.account.AccountRole;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,7 +33,7 @@ class Invitation {
 
     protected Invitation() {}
 
-    Invitation(InvitationCode code, AccountRole role, int maxUses, Instant createdAt, Instant expiresAt) {
+    Invitation(AccountCode code, AccountRole role, int maxUses, Instant createdAt, Instant expiresAt) {
         this.id = UUID.randomUUID();
         this.codeHash = code.calculateHash();
         this.role = role;

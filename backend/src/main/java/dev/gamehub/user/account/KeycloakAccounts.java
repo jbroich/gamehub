@@ -137,6 +137,68 @@ public class KeycloakAccounts {
         }
     }
 
+    KeycloakAccount getAccount(String username) {
+        return findAccount(username)
+                .orElseThrow(() ->
+                        new ProblemException(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "There is no such account"));
+    }
+
+    /** Returns nothing if the account was deleted. */
+    Optional<String> findUsername(String keycloakSubject) {
+        var token = fetchToken();
+        try {
+            return Optional.of(fetchJson(getUserAddress(keycloakSubject), token)
+                    .path("username")
+                    .asString());
+        } catch (HttpClientErrorException.NotFound exception) {
+            return Optional.empty();
+        } catch (RestClientException exception) {
+            throw createOutage(exception);
+        }
+    }
+
+    /**
+     * The password only passes through, like the one of a new account. Also ends the logins in Keycloak. Otherwise the
+     * hub would not ask for the new password.
+     */
+    void changePassword(String keycloakSubject, String newPassword) {
+        if (newPassword.isEmpty()) throw createInvalidPassword();
+        var token = fetchToken();
+        var userAddress = getUserAddress(keycloakSubject);
+        try {
+            restClient
+                    .put()
+                    .uri(userAddress + "/reset-password")
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new Credential("password", newPassword, false))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException exception) {
+            throw explainRefusal(exception);
+        } catch (RestClientException exception) {
+            throw createOutage(exception);
+        }
+        try {
+            restClient
+                    .post()
+                    .uri(userAddress + "/logout")
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .retrieve()
+                    .toBodilessEntity();
+            // Whoever forgot their password has probably tried several, and would have to wait now.
+            restClient
+                    .delete()
+                    .uri(properties.keycloakAdminUrl() + "/attack-detection/brute-force/users/" + keycloakSubject)
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException exception) {
+            // The new password works already, so the player must not be told that it failed.
+            log.error("Keycloak changed a password, but did not finish: {}", exception.getMessage());
+        }
+    }
+
     private KeycloakAccount describeAccount(JsonNode user, String token) {
         var keycloakSubject = user.path("id").asString();
         var roleNames = fetchRoles(getUserAddress(keycloakSubject), token).stream()
