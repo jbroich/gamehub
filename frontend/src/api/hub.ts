@@ -246,6 +246,38 @@ export async function changeRole(
   await callHub("PUT", path, csrf, change);
 }
 
+/**
+ * Returns the code for a link that lets this person choose a new password. As
+ * secret as the one of an invitation, see {@link createInvitation}.
+ */
+export async function createPasswordLink(
+  csrf: Csrf,
+  username: string,
+): Promise<string> {
+  const path = `/admin/accounts/${encodeURIComponent(username)}/password-reset`;
+  const answer = await callHub("POST", path, csrf);
+  return ((await answer.json()) as Schemas["PasswordLink"]).code;
+}
+
+/** Returns the username that the link is for. Fails if it does not work anymore. */
+export async function checkPasswordLink(code: string): Promise<string> {
+  const check: Schemas["PasswordResetCheck"] = { code };
+  const answer = await callHub(
+    "POST",
+    "/password-resets/check",
+    undefined,
+    check,
+  );
+  return ((await answer.json()) as Schemas["ResetAccount"]).username;
+}
+
+/** Without a login, because the player cannot log in. */
+export async function changePassword(
+  newPassword: Schemas["NewPassword"],
+): Promise<void> {
+  await callHub("POST", "/password-resets/redeem", undefined, newPassword);
+}
+
 export function findOpenInvitations(): Promise<InvitationDetails[]> {
   return readFromHub("/admin/invitations");
 }

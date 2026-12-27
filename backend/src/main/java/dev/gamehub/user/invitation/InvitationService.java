@@ -1,6 +1,7 @@
 package dev.gamehub.user.invitation;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.user.account.AccountCode;
 import dev.gamehub.user.account.AccountRole;
 import dev.gamehub.user.account.KeycloakAccounts;
 import java.time.Clock;
@@ -37,7 +38,7 @@ class InvitationService {
     }
 
     /** @param code cannot be found out later, because the hub only stores its hash */
-    record CreatedInvitation(Invitation invitation, InvitationCode code) {}
+    record CreatedInvitation(Invitation invitation, AccountCode code) {}
 
     /**
      * @param isForGroup whether several people can use it. Then it only lasts for a short time, because such a link gets
@@ -51,7 +52,7 @@ class InvitationService {
         }
         var now = clock.instant();
         invitationRepository.deleteExpired(now);
-        var code = InvitationCode.generate();
+        var code = AccountCode.generate();
         var maxUses = isForGroup ? properties.groupSize() : 1;
         var lifetime = isForGroup ? properties.groupLifetime() : properties.lifetime();
         var invitation = new Invitation(code, role, maxUses, now, now.plus(lifetime));
@@ -74,7 +75,7 @@ class InvitationService {
     }
 
     @Transactional(readOnly = true)
-    void requireOpenInvitation(InvitationCode code) {
+    void requireOpenInvitation(AccountCode code) {
         if (!invitationRepository.isOpen(code.calculateHash(), clock.instant())) throw createInvalidInvitation();
     }
 
@@ -82,7 +83,7 @@ class InvitationService {
      * Counts the use before Keycloak creates the account, so that nobody gets more accounts out of it than intended. If
      * the hub stops in between, that use is lost.
      */
-    void redeemInvitation(InvitationCode code, String username, String password) {
+    void redeemInvitation(AccountCode code, String username, String password) {
         var codeHash = code.calculateHash();
         var role = transactionTemplate
                 .execute(transaction -> claimInvitation(codeHash))

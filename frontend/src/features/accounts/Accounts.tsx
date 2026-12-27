@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 
 import {
   changeRole,
+  createPasswordLink,
   findAccounts,
   type AccountDetails,
   type Role,
@@ -11,6 +12,7 @@ import { useListChange } from "../../login/useListChange";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Choice } from "../../ui/Choice";
 import { focusOnce } from "../../ui/Confirmation";
+import { LinkToShare } from "../../ui/LinkToShare";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { WideRow, WideTable } from "../../ui/WideTable";
@@ -44,9 +46,27 @@ function AccountTable({
   const roleText = useTexts(roleTexts);
   const { isRunning, error, done, change } = useListChange<{
     username: string;
-    role: Role;
+    /** Missing if it was about the password. */
+    role?: Role;
   }>(reload);
+  /** Only here, because the hub does not know it anymore. */
+  const [passwordLink, setPasswordLink] = useState<{
+    username: string;
+    code: string;
+  }>();
   const [usernameToChange, setUsernameToChange] = useState<string>();
+
+  async function resetPassword(username: string) {
+    setUsernameToChange(undefined);
+    setPasswordLink(undefined);
+    await change(
+      async (csrf) => {
+        const code = await createPasswordLink(csrf, username);
+        setPasswordLink({ username, code });
+      },
+      { username },
+    );
+  }
 
   async function saveRole(username: string, role: Role) {
     const hasWorked = await change((csrf) => changeRole(csrf, username, role), {
@@ -65,7 +85,8 @@ function AccountTable({
   return (
     <div className="panel">
       <ChangeResult error={error}>
-        {done && texts.done(done.username, roleText.names[done.role])}
+        {done?.role && texts.done(done.username, roleText.names[done.role])}
+        {done && !done.role && texts.linkReady(done.username)}
       </ChangeResult>
       <WideTable label={texts.title} headings={headings}>
         {accounts.map((account) => (
@@ -93,17 +114,41 @@ function AccountTable({
                 {account.you ? (
                   <span className="muted">{texts.ownRole}</span>
                 ) : (
-                  <button
-                    type="button"
-                    aria-label={`${texts.changeRole}: ${account.username}`}
-                    disabled={isRunning}
-                    onClick={() => setUsernameToChange(account.username)}
-                  >
-                    {texts.changeRole}
-                  </button>
+                  <div className="row">
+                    <button
+                      type="button"
+                      aria-label={`${texts.changeRole}: ${account.username}`}
+                      disabled={isRunning}
+                      onClick={() => {
+                        setPasswordLink(undefined);
+                        setUsernameToChange(account.username);
+                      }}
+                    >
+                      {texts.changeRole}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${texts.newPassword}: ${account.username}`}
+                      disabled={isRunning}
+                      onClick={() => void resetPassword(account.username)}
+                    >
+                      {texts.newPassword}
+                    </button>
+                  </div>
                 )}
               </td>
             </tr>
+            {passwordLink?.username === account.username && (
+              <WideRow columnCount={headings.length}>
+                <LinkToShare
+                  key={passwordLink.code}
+                  path="/password"
+                  code={passwordLink.code}
+                  label={texts.passwordLink(account.username)}
+                  hint={texts.passwordLinkHint}
+                />
+              </WideRow>
+            )}
             {usernameToChange === account.username && (
               <WideRow columnCount={headings.length}>
                 <RoleForm

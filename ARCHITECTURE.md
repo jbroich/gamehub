@@ -476,8 +476,9 @@ The same risk affects all other projects under the same main domain. If more are
 | One-time code | Browser, then game | 60 s, single use | 256 bits of randomness, stored only as a hash, bound to session and player |
 | Instance token | Game backend | Until 5 minutes after the end of the session | Derived from the session ID and a server key using HMAC |
 
-- The one-time code and the code of an invitation are in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
-- Whoever uses an invitation has no login. These two calls therefore need no CSRF token, but still have to come from the pages of the hub.
+- Whoever forgot their password gets a link from an admin, who never learns the new password. It works once and for one day, a new link replaces it, and the hub only stores the hash of its code. Using it ends all logins of the account, because somebody else may have known the old password.
+- The one-time code and the codes of invitations and new passwords are in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
+- Whoever uses an invitation or a link for a new password has no login. These four calls therefore need no CSRF token, but still have to come from the pages of the hub.
 - Two clients in Keycloak: the one for the login has no permissions, the other one may only manage the users of the realm (ADR 022).
 - Redeeming is a single atomic `UPDATE`. Two simultaneous attempts cannot both succeed.
 - Only the latest one-time code of a player works. All codes of a session are deleted when it ends. Whatever is wrong with a code, the answer is always the same.
@@ -522,6 +523,10 @@ Nothing else about a person, in particular no email address (ADR 017).
 **`user_account.invitation`**
 `id`, `code_hash` (unique), `role` (`PLAYER`, `DEVELOPER`, `ADMIN`), `created_at`, `expires_at`, `max_uses` (1, or more for a group), `use_count` (also counts accounts that Keycloak is creating right now)
 Deleted once it was used or has expired, so nobody can see later who was invited (ADR 022, ADR 024).
+
+**`user_account.password_reset`**
+`keycloak_subject`, `code_hash` (unique), `expires_at`, `claimed_at` (set while Keycloak changes the password)
+Deleted once it was used, or at the next reset after it expired.
 
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `automatic_updates`, `update_problem` (why the latest image is not used, otherwise empty), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
@@ -575,6 +580,8 @@ The user interface is available in German and English. It translates errors by t
 | `DELETE /me` | Delete the profile and end all logins | logged in |
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` (later) | Own game history | logged in |
+| `POST /password-resets/check` | Whose password a link is for | whoever has the code |
+| `POST /password-resets/redeem` | Choose a new password with a link | whoever has the code |
 | `POST /invitations/check` | Whether an invitation can still be used | public |
 | `POST /invitations/redeem` | Create an account with an invitation | whoever has the code |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
@@ -607,6 +614,7 @@ The user interface is available in German and English. It translates errors by t
 | `PUT /admin/games/{slug}/status` | Enable or disable | admin |
 | `GET /admin/accounts` | All accounts with username, display name and role | admin |
 | `PUT /admin/accounts/{username}/role` | Change the role of somebody else | admin |
+| `POST /admin/accounts/{username}/password-reset` | Create a link for a new password | admin |
 | `GET /admin/invitations` | Invitations that can still be used | admin |
 | `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
 | `DELETE /admin/invitations/{id}` | Revoke | admin |
@@ -709,7 +717,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A failed job is visible in the cluster, nobody gets a message.
 - **Observability:** Structured logs in the cluster (`logging.structured.format.console`) with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
-- **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
+- **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin helps with forgotten passwords by passing on a link. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
 ### 12.1 Running on a VPS
 

@@ -399,6 +399,18 @@
         "required" : [ "code", "invitation" ],
         "type" : "object"
       },
+      "NewPassword" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "password" ],
+        "type" : "object"
+      },
       "ParticipantResult" : {
         "properties" : {
           "displayName" : {
@@ -421,6 +433,28 @@
           }
         },
         "required" : [ "finished", "placement" ],
+        "type" : "object"
+      },
+      "PasswordLink" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "expiresAt" ],
+        "type" : "object"
+      },
+      "PasswordResetCheck" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
         "type" : "object"
       },
       "Profile" : {
@@ -474,6 +508,15 @@
           }
         },
         "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ResetAccount" : {
+        "properties" : {
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ],
         "type" : "object"
       },
       "ReviewedVersion" : {
@@ -626,6 +669,32 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/admin/accounts/{username}/password-reset" : {
+      "post" : {
+        "operationId" : "createPasswordReset",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasswordLink"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "account-controller" ]
@@ -1537,6 +1606,55 @@
           }
         },
         "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/password-resets/check" : {
+      "post" : {
+        "operationId" : "checkReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetCheck"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResetAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/v1/password-resets/redeem" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "password-reset-controller" ]
       }
     },
     "/api/v1/sessions/{sessionId}/cancel" : {

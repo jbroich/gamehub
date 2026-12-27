@@ -47,10 +47,7 @@ class AccountService {
      * there is always an admin left.
      */
     void changeRole(String ownKeycloakSubject, String username, AccountRole newRole) {
-        var account = keycloakAccounts
-                .findAccount(username)
-                .orElseThrow(() ->
-                        new ProblemException(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "There is no such account"));
+        var account = keycloakAccounts.getAccount(username);
         if (account.keycloakSubject().equals(ownKeycloakSubject)) {
             throw new ProblemException(HttpStatus.CONFLICT, "OWN_ROLE", "Only another admin can change your role");
         }

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/accounts/{username}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/accounts/{username}/role": {
         parameters: {
             query?: never;
@@ -532,6 +548,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/password-resets/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/password-resets/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions/{sessionId}/cancel": {
         parameters: {
             query?: never;
@@ -715,6 +763,10 @@ export interface components {
             code: string;
             invitation: components["schemas"]["InvitationDetails"];
         };
+        NewPassword: {
+            code: string;
+            password: string;
+        };
         ParticipantResult: {
             displayName?: string;
             finished: boolean;
@@ -724,6 +776,14 @@ export interface components {
             score?: number;
             /** Format: uuid */
             userId?: string;
+        };
+        PasswordLink: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        PasswordResetCheck: {
+            code: string;
         };
         Profile: {
             csrf: components["schemas"]["Csrf"];
@@ -742,6 +802,9 @@ export interface components {
         };
         Rejection: {
             reason: string;
+        };
+        ResetAccount: {
+            username: string;
         };
         ReviewedVersion: {
             developerName?: string;
@@ -819,6 +882,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDetails"][];
+                };
+            };
+        };
+    };
+    createPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLink"];
                 };
             };
         };
@@ -1616,6 +1701,52 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LobbyDetails"];
                 };
+            };
+        };
+    };
+    checkReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetCheck"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetAccount"];
+                };
+            };
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

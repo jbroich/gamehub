@@ -13,6 +13,10 @@ import { loginTexts } from "../../login/texts";
 import { focusOnce } from "../../ui/Confirmation";
 import { ErrorMessage, LoadedContent, LoadingMessage } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import {
+  NewPasswordFields,
+  type NewPassword,
+} from "../accounts/NewPasswordFields";
 import { invitationTexts } from "./texts";
 
 /** Where the link of an invitation leads. The code is behind the #. */
@@ -58,16 +62,18 @@ function AccountForm({
 }) {
   const texts = useTexts(invitationTexts);
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeatedPassword, setRepeatedPassword] = useState("");
+  const [newPassword, setNewPassword] = useState<NewPassword>({
+    password: "",
+    repeated: "",
+  });
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<HubError>();
   const isUsernameWrong = error?.code.startsWith("USERNAME_") ?? false;
   const isPasswordWrong = error?.code.startsWith("PASSWORD") ?? false;
 
   async function create() {
-    // Without an email address, a typing error would lock the player out.
-    if (password !== repeatedPassword) {
+    const { password, repeated } = newPassword;
+    if (password !== repeated) {
       setError(new HubError("PASSWORDS_DIFFERENT"));
       return;
     }
@@ -112,30 +118,10 @@ function AccountForm({
       <p id="username-hint" className="muted">
         {texts.usernameHint}
       </p>
-      <label htmlFor="password">{texts.password}</label>
-      <input
-        id="password"
-        type="password"
-        autoComplete="new-password"
-        required
-        value={password}
-        aria-invalid={isPasswordWrong}
-        aria-describedby={
-          isPasswordWrong ? "password-hint account-error" : "password-hint"
-        }
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      <p id="password-hint" className="muted">
-        {texts.passwordHint}
-      </p>
-      <label htmlFor="repeated-password">{texts.repeatedPassword}</label>
-      <input
-        id="repeated-password"
-        type="password"
-        autoComplete="new-password"
-        required
-        value={repeatedPassword}
-        onChange={(event) => setRepeatedPassword(event.target.value)}
+      <NewPasswordFields
+        newPassword={newPassword}
+        errorId={isPasswordWrong ? "account-error" : undefined}
+        onChange={setNewPassword}
       />
       {error && <ErrorMessage id="account-error" error={error} />}
       <div className="row">

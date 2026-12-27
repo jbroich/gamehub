@@ -145,6 +145,30 @@ describe("accounts", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("an admin gets a link for a new password", async () => {
+    const hub = startHubWith(admin, jonas);
+    hub.answers["POST /admin/accounts/jonas/password-reset"] = () =>
+      Response.json(
+        { code: "secret-code", expiresAt: "2026-12-28T12:00:00Z" },
+        { status: 201 },
+      );
+    openPage("/people");
+    fireEvent.click(await findButton("Reset password: jonas"));
+
+    expect(
+      await screen.findByLabelText("Link for a new password of jonas"),
+    ).toHaveValue("http://localhost:3000/password#secret-code");
+    expect(
+      screen.getByText("The link for jonas is below in the list."),
+    ).toHaveFocus();
+
+    // Nobody should send a link to the wrong person.
+    fireEvent.click(getButton("Change role: jonas"));
+    expect(
+      screen.queryByLabelText("Link for a new password of jonas"),
+    ).not.toBeInTheDocument();
+  });
+
   test("a lost connection can be tried again", async () => {
     const hub = startHubWith(admin, jonas);
     hub.answers[accountsCall] = failToConnect;

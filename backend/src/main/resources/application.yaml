@@ -61,6 +61,9 @@ gamehub:
     # For everybody who is sitting together right now.
     group-lifetime: 15m
     group-size: 20
+  password-reset:
+    # An admin passes on the link by hand.
+    lifetime: 1d
   registry:
     # What a single game may use at most. All games share one server.
     max-cpu-millis: 1000

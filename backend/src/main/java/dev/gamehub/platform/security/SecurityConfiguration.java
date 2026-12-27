@@ -37,8 +37,8 @@ class SecurityConfiguration {
     private static final String CONTENT_SECURITY_POLICY =
             "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'";
 
-    /** For people without an account. */
-    private static final String INVITATION_PATHS = "/api/v1/invitations/*";
+    /** For people who cannot log in, because they have no account yet or forgot their password. */
+    private static final String[] ACCOUNT_CODE_PATHS = {"/api/v1/invitations/*", "/api/v1/password-resets/*"};
 
     /**
      * The files of the frontend, which everybody may see. Without a login, so that loading a page does not ask Keycloak
@@ -80,7 +80,7 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/games/**")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, INVITATION_PATHS)
+                        .requestMatchers(HttpMethod.POST, ACCOUNT_CODE_PATHS)
                         .permitAll()
                         .requestMatchers("/api/v1/developer/**")
                         .hasRole("DEVELOPER")
@@ -108,8 +108,8 @@ class SecurityConfiguration {
                         .logoutSuccessHandler(keycloakLogout))
                 // In the session on the server, because a game could overwrite a cookie. See ARCHITECTURE.md 8.1.
                 .csrf(csrf -> csrf.csrfTokenRepository(new HttpSessionCsrfTokenRepository())
-                        // Whoever was invited has no login that another page could abuse. The code is the proof.
-                        .ignoringRequestMatchers(INVITATION_PATHS))
+                        // These people have no login that another page could abuse. The code is the proof.
+                        .ignoringRequestMatchers(ACCOUNT_CODE_PATHS))
                 .addFilterBefore(new OriginFilter(properties.publicUrl().toString(), problems), CsrfFilter.class)
                 .addFilterBefore(new RightsRefreshFilter(tokenRefresh, properties, clock), AuthorizationFilter.class)
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(

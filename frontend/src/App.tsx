@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AdminPage } from "./features/admin/AdminPage";
 import { CatalogPage } from "./features/catalog/CatalogPage";
 import { GamePage } from "./features/catalog/GamePage";
+import { PasswordPage } from "./features/accounts/PasswordPage";
 import { DeveloperGamePage } from "./features/developer/DeveloperGamePage";
 import { DeveloperPage } from "./features/developer/DeveloperPage";
 import { InvitationPage } from "./features/invitations/InvitationPage";
@@ -39,6 +40,7 @@ export function App({
               <Route path="admin" element={<AdminPage />} />
               <Route path="people" element={<PeoplePage />} />
               <Route path="invitation" element={<InvitationPage />} />
+              <Route path="password" element={<PasswordPage />} />
               <Route
                 path="profile"
                 element={<ProfilePage leaveTo={leaveTo} />}

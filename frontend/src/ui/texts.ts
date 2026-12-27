@@ -52,6 +52,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Diese Einladung gilt nicht mehr. Sie wurde schon benutzt, zurückgezogen oder ist abgelaufen. Frag nach einer neuen.",
     INVITATION_NOT_FOUND:
       "Diese Einladung gibt es nicht mehr. Vielleicht hat gerade jemand damit ein Konto angelegt.",
+    PASSWORD_LINK_INVALID:
+      "Dieser Link gilt nicht mehr. Er wurde schon benutzt, durch einen neuen ersetzt oder ist abgelaufen. Frag einen Admin nach einem neuen.",
     USERNAME_TAKEN: "Diesen Benutzernamen hat schon jemand.",
     USERNAME_INVALID:
       "Ein Benutzername hat 3 bis 20 Zeichen und keine Sonderzeichen.",
@@ -112,6 +114,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "This invitation is no longer valid. It was used or revoked, or it has expired. Ask for a new one.",
     INVITATION_NOT_FOUND:
       "This invitation no longer exists. Maybe somebody has just created an account with it.",
+    PASSWORD_LINK_INVALID:
+      "This link is no longer valid. It was used, replaced by a new one, or it has expired. Ask an admin for a new one.",
     USERNAME_TAKEN: "Somebody else already has this username.",
     USERNAME_INVALID:
       "A username has 3 to 20 characters and no special characters.",
