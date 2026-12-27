@@ -44,7 +44,8 @@ public abstract class LobbyTest extends RegistryTest {
 
     /** @param name start of the username, which is also the display name */
     protected Browser registerPlayer(String name) {
-        return openBrowser().register(name + "-" + UUID.randomUUID().toString().substring(0, 8), "correct horse");
+        return openBrowserWithNewAccount(
+                name + "-" + UUID.randomUUID().toString().substring(0, 8));
     }
 
     protected static Page requestLobby(Browser player, String gameSlug, boolean leaveCurrentLobby) {

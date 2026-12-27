@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "AccountCreation" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "password", "username" ],
+        "type" : "object"
+      },
       "CatalogGame" : {
         "properties" : {
           "description" : {
@@ -135,6 +150,33 @@
         "required" : [ "userId" ],
         "type" : "object"
       },
+      "InvitationCheck" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "InvitationDetails" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id" ],
+        "type" : "object"
+      },
       "JsonNode" : { },
       "LobbyCreation" : {
         "properties" : {
@@ -246,6 +288,18 @@
           }
         },
         "required" : [ "connected", "displayName", "host", "participation", "ready", "userId", "you" ],
+        "type" : "object"
+      },
+      "NewInvitation" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "invitation" : {
+            "$ref" : "#/components/schemas/InvitationDetails"
+          }
+        },
+        "required" : [ "code", "invitation" ],
         "type" : "object"
       },
       "ParticipantResult" : {
@@ -497,6 +551,63 @@
           }
         },
         "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/invitations" : {
+      "get" : {
+        "operationId" : "findOpenInvitations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InvitationDetails"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invitation-admin-controller" ]
+      },
+      "post" : {
+        "operationId" : "createInvitation",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NewInvitation"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "invitation-admin-controller" ]
+      }
+    },
+    "/api/v1/admin/invitations/{invitationId}" : {
+      "delete" : {
+        "operationId" : "revokeInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invitationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "invitation-admin-controller" ]
       }
     },
     "/api/v1/admin/versions" : {
@@ -855,6 +966,48 @@
           }
         },
         "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/invitations/check" : {
+      "post" : {
+        "operationId" : "checkInvitation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationCheck"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "invitation-controller" ]
+      }
+    },
+    "/api/v1/invitations/redeem" : {
+      "post" : {
+        "operationId" : "redeemInvitation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountCreation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "invitation-controller" ]
       }
     },
     "/api/v1/lobbies" : {

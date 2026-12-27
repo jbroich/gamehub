@@ -333,7 +333,7 @@ class MembershipTest extends LobbyTest {
     @Test
     void nobodyLearnsTheIdsFromKeycloak() {
         var username = "secret-" + UUID.randomUUID().toString().substring(0, 8);
-        var mia = openBrowser().register(username, "correct horse");
+        var mia = openBrowserWithNewAccount(username);
         var jonas = registerPlayer("jonas");
         joinLobby(jonas, createLobby(mia, publishGame(4)));
 

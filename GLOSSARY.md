@@ -12,6 +12,10 @@ _Avoid_: Login, account name
 Name under which other players see a person. It can be changed and does not have to be unique.
 _Avoid_: Nickname, username
 
+**Invitation**:
+Proof with which a person without an account creates one, once. An admin passes it on as a link.
+_Avoid_: Registration, invite code (that leads into a **Lobby**)
+
 **Game**:
 What a developer offers in the catalog under a permanent slug. It consists of **Game Versions**.
 _Avoid_: App, title
@@ -38,7 +42,7 @@ _Avoid_: Participant (that is the **Session**), user
 
 **Invite Code**:
 Eight characters that lead into a **Lobby** as long as it exists.
-_Avoid_: Password, link, one-time code (that leads into an **Instance**)
+_Avoid_: Password, link, **Invitation** (that leads to an account), one-time code (that leads into an **Instance**)
 
 **Ready**:
 What a **Member** sets to confirm that the next **Session** can start. The **Host** always counts as ready.

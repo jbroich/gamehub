@@ -512,6 +512,15 @@ textarea {
 
 /* Small screens */
 
+/* Admins have more links. Closer together, they still fit next to the account. */
+.header:has(nav a:nth-child(4)) {
+  column-gap: var(--space-5);
+
+  nav {
+    column-gap: 0;
+  }
+}
+
 @media (width < 69rem) {
   .header {
     gap: var(--space-3) var(--space-4);

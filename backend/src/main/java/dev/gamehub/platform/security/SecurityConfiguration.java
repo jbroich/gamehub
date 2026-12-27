@@ -32,6 +32,9 @@ class SecurityConfiguration {
     private static final String CONTENT_SECURITY_POLICY =
             "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'";
 
+    /** For people without an account. */
+    private static final String INVITATION_PATHS = "/api/v1/invitations/*";
+
     @Bean
     SecurityFilterChain hub(
             HttpSecurity http,
@@ -50,6 +53,8 @@ class SecurityConfiguration {
                         .requestMatchers("/actuator/health/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/games/**")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, INVITATION_PATHS)
                         .permitAll()
                         .requestMatchers("/api/v1/developer/**")
                         .hasRole("DEVELOPER")
@@ -76,7 +81,9 @@ class SecurityConfiguration {
                         .addLogoutHandler(keycloakLogout)
                         .logoutSuccessHandler(keycloakLogout))
                 // In the session on the server, because a game could overwrite a cookie. See ARCHITECTURE.md 8.1.
-                .csrf(csrf -> csrf.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
+                .csrf(csrf -> csrf.csrfTokenRepository(new HttpSessionCsrfTokenRepository())
+                        // Whoever was invited has no login that another page could abuse. The code is the proof.
+                        .ignoringRequestMatchers(INVITATION_PATHS))
                 .addFilterBefore(new OriginFilter(properties.publicUrl().toString(), problems), CsrfFilter.class)
                 .addFilterBefore(new RightsRefreshFilter(tokenRefresh, properties, clock), AuthorizationFilter.class)
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(

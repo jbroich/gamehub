@@ -314,7 +314,9 @@ describe("a refused connection", () => {
     hub.profile = undefined;
     await passTime(500);
     expect(
-      screen.getByText("Please log in to see this page."),
+      screen.getByText(
+        "Please log in to see this page. Accounts are by invitation only.",
+      ),
     ).toBeInTheDocument();
     const countBefore = lobbySocket.connections.length;
     await passTime(60_000);

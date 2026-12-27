@@ -10,8 +10,7 @@ import {
   startHub,
 } from "./test/hub";
 
-const findLoginLink = () =>
-  screen.findByRole("link", { name: "Log in or register" });
+const findLoginLink = () => screen.findByRole("link", { name: "Log in" });
 
 describe("login", () => {
   test("visitors can log in, in the language they see", async () => {
@@ -67,7 +66,9 @@ describe("trouble while the hub is open", () => {
     fireEvent.click(getButton("Try again"));
 
     expect(
-      await screen.findByText("Please log in to see this page."),
+      await screen.findByText(
+        "Please log in to see this page. Accounts are by invitation only.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -89,7 +90,10 @@ describe("navigation", () => {
   test.each([
     { roles: ["PLAYER"], links: ["Games", "Lobby"] },
     { roles: ["PLAYER", "DEVELOPER"], links: ["Games", "Lobby", "My games"] },
-    { roles: ["PLAYER", "ADMIN"], links: ["Games", "Lobby", "Approvals"] },
+    {
+      roles: ["PLAYER", "ADMIN"],
+      links: ["Games", "Lobby", "Approvals", "Invitations"],
+    },
   ] as const)("$roles see $links", async ({ roles, links }) => {
     startHub({ roles: [...roles] });
     openPage("/");
@@ -106,7 +110,9 @@ describe("navigation", () => {
     startHub({ isLoggedIn: false });
     openPage("/profile");
     expect(
-      await screen.findByText("Please log in to see this page."),
+      await screen.findByText(
+        "Please log in to see this page. Accounts are by invitation only.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -127,7 +133,7 @@ describe("language", () => {
     startHub({ isLoggedIn: false });
     openPage("/");
     expect(
-      await screen.findByRole("link", { name: "Anmelden oder registrieren" }),
+      await screen.findByRole("link", { name: "Anmelden" }),
     ).toHaveAttribute("href", "/oauth2/authorization/keycloak?language=de");
     expect(document.documentElement).toHaveAttribute("lang", "de");
     vi.restoreAllMocks();

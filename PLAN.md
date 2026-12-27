@@ -104,6 +104,14 @@ Dark theme, navigation, game overview, detail page, simple pages for submission 
 - [x] An approved game appears without restarting the hub
 - [x] German and English, stored in the account
 
+### 2.4 Invitations (M), after 2.3
+Accounts only with an invitation from an admin (ADR 022). Added on 2026-12-27, because the hub will be reachable from the internet.
+- [x] Nobody can register without an invitation
+- [x] An invitation works for one person and for seven days, also if several people use it at the same time
+- [x] A refused username or password and an outage of Keycloak do not use it up
+- [x] Admins see open invitations and can revoke them, others cannot
+- [x] The hub stores neither the password nor the code of an invitation
+
 ## Phase 3: Lobby
 
 ### 3.1 Lobby logic (M), after 2.2
@@ -189,6 +197,8 @@ In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL
 - [ ] Argo CD does not delete any game instances
 
 From 5.1: `gamehub.kubernetes.enabled` switches on the adapter for the cluster.
+
+From 2.4: the settings `gamehub.invitation.keycloak-admin-url`, `client-id` and `client-secret` are needed. The administration of Keycloak is only reachable inside the cluster.
 
 From 5.2: the rules expect the hub in the namespace `gamehub` with the ServiceAccount `hub` and the label `app: hub`. Port 8081 must not be reachable through Traefik, and the hub needs its own rules for incoming connections, see ADR 021.
 

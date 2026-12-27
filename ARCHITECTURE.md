@@ -42,6 +42,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 019 | The module `registry` may use `user` | IDs from Keycloak as the owner: every module would depend on the login |
 | 020 | A lobby connection ends with the token it was opened with | The hub renews the tokens of open connections: a second way to check logins |
 | 021 | Games wait until their network rules take effect | Accept the window of 0.1 seconds: every game could use it |
+| 022 | Accounts by invitation only, the hub creates them in Keycloak | Open registration: strangers would use up the few places. Invitations from Keycloak: need email addresses |
 
 ## 2. Overview
 
@@ -116,7 +117,7 @@ flowchart TD
 
 | Module | Responsibility | Knows nothing about |
 |---|---|---|
-| `user` | Profile, link to Keycloak, later friends | Games, lobbies |
+| `user` | Profile, invitations, link to Keycloak, later friends | Games, lobbies |
 | `registry` | Games, versions, manifest validation, digest resolution, approval | Running sessions |
 | `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
@@ -468,10 +469,13 @@ The same risk affects all other projects under the same main domain. If more are
 |---|---|---|---|
 | Keycloak tokens | Hub backend only | 1 minute, renewed on use | Never leave the server |
 | Session cookie | Browser | Until logout or 7 days without use | `__Host-`, `HttpOnly` |
+| Invitation code | Whoever has the link | 7 days, single use | 256 bits of randomness, stored only as a hash |
 | One-time code | Browser, then game | 60 s, single use | 256 bits of randomness, stored only as a hash, bound to session and player |
 | Instance token | Game backend | Until 5 minutes after the end of the session | Derived from the session ID and a server key using HMAC |
 
-- The one-time code is in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
+- The one-time code and the code of an invitation are in the URL fragment. Browsers do not send it to servers, so it does not end up in access logs or referrers.
+- Whoever uses an invitation has no login. These two calls therefore need no CSRF token, but still have to come from the pages of the hub.
+- Two clients in Keycloak: the one for the login has no permissions, the other one may only manage the users of the realm (ADR 022).
 - Redeeming is a single atomic `UPDATE`. Two simultaneous attempts cannot both succeed.
 - Only the latest one-time code of a player works. All codes of a session are deleted when it ends. Whatever is wrong with a code, the answer is always the same.
 - The derived instance token makes the start repeatable without storing plaintext tokens in the database. It consists of the session ID and the signature, so the hub knows which session it means without searching for it.
@@ -502,7 +506,7 @@ Argo CD manages the namespace and its rules, not the instances. Instances carry 
 
 ### 8.4 Roles
 
-`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (approve, disable, abort sessions). The roles come from Keycloak. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
+`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (invite, approve, disable, abort sessions). The roles come from Keycloak. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
 
 ## 9. Data Model
 
@@ -511,6 +515,10 @@ All times are in UTC, primary keys are UUIDs.
 **`user_account.app_user`**
 `id`, `keycloak_subject` (unique), `display_name`, `language` (`DE`, `EN`, empty until chosen), `created_at`
 Nothing else about a person, in particular no email address (ADR 017).
+
+**`user_account.invitation`**
+`id`, `code_hash` (unique), `created_at`, `expires_at`, `claimed_at` (set while the account is created)
+Deleted once it was used, so nobody can see later who was invited (ADR 022).
 
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
@@ -564,6 +572,8 @@ The user interface is available in German and English. It translates errors by t
 | `DELETE /me` | Delete the profile and end all logins | logged in |
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` (later) | Own game history | logged in |
+| `POST /invitations/check` | Whether an invitation can still be used | public |
+| `POST /invitations/redeem` | Create an account with an invitation | whoever has the code |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
 | `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
 | `POST /lobbies` | Create a lobby | logged in |
@@ -590,6 +600,9 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/versions/{id}/reject` | Reject with a reason | admin |
 | `POST /admin/versions/{id}/withdraw` | Withdraw an approved version | admin |
 | `PUT /admin/games/{slug}/status` | Enable or disable | admin |
+| `GET /admin/invitations` | Invitations that nobody has used yet | admin |
+| `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
+| `DELETE /admin/invitations/{id}` | Revoke | admin |
 
 **Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). The hub closes connections with these codes:
 
@@ -688,7 +701,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Daily `pg_dump` outside the cluster. The restore is rehearsed once before the MVP is completed.
 - **Observability:** Structured logs with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
-- **Privacy:** Players register with a username and a password only. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
+- **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
 ### 12.1 Running on a VPS
 

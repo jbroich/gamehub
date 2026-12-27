@@ -19,6 +19,7 @@ const layoutTexts = defineTexts(
     lobby: "Lobby",
     developer: "Meine Spiele",
     admin: "Freigaben",
+    invitations: "Einladungen",
     profile: "Profil",
     language: "Sprache",
   },
@@ -30,6 +31,7 @@ const layoutTexts = defineTexts(
     lobby: "Lobby",
     developer: "My games",
     admin: "Approvals",
+    invitations: "Invitations",
     profile: "Profile",
     language: "Language",
   },
@@ -114,10 +116,16 @@ export function Layout() {
             </NavLink>
           )}
           {roles.includes("ADMIN") && (
-            <NavLink to="/admin">
-              <Icon name="approve" />
-              {texts.admin}
-            </NavLink>
+            <>
+              <NavLink to="/admin">
+                <Icon name="approve" />
+                {texts.admin}
+              </NavLink>
+              <NavLink to="/invitations">
+                <Icon name="link" />
+                {texts.invitations}
+              </NavLink>
+            </>
           )}
         </nav>
         <div className="account">

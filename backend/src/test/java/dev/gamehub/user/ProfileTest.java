@@ -75,7 +75,7 @@ class ProfileTest extends HubTest {
     @Test
     void theLanguageBelongsToTheAccount() {
         var username = "polyglot";
-        var phone = openBrowser().register(username, "correct horse");
+        var phone = openBrowserWithNewAccount(username);
         assertThat(readLanguage(phone)).as("not chosen yet").isEmpty();
 
         assertThat(phone.callApi("PATCH", "/api/v1/me", "{\"language\":\"DE\"}").status())
@@ -92,7 +92,7 @@ class ProfileTest extends HubTest {
 
     @Test
     void changingNameAndLanguageAtTheSameTimeKeepsBoth() {
-        var browser = openBrowser().register("hasty", "correct horse");
+        var browser = openBrowserWithNewAccount("hasty");
         for (var round = 0; round < 10; round++) {
             var newName = "Hasty " + round;
             var newLanguage = round % 2 == 0 ? "DE" : "EN";
@@ -118,7 +118,7 @@ class ProfileTest extends HubTest {
 
     @Test
     void theFirstLoginOnTwoDevicesAtTheSameTimeCreatesOneProfile() throws Exception {
-        openBrowser().register("twice", "correct horse").callApi("DELETE", "/api/v1/me", null);
+        openBrowserWithNewAccount("twice").callApi("DELETE", "/api/v1/me", null);
         Callable<Integer> login = () -> openBrowser()
                 .login("twice", "correct horse")
                 .callApi("/api/v1/me")
@@ -133,7 +133,7 @@ class ProfileTest extends HubTest {
 
     @Test
     void deletingTheAccountRemovesItFromTheHubAndFromKeycloak() {
-        var phone = openBrowser().register("gone", "correct horse");
+        var phone = openBrowserWithNewAccount("gone");
         var laptop = openBrowser().login("gone", "correct horse");
         changeDisplayName(phone, "Secret Name");
 
@@ -149,7 +149,7 @@ class ProfileTest extends HubTest {
 
     @Test
     void whoeverChangesTheirMindInKeycloakStartsWithAFreshProfile() {
-        var browser = openBrowser().register("undecided", "correct horse");
+        var browser = openBrowserWithNewAccount("undecided");
         changeDisplayName(browser, "Old Name");
         browser.callApi("DELETE", "/api/v1/me", null);
 
@@ -163,7 +163,7 @@ class ProfileTest extends HubTest {
     /** Possible if the login on one device overlaps with the deletion on another. */
     @Test
     void aLoginWithoutAProfileEnds() {
-        var browser = openBrowser().register("orphan", "correct horse");
+        var browser = openBrowserWithNewAccount("orphan");
         jdbc.sql("delete from user_account.app_user where display_name = 'orphan'")
                 .update();
 
@@ -176,7 +176,7 @@ class ProfileTest extends HubTest {
     /** More requests than database connections. None of them may wait for a second connection while it holds one. */
     @Test
     void manyDeletionsAtTheSameTimeDoNotBlockTheHub() {
-        var browser = openBrowser().register("impatient", "correct horse");
+        var browser = openBrowserWithNewAccount("impatient");
         var csrf = browser.callApi("/api/v1/me").parseJson().path("csrf");
         var headers = Map.of(
                 "Origin",

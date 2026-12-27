@@ -230,7 +230,7 @@ describe("opening an invitation", () => {
   test("visitors do not see it", async () => {
     startHubWithLobby({ isLoggedIn: false });
     openPage("/");
-    await screen.findAllByRole("link", { name: "Log in or register" });
+    await screen.findAllByRole("link", { name: "Log in" });
     expect(
       screen.queryByRole("button", { name: "Open invitation" }),
     ).not.toBeInTheDocument();
@@ -276,7 +276,7 @@ describe("the invite link", () => {
     ).toBeInTheDocument();
     // The one in the header must not lose the invitation, either.
     const loginLinks = screen.getAllByRole("link", {
-      name: "Log in or register",
+      name: "Log in",
     });
     expect(loginLinks).toHaveLength(2);
     for (const loginLink of loginLinks) {
