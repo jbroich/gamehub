@@ -16,13 +16,13 @@
   --scene-height: min(100svh, 55vw, 64rem);
   --pilot-center: 72%;
   --form-width: min(27rem, 39vw);
-  background: var(--color-sky);
+  background: var(--color-bg);
   color: var(--color-text);
   font:
     1rem/1.5 Outfit,
     sans-serif;
   height: auto;
-  color-scheme: dark;
+  color-scheme: light dark;
 }
 
 #keycloak-bg .pf-v5-c-login {
@@ -54,19 +54,24 @@
 }
 .pf-v5-c-login::before {
   height: var(--scene-height);
-  aspect-ratio: 1672 / 941;
-  transform: translate(-71%, -50%);
-  background: url("../brand/orbit.webp") center / contain no-repeat;
+  aspect-ratio: 1984 / 793;
+  transform: translate(-66%, -50%);
+  background: url("../brand/sky.webp") center / contain no-repeat;
   mask-image: radial-gradient(
-    ellipse 29% 54% at 71% 50%,
-    black 70%,
+    ellipse 21% 50% at 66% 50%,
+    black 46%,
     transparent
   );
+}
+@media (prefers-color-scheme: dark) {
+  .pf-v5-c-login::before {
+    background-image: url("../brand/sky-night.webp");
+  }
 }
 .pf-v5-c-login::after {
   height: calc(var(--scene-height) * 0.79);
   aspect-ratio: 1400 / 1039;
-  transform: translate(-50%, -60%);
+  transform: translate(-50%, -50%);
   background: url("../brand/pilot.webp") center / contain no-repeat;
 }
 
@@ -81,7 +86,7 @@
   margin: 0 0 var(--space-10);
   padding: 0;
 }
-#kc-header-wrapper {
+#keycloak-bg #kc-header-wrapper {
   text-transform: none;
   display: flex;
   align-items: center;
@@ -98,8 +103,12 @@
   margin-right: var(--space-2);
   background: url("../brand/gamehub.svg") center / contain no-repeat;
 }
+/* Keycloak also sets a light foreground on nested brand text. */
+#kc-header-wrapper,
+#kc-header-wrapper * {
+  color: var(--color-text) !important;
+}
 #kc-header-wrapper b {
-  color: var(--color-accent);
   font-weight: inherit;
 }
 
@@ -208,10 +217,10 @@
   border-radius: var(--round);
 }
 #keycloak-bg .pf-v5-c-button.pf-m-primary:enabled:hover {
-  background: var(--color-text);
+  background: var(--color-accent-deep);
 }
 #keycloak-bg :focus-visible {
-  outline: 2px solid var(--color-ice);
+  outline: 2px solid var(--color-accent);
   outline-offset: var(--space-1);
 }
 #keycloak-bg .pf-v5-c-form-control:focus-within {
@@ -294,7 +303,7 @@
   #keycloak-bg:has(#kc-register-form) {
     --scene-height: 0px;
   }
-  #kc-header-wrapper {
+  #keycloak-bg #kc-header-wrapper {
     font-size: 1.35rem;
   }
   #kc-header-wrapper::before {

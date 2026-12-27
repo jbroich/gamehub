@@ -24,8 +24,7 @@ export function startScene(
     | undefined;
   let visible = false,
     paused = false,
-    contextLost = false,
-    showingGames = false;
+    contextLost = false;
   let pixelBudget = 520_000;
   let slowFrames = 0;
   let frame: number | undefined;
@@ -68,7 +67,7 @@ export function startScene(
   }
 
   function canDraw() {
-    return visible && !document.hidden && !contextLost && !showingGames;
+    return visible && !document.hidden && !contextLost;
   }
 
   function animate(now: number) {
@@ -257,10 +256,7 @@ export function startScene(
   return {
     spin,
     dispose,
-    showGames(show: boolean) {
-      showingGames = show;
-      refresh();
-    },
+
     setPaused(isPaused: boolean) {
       paused = isPaused;
       refresh();

@@ -7,6 +7,7 @@ import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
 import { useLoginUrl } from "./login/useLoginUrl";
 import { ErrorMessage } from "./ui/states";
+import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { Icon } from "./ui/Icon";
 import { commonTexts } from "./ui/texts";
 
@@ -16,6 +17,7 @@ const layoutTexts = defineTexts(
     signIn: "Anmelden",
     navigation: "Hauptnavigation",
     games: "Spiele",
+    favorites: "Favoriten",
     lobby: "Lobby",
     developer: "Meine Spiele",
     admin: "Freigaben",
@@ -28,6 +30,7 @@ const layoutTexts = defineTexts(
     signIn: "Log in",
     navigation: "Main navigation",
     games: "Games",
+    favorites: "Favorites",
     lobby: "Lobby",
     developer: "My games",
     admin: "Approvals",
@@ -72,7 +75,22 @@ export function Layout() {
   const loginText = useTexts(loginTexts);
   const common = useTexts(commonTexts);
   const main = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const favoritesOnly =
+    pathname === "/" && new URLSearchParams(search).has("favorites");
+  const account = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (
+        account.current &&
+        event.target instanceof Node &&
+        !account.current.contains(event.target)
+      )
+        account.current.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
   const previousPathname = useRef(pathname);
 
   useEffect(() => {
@@ -91,18 +109,25 @@ export function Layout() {
       </a>
       <header className="header">
         <Link className="brand" to="/">
-          <span className="brand-icon">
-            <Icon name="pad" />
-          </span>
-          <span>
-            Game<b>Hub</b>
-          </span>
+          GameHub
         </Link>
         <nav aria-label={texts.navigation}>
-          <NavLink to="/" end>
+          <Link
+            to="/"
+            aria-current={
+              pathname === "/" && !favoritesOnly ? "page" : undefined
+            }
+          >
             <Icon name="grid" />
             {texts.games}
-          </NavLink>
+          </Link>
+          <Link
+            to="/?favorites"
+            aria-current={favoritesOnly ? "page" : undefined}
+          >
+            <Icon name="heart" />
+            {texts.favorites}
+          </Link>
           {login.state === "LOGGED_IN" && (
             <NavLink to="/lobby">
               <Icon name="people" />
@@ -129,29 +154,58 @@ export function Layout() {
           )}
         </nav>
         <div className="account">
-          <LanguageSwitch />
+          <ThemeSwitch />
+          {login.state !== "LOGGED_IN" && <LanguageSwitch />}
           {login.state === "LOGGED_IN" && (
-            <>
-              <NavLink
-                className="profile-link"
-                to="/profile"
-                title={texts.profile}
-              >
-                <span className="avatar" aria-hidden="true">
-                  {[...login.profile.displayName][0]}
-                </span>
+            <details
+              ref={account}
+              className="person"
+              onBlur={(event) => {
+                if (
+                  event.relatedTarget instanceof Node &&
+                  !event.currentTarget.contains(event.relatedTarget)
+                )
+                  event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary>
+                <span className="face" />
                 <span>{login.profile.displayName}</span>
-              </NavLink>
-              <button
-                className="logout"
-                type="button"
-                aria-label={loginText.logOut}
-                title={loginText.logOut}
-                onClick={() => void logOut()}
-              >
-                <Icon name="logout" />
-              </button>
-            </>
+                <Icon name="down" />
+              </summary>
+              <div className="options">
+                <LanguageSwitch />
+                <NavLink
+                  className="profile-link"
+                  to="/profile"
+                  onClick={() => {
+                    if (account.current) account.current.open = false;
+                  }}
+                  title={texts.profile}
+                >
+                  <span className="avatar" aria-hidden="true">
+                    {[...login.profile.displayName][0]}
+                  </span>
+                  <span>{texts.profile}</span>
+                </NavLink>
+                <button
+                  className="logout"
+                  type="button"
+                  aria-label={loginText.logOut}
+                  title={loginText.logOut}
+                  onClick={() => void logOut()}
+                >
+                  <Icon name="logout" />
+                  {loginText.logOut}
+                </button>
+              </div>
+            </details>
           )}
           {login.state === "LOGGED_OUT" && (
             <a

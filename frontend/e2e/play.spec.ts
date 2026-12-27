@@ -9,7 +9,10 @@ async function logIn(browser: Browser, username: string): Promise<Page> {
   await page.goto("/");
   await page.getByRole("link", { name: "Anmelden" }).first().click();
   await enterCredentials(page, username);
+  const account = page.locator("header summary");
+  await account.click();
   await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
+  await account.press("Escape");
   return page;
 }
 
