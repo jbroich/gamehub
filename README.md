@@ -27,7 +27,7 @@ docker compose up --wait
 
 Test users in the `gamehub` realm: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). The password is the username followed by `-local`, for example `mia-local`. All credentials are only valid locally, and the services are only reachable from your own machine.
 
-Nobody can register. To create an account, log in as `admin`, open **Einladungen** and use the link in a private window.
+Nobody can register. To create an account, log in as `admin`, open **Leute** and use the link in a private window.
 
 - Stop: `docker compose down`
 - Reset the database: `docker compose down --volumes`
