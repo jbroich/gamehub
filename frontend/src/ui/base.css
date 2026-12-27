@@ -747,6 +747,16 @@ textarea.code {
   background: var(--color-surface-raised);
 }
 
+@media (width < 39rem) {
+  .leaderboard th,
+  .leaderboard td {
+    padding-inline: var(--space-1);
+  }
+  .leaderboard thead th {
+    font-size: 0.8125rem;
+  }
+}
+
 .wide-table {
   /* So that a wide row can be as wide as what is visible of the table. */
   container-type: inline-size;
