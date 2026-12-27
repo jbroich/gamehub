@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class AchievementService {
+public class AchievementService {
 
     private final SessionHistory sessionHistory;
     private final UserDirectory userDirectory;
@@ -47,7 +47,7 @@ class AchievementService {
     @Transactional(readOnly = true)
     Achievements getAchievements(String keycloakSubject) {
         var progress = new PlayerProgress(calendar::getDay);
-        findResults(keycloakSubject).forEach(progress::add);
+        findResults(userDirectory.getUserId(keycloakSubject)).forEach(progress::add);
         var achievedAt = progress.getAchievedAt();
         return new Achievements(
                 progress.getVolts(),
@@ -61,11 +61,18 @@ class AchievementService {
                         .toList());
     }
 
+    @Transactional(readOnly = true)
+    public Earnings getEarnings(UUID userId) {
+        var progress = new PlayerProgress(calendar::getDay);
+        findResults(userId).forEach(progress::add);
+        return new Earnings(progress.getVolts(), progress.getAchievedAt().keySet());
+    }
+
     /** Refuses with {@code NO_REWARD} if the session has no result or the player did not take part. */
     @Transactional(readOnly = true)
     SessionReward getReward(String keycloakSubject, UUID sessionId) {
         var progress = new PlayerProgress(calendar::getDay);
-        for (var result : findResults(keycloakSubject)) {
+        for (var result : findResults(userDirectory.getUserId(keycloakSubject))) {
             var voltsBefore = progress.getVolts();
             var achievedBefore = progress.getAchievedAt().keySet();
             progress.add(result);
@@ -81,8 +88,7 @@ class AchievementService {
     }
 
     /** In the order in which they were played. */
-    private List<PlayerResult> findResults(String keycloakSubject) {
-        var userId = userDirectory.getUserId(keycloakSubject);
+    private List<PlayerResult> findResults(UUID userId) {
         return sessionHistory.findCompletedSessionsOf(userId).stream()
                 .filter(PlayerResult::isCounted)
                 .flatMap(session -> session.players().stream()

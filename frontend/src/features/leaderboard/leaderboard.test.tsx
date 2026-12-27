@@ -23,15 +23,25 @@ const leaderboard: Leaderboard = {
     {
       rank: 1,
       displayName: "Jonas",
+      look: { title: "TITLE_LUCKY" },
       points: 1200,
       wins: 4,
       sessions: 9,
       you: false,
     },
-    { rank: 2, displayName: "Mia", points: 7, wins: 2, sessions: 9, you: true },
+    {
+      rank: 2,
+      displayName: "Mia",
+      look: {},
+      points: 7,
+      wins: 2,
+      sessions: 9,
+      you: true,
+    },
     {
       rank: 2,
       displayName: "Lea",
+      look: {},
       points: 7,
       wins: 2,
       sessions: 9,
@@ -60,7 +70,7 @@ describe("the leaderboard", () => {
     fireEvent.click(await screen.findByRole("link", { name: "Leaderboard" }));
 
     expect(await findRows()).toEqual([
-      "1.Jonas1,20049",
+      "1.JonasLucky one1,20049",
       "2.Mia (you)729",
       "2.Lea729",
     ]);
@@ -118,7 +128,7 @@ describe("the leaderboard", () => {
     const hub = startHubWithLeaderboard();
     if (hub.profile) hub.profile.language = "DE";
     openPage("/leaderboard");
-    expect(await findRows()).toContain("1.Jonas1.20049");
+    expect(await findRows()).toContain("1.JonasGlückspilz1.20049");
   });
 });
 

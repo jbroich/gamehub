@@ -322,7 +322,8 @@ describe("changing the description", () => {
 describe("changing the preview image", () => {
   const image = new File(["image"], "image.png", { type: "image/png" });
   const imageCall = "PUT /developer/games/quiz/image";
-  const getImageAddress = () => document.querySelector("img")?.src;
+  const getImageAddress = () =>
+    document.querySelector<HTMLImageElement>("main img")?.src;
 
   test("it is uploaded and shown", async () => {
     const hub = startHubWith(createGameDetails());

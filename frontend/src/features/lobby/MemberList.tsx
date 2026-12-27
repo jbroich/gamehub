@@ -5,11 +5,14 @@ import {
   removeMember,
   type LobbyDetails,
   type LobbyMember,
+  type Look,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Confirmation } from "../../ui/Confirmation";
+import { PlayerName, PlayerPicture, PlayerTitle } from "../shop/PlayerLook";
+import { useLooks } from "../shop/useLooks";
 import { lobbyTexts } from "./texts";
 
 type HostAction = "REMOVE" | "HAND_OVER";
@@ -31,6 +34,7 @@ export function MemberList({
     userId: string;
   }>();
   const [done, setDone] = useState<{ action: HostAction; name: string }>();
+  const looks = useLooks(lobby.members.map(({ userId }) => userId));
   const isDisabled = isRunning || isInterrupted;
 
   async function decide(action: HostAction, member: LobbyMember) {
@@ -57,7 +61,7 @@ export function MemberList({
         {lobby.members.map((member) => (
           <li key={member.userId}>
             <div className="member">
-              <MemberDescription member={member} />
+              <MemberDescription member={member} look={looks[member.userId]} />
               {isHost && !member.you && (
                 <div className="row">
                   <button
@@ -108,16 +112,21 @@ export function MemberList({
   );
 }
 
-function MemberDescription({ member }: { member: LobbyMember }) {
+function MemberDescription({
+  member,
+  look,
+}: {
+  member: LobbyMember;
+  look: Look | undefined;
+}) {
   const texts = useTexts(lobbyTexts);
   return (
     <p>
-      <span
-        className="avatar"
-        aria-hidden="true"
-        data-initial={[...member.displayName][0]}
-      />
-      <span className="member-name">{member.displayName}</span>{" "}
+      <PlayerPicture look={look} />
+      <span className="member-name">
+        <PlayerName name={member.displayName} look={look} />
+      </span>{" "}
+      <PlayerTitle look={look} />{" "}
       {member.you && <span className="badge">{texts.you}</span>}{" "}
       {member.host && <span className="badge">{texts.host}</span>}{" "}
       <span className={member.ready ? "badge ready" : "badge"}>

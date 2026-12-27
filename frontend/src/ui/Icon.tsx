@@ -46,6 +46,7 @@ const symbols = {
       strokeLinejoin="round"
     />
   ),
+  bag: <path d="M5 8h14l1 13H4ZM8.5 10V7a3.5 3.5 0 0 1 7 0v3" />,
   addPerson: (
     <>
       <circle cx="9" cy="8" r="3.5" />

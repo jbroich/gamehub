@@ -1,7 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
-import type { LobbyDetails, LobbyMember, SessionDetails } from "../../api/hub";
+import type {
+  LobbyDetails,
+  LobbyMember,
+  Look,
+  SessionDetails,
+} from "../../api/hub";
 import {
   createEmptyAnswer,
   createProblem,
@@ -53,7 +58,10 @@ const createGame = (
 
 async function openLobby(
   changes: Partial<LobbyDetails> = {},
-  { isStrict = false } = {},
+  {
+    isStrict = false,
+    looks = [],
+  }: { isStrict?: boolean; looks?: { userId: string; look: Look }[] } = {},
 ) {
   const lobby = createLobbyDetails({ members: createMembers(), ...changes });
   const hub = startHub();
@@ -62,6 +70,11 @@ async function openLobby(
   hub.answers[startCall] = () =>
     Response.json({ id: "session-1", status: "STARTING" }, { status: 202 });
   hub.answers[cancelCall] = createEmptyAnswer;
+  const looksCall = `GET /looks?${lobby.members
+    .map(({ userId }) => `userIds=${userId}`)
+    .sort()
+    .join("&")}`;
+  hub.answers[looksCall] = () => Response.json(looks);
   hub.answers[rewardCall] = () =>
     Response.json({ volts: 65, newAchievements: ["FIRST_WIN"] });
   const lobbySocket = startLobbySocket(lobby);
@@ -334,6 +347,33 @@ describe("after a game", () => {
     });
     expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
     expect(screen.getByText("First win")).toBeInTheDocument();
+  });
+
+  test("members and results show what players bought", async () => {
+    await openLobby(
+      {
+        session: createSession({
+          status: "COMPLETED",
+          results: [createResult("mia"), createResult("jonas")],
+        }),
+      },
+      {
+        looks: [
+          {
+            userId: "id-of-jonas",
+            look: { title: "TITLE_NIGHT_OWL", picture: "PICTURE_IN_LOVE" },
+          },
+        ],
+      },
+    );
+    expect(await screen.findByText("Night owl")).toBeInTheDocument();
+    const pictures = [...document.querySelectorAll("main .player-picture img")];
+    expect(pictures.map((picture) => picture.getAttribute("src"))).toEqual([
+      "/robots/classic.svg",
+      "/robots/in-love.svg",
+      "/robots/classic.svg",
+      "/robots/in-love.svg",
+    ]);
   });
 
   test("whoever only watched the lobby gets nothing", async () => {

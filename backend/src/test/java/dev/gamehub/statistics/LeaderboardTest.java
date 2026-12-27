@@ -187,7 +187,7 @@ class LeaderboardTest extends SessionTest {
         play();
 
         assertThat(getEntries(mia, "ALL").path(0).propertyNames())
-                .containsExactlyInAnyOrder("rank", "displayName", "points", "wins", "sessions", "you");
+                .containsExactlyInAnyOrder("rank", "displayName", "look", "points", "wins", "sessions", "you");
     }
 
     @Test
