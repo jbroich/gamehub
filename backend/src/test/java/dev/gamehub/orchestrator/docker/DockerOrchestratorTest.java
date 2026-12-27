@@ -8,27 +8,16 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.spy;
 
 import com.github.dockerjava.api.DockerClient;
-import com.github.dockerjava.api.async.ResultCallback;
-import com.github.dockerjava.api.command.BuildImageResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.core.DefaultDockerClientConfig;
 import dev.gamehub.orchestrator.InstanceSpec;
 import dev.gamehub.orchestrator.InstanceStartException;
 import dev.gamehub.orchestrator.InstanceState;
 import dev.gamehub.orchestrator.OrchestratorTest;
-import dev.gamehub.orchestrator.SessionId;
 import dev.gamehub.support.ImageRegistryContainer;
-import java.io.File;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.ProxySelector;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -94,53 +83,13 @@ class DockerOrchestratorTest extends OrchestratorTest {
     }
 
     @Override
-    protected URI createPublicAddress(SessionId sessionId) {
-        return URI.create("http://" + sessionId.toInstanceName() + ".play.localhost:" + TRAEFIK.getMappedPort(80));
-    }
-
-    /** Docker accepts a registry without encryption on the own machine. */
-    @Override
-    protected PublishedImage publishImage(String tag, Map<String, String> buildArguments) {
-        var reference = "localhost:" + IMAGE_REGISTRY.getMappedPort(5000) + "/dev/test-game:" + tag;
-        var build = dockerClient
-                .buildImageCmd(new File("src/test/resources/test-game"))
-                .withTags(Set.of(reference));
-        buildArguments.forEach(build::withBuildArg);
-        build.exec(new BuildImageResultCallback()).awaitImageId();
-        try {
-            dockerClient
-                    .pushImageCmd(reference)
-                    .exec(new ResultCallback.Adapter<>())
-                    .awaitCompletion();
-        } catch (InterruptedException exception) {
-            throw new AssertionError(exception);
-        }
-        var digest = dockerClient.inspectImageCmd(reference).exec().getRepoDigests().stream()
-                .filter(repoDigest -> repoDigest.startsWith(reference.substring(0, reference.lastIndexOf(':'))))
-                .map(repoDigest -> repoDigest.substring(repoDigest.indexOf('@') + 1))
-                .findFirst()
-                .orElseThrow();
-        dockerClient.removeImageCmd(reference).withForce(true).exec();
-        return new PublishedImage(reference, digest);
+    protected URI getTraefikAddress() {
+        return properties.traefikAddress();
     }
 
     @Override
-    protected String openPath(InstanceSpec spec, String path) {
-        var traefik = properties.traefikAddress();
-        var browser = HttpClient.newBuilder()
-                .proxy(ProxySelector.of(new InetSocketAddress(traefik.getHost(), traefik.getPort())))
-                .build();
-        try {
-            var request = HttpRequest.newBuilder(URI.create(spec.publicAddress() + path))
-                    .timeout(Duration.ofSeconds(5))
-                    .build();
-            var answer = browser.send(request, BodyHandlers.ofString());
-            return answer.statusCode() == 200 ? answer.body() : "";
-        } catch (IOException exception) {
-            return "";
-        } catch (InterruptedException exception) {
-            throw new AssertionError(exception);
-        }
+    protected ImageRegistryContainer getImageRegistry() {
+        return IMAGE_REGISTRY;
     }
 
     /** The container exists, but nobody has started it. */

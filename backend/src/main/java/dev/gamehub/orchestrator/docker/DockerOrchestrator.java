@@ -16,16 +16,15 @@ import dev.gamehub.orchestrator.InstanceStartException;
 import dev.gamehub.orchestrator.InstanceStartException.Reason;
 import dev.gamehub.orchestrator.InstanceState;
 import dev.gamehub.orchestrator.SessionId;
+import dev.gamehub.orchestrator.adapter.ReachabilityCheck;
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,9 +57,6 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
     private final ReachabilityCheck reachabilityCheck;
     private final DockerProperties properties;
 
-    /** Once players could reach an instance, one slow answer of the game no longer matters. */
-    private final Set<SessionId> readySessionIds = new HashSet<>();
-
     DockerOrchestrator(
             DockerClient dockerClient,
             ImageDownloads imageDownloads,
@@ -76,7 +72,7 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
     public void ensureStarted(InstanceSpec spec) {
         var name = spec.sessionId().toInstanceName();
         if (!isContainerCreated(name)) {
-            var image = createImageName(spec);
+            var image = spec.toImageName();
             var user = findImageUser(image);
             if (user.isEmpty()) {
                 // The next run continues once the image is there.
@@ -96,12 +92,6 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
         } catch (NotFoundException exception) {
             return false;
         }
-    }
-
-    /** With the digest instead of the tag, because somebody may have moved the tag since the approval. */
-    private static String createImageName(InstanceSpec spec) {
-        var reference = spec.imageReference();
-        return reference.substring(0, reference.lastIndexOf(':')) + "@" + spec.imageDigest();
     }
 
     /** Returns nothing if the image is not on this machine, and an empty text if it runs as root. */
@@ -210,11 +200,12 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
         var instances = new ArrayList<InstanceSnapshot>();
         missingImages.forEach((sessionId, isMissing) -> instances.add(
                 new InstanceSnapshot(sessionId, isMissing ? InstanceState.IMAGE_UNAVAILABLE : InstanceState.STARTING)));
-        updateReadySessions(containers);
+        var readySessionIds = reachabilityCheck.findReady(findHealthAddresses(containers));
         for (var container : containers) {
             var sessionId = parseSessionId(container);
             if (!missingImages.containsKey(sessionId)) {
-                instances.add(new InstanceSnapshot(sessionId, findState(sessionId, container)));
+                instances.add(
+                        new InstanceSnapshot(sessionId, findState(container, readySessionIds.contains(sessionId))));
             }
         }
         return instances;
@@ -224,19 +215,12 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
         return new SessionId(UUID.fromString(container.getLabels().get(SESSION_LABEL)));
     }
 
-    private void updateReadySessions(List<Container> containers) {
-        var healthAddresses = new HashMap<SessionId, URI>();
-        var runningSessionIds = new HashSet<SessionId>();
-        for (var container : containers) {
-            if (!"running".equals(container.getState())) continue;
-            var sessionId = parseSessionId(container);
-            runningSessionIds.add(sessionId);
-            if (!readySessionIds.contains(sessionId)) {
-                healthAddresses.put(sessionId, URI.create(container.getLabels().get(HEALTH_LABEL)));
-            }
-        }
-        readySessionIds.retainAll(runningSessionIds);
-        readySessionIds.addAll(reachabilityCheck.findReachable(healthAddresses));
+    private static Map<SessionId, URI> findHealthAddresses(List<Container> containers) {
+        return containers.stream()
+                .filter(container -> "running".equals(container.getState()))
+                .collect(Collectors.toMap(
+                        DockerOrchestrator::parseSessionId,
+                        container -> URI.create(container.getLabels().get(HEALTH_LABEL))));
     }
 
     /**
@@ -256,11 +240,10 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
         }
     }
 
-    private InstanceState findState(SessionId sessionId, Container container) {
+    private InstanceState findState(Container container, boolean isReady) {
         return switch (container.getState()) {
             case "created" -> wasStartRefused(container) ? InstanceState.ENDED : InstanceState.INCOMPLETE;
-            case "running", "paused", "restarting" ->
-                readySessionIds.contains(sessionId) ? InstanceState.READY : InstanceState.STARTING;
+            case "running", "paused", "restarting" -> isReady ? InstanceState.READY : InstanceState.STARTING;
             default -> InstanceState.ENDED;
         };
     }

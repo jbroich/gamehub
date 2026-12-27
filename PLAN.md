@@ -151,19 +151,23 @@ Tested against a simulated orchestrator.
 ## Phase 5: Kubernetes
 
 ### 5.1 Kubernetes adapter (L), after 0.3 and 4.2
-- [ ] The shared orchestrator test suite is green against a real K3s
-- [ ] After a stop, the Secret, Pod, Service and Ingress are gone
-- [ ] An exhausted quota results in `CAPACITY_EXHAUSTED`, a missing image in `IMAGE_UNAVAILABLE`
-- [ ] `RUNNING` is only set once the instance responds through Traefik
+- [x] The shared orchestrator test suite is green against a real K3s
+- [x] After a stop, the Secret, Pod, Service and Ingress are gone
+- [x] An exhausted quota results in `CAPACITY_EXHAUSTED`, a missing image in `IMAGE_UNAVAILABLE`
+- [x] `RUNNING` is only set once the instance responds through Traefik
 
-From 4.3: the adapter extends `OrchestratorTest`, which contains everything the reconciler relies on. `CAPACITY_EXHAUSTED` and the end of an instance after its maximum lifetime are not in there yet, because Docker offers neither.
+From 4.3: the adapter extends `OrchestratorTest`, which contains everything the reconciler relies on. `CAPACITY_EXHAUSTED` and the end of an instance after its maximum lifetime are only tested for Kubernetes, because Docker offers neither.
 
 From 0.3: every instance starts with an init container that waits for the network rules, see ADR 021.
+
+The tests run against the same K3s version as on the VPS, including its Traefik. The hub signs in there with only the permissions it will have on the server.
 
 ### 5.2 Games namespace (M), after 0.4
 In the `gitops` repository: RBAC, quota, LimitRange, NetworkPolicies, pod security.
 - [ ] Automated tests prove every restriction in ARCHITECTURE.md 8.3
 - [ ] The hub cannot create or read anything outside `gamehub-games`
+
+From 5.1: the hub needs `get`, `list`, `create` and `delete` for Pods, Services, Ingresses and Secrets, and nothing else so far. It expects a ServiceAccount `game` without permissions. Without the NetworkPolicies, no game starts.
 
 ## Phase 6: Delivery and MVP Acceptance
 
@@ -181,6 +185,8 @@ In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL
 - [ ] The CI key can only write to `gitops` and can only be used on `main`
 - [ ] A running session survives the deployment
 - [ ] Argo CD does not delete any game instances
+
+From 5.1: `gamehub.kubernetes.enabled` switches on the adapter for the cluster.
 
 ### 6.3 Second game (S), after 6.2
 A very small game in a third language, in its own repository.
@@ -228,9 +234,10 @@ In the suggested order, to be broken down after acceptance:
 | Phase | Status |
 |---|---|
 | Planning | Done |
-| 0 | In progress: 0.1 and 0.3 done, 0.2 done except for the test on Windows |
+| 0 | In progress: 0.1, 0.3 and 0.4 done, 0.2 done except for the test on Windows |
 | 1 | Done, milestone M1 reached |
 | 2 | Done |
 | 3 | Done |
 | 4 | Done |
-| 5 to 6 | Open |
+| 5 | In progress: 5.1 done |
+| 6 | Open |

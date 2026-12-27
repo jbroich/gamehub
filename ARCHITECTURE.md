@@ -494,7 +494,7 @@ The same risk affects all other projects under the same main domain. If more are
 | Game API | Separate port 8081, not reachable through Traefik |
 | Start | The game only starts once the network rules take effect. An init container checks this, see ADR 021 |
 
-Cleanup: an instance's Secret is created first and is the `ownerReference` of the Pod, Service and Ingress. When it is deleted, Kubernetes removes the rest.
+Cleanup: an instance's Secret is created first and is the `ownerReference` of the Pod, Service and Ingress. When it is deleted, Kubernetes removes the rest first and the Secret last. So the instance is gone once the Secret is.
 
 Argo CD manages the namespace and its rules, not the instances. Instances carry only our own labels (`gamehub.dev/…`) and never `app.kubernetes.io/instance`, so that Argo CD does not treat them as its own resources.
 
@@ -665,6 +665,13 @@ public interface GameInstanceOrchestrator {
 The address is configuration with a placeholder for the ID (`gamehub.session.instance-address`).
 
 Both adapters pass the same test suite, which knows nothing about either of them (`OrchestratorTest`).
+
+The Kubernetes adapter is switched on with `gamehub.kubernetes.enabled` and only knows the namespace for games:
+
+- A quota that is exhausted refuses the pod at once, which becomes `CAPACITY_EXHAUSTED`. An image that does not exist, is not public or runs as root becomes `IMAGE_UNAVAILABLE`. After any other failed download, Kubernetes tries again until `START_TIMEOUT`.
+- Kubernetes itself does not ask a game whether it is healthy, because one slow answer would cut off its players. The hub asks under the public address until the first good answer.
+- A pod requests its full memory, but only a tenth of its CPU limit, because games are idle most of the time.
+- `/tmp` is kept in memory and counts towards the memory limit, so a game cannot fill the disk.
 
 The Docker adapter is only switched on in the profile `local` (`gamehub.docker.enabled`). Whoever controls Docker controls the whole machine, so the hub in the cluster never gets this access. It gives instances the same restrictions as the cluster, with two exceptions:
 
