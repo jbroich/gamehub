@@ -8,13 +8,22 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 
 class InvitationTest extends HubTest {
 
     private static final String PASSWORD = "correct horse";
+
+    @Autowired
+    private LoggingSystem loggingSystem;
 
     private JsonNode createInvitation() {
         var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", null);
@@ -50,6 +59,24 @@ class InvitationTest extends HubTest {
                 .extracting(Map.Entry::getKey)
                 .contains("username")
                 .doesNotContain("email", "firstName", "lastName", "attributes");
+    }
+
+    /** Somebody may look for an error with more detailed logs. */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void notEvenDetailedLogsContainThePassword(CapturedOutput output) {
+        var code = getCodeOf(createInvitation());
+        var password = "very secret horse";
+        loggingSystem.setLogLevel("org.springframework.web", LogLevel.TRACE);
+        try {
+            assertThat(redeem(code, "watched", password).status()).isEqualTo(204);
+        } finally {
+            loggingSystem.setLogLevel("org.springframework.web", null);
+        }
+
+        assertThat(output.getAll())
+                .contains("Credential[hidden]")
+                .doesNotContain(password, code, "gamehub-accounts-local");
     }
 
     @Test

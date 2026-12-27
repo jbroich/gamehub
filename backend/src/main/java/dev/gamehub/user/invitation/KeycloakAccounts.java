@@ -4,7 +4,6 @@ import dev.gamehub.platform.HubProperties;
 import dev.gamehub.platform.ProblemException;
 import java.net.http.HttpClient;
 import java.util.List;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -38,6 +37,18 @@ class KeycloakAccounts {
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
+    /** The names are those of Keycloak. */
+    private record Account(String username, boolean enabled, List<Credential> credentials) {}
+
+    private record Credential(String type, String value, boolean temporary) {
+
+        /** RestClient writes bodies to the log at level DEBUG, and a password must never end up there. */
+        @Override
+        public String toString() {
+            return "Credential[hidden]";
+        }
+    }
+
     /**
      * The password only passes through. It is never stored or logged here.
      *
@@ -52,13 +63,7 @@ class KeycloakAccounts {
                     .uri(properties.keycloakAdminUrl() + "/users")
                     .headers(headers -> headers.setBearerAuth(fetchToken()))
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of(
-                            "username",
-                            username,
-                            "enabled",
-                            true,
-                            "credentials",
-                            List.of(Map.of("type", "password", "value", password, "temporary", false))))
+                    .body(new Account(username, true, List.of(new Credential("password", password, false))))
                     .retrieve()
                     .toBodilessEntity();
         } catch (HttpClientErrorException exception) {
@@ -71,12 +76,12 @@ class KeycloakAccounts {
     private String fetchToken() {
         var form = new LinkedMultiValueMap<String, String>();
         form.set("grant_type", "client_credentials");
-        form.set("client_id", properties.clientId());
-        form.set("client_secret", properties.clientSecret());
         try {
             return restClient
                     .post()
                     .uri(keycloak.getEndpointUrl("token"))
+                    // Not in the form, because RestClient writes bodies to the log at level DEBUG.
+                    .headers(headers -> headers.setBasicAuth(properties.clientId(), properties.clientSecret()))
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
                     .retrieve()
