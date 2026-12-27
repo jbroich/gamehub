@@ -5,6 +5,7 @@ import com.github.dockerjava.core.DefaultDockerClientConfig;
 import com.github.dockerjava.core.DockerClientConfig;
 import com.github.dockerjava.core.DockerClientImpl;
 import com.github.dockerjava.zerodep.ZerodepDockerHttpClient;
+import dev.gamehub.orchestrator.adapter.ReachabilityCheck;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -34,7 +35,10 @@ class DockerConfiguration {
     static DockerOrchestrator createOrchestrator(
             DockerClient dockerClient, DockerClient downloadClient, DockerProperties properties) {
         return new DockerOrchestrator(
-                dockerClient, new ImageDownloads(downloadClient), new ReachabilityCheck(properties), properties);
+                dockerClient,
+                new ImageDownloads(downloadClient),
+                new ReachabilityCheck(properties.reachabilityTimeout(), properties.traefikAddress()),
+                properties);
     }
 
     /** Never waits forever. Otherwise, a Docker that hangs would also stop the hub from taking care of any session. */

@@ -84,6 +84,17 @@ gamehub:
     one-time-code-lifetime: 60s
     # Games try to deliver their result for at least five minutes, see GAME_CONTRACT.md 7.
     instance-token-grace-period: 5m
+  kubernetes:
+    # Only used if gamehub.kubernetes.enabled is set, as in the cluster.
+    namespace: gamehub-games
+    service-account-name: game
+    ingress-class-name: traefik
+    # busybox 1.38.0. Waits in every instance until the network rules take effect, see ADR 021.
+    network-rules-image: docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+    network-rules-limit: 10s
+    connection-timeout: 3s
+    answer-timeout: 10s
+    reachability-timeout: 1s
   reconciler:
     interval: 2s
     # Games send a heartbeat every 15 seconds.

@@ -3,22 +3,34 @@ package dev.gamehub.orchestrator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.github.dockerjava.api.async.ResultCallback;
+import com.github.dockerjava.api.command.BuildImageResultCallback;
+import dev.gamehub.support.ImageRegistryContainer;
+import java.io.File;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ProxySelector;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.testcontainers.DockerClientFactory;
 
 /**
  * What the reconciler relies on, wherever the instances run. Every adapter has to pass these tests, so they do not know
- * anything about Docker or Kubernetes.
+ * where that is. They only use Docker to build the test game.
  */
 public abstract class OrchestratorTest {
 
@@ -33,11 +45,37 @@ public abstract class OrchestratorTest {
     /** Like after a restart of the hub: it knows nothing about earlier calls. */
     protected abstract GameInstanceOrchestrator createOrchestrator();
 
-    /** Publishes the test game and removes it from the machine that runs the instances. */
-    protected abstract PublishedImage publishImage(String tag, Map<String, String> buildArguments);
+    protected abstract ImageRegistryContainer getImageRegistry();
 
-    /** What a browser gets at this path of the instance, or an empty text if it does not reach it. */
-    protected abstract String openPath(InstanceSpec spec, String path);
+    /** Publishes the test game and removes it from this machine, so that the instances have to load it. */
+    protected PublishedImage publishImage(String tag, Map<String, String> buildArguments) {
+        var dockerClient = DockerClientFactory.lazyClient();
+        // Docker accepts a registry without encryption on the own machine.
+        var reference = "localhost:" + getImageRegistry().getMappedPort(5000) + "/dev/test-game:" + tag;
+        var build = dockerClient
+                .buildImageCmd(new File("src/test/resources/test-game"))
+                .withTags(Set.of(reference));
+        buildArguments.forEach(build::withBuildArg);
+        build.exec(new BuildImageResultCallback()).awaitImageId();
+        try {
+            dockerClient
+                    .pushImageCmd(reference)
+                    .exec(new ResultCallback.Adapter<>())
+                    .awaitCompletion();
+        } catch (InterruptedException exception) {
+            throw new AssertionError(exception);
+        }
+        var digest = dockerClient.inspectImageCmd(reference).exec().getRepoDigests().stream()
+                .filter(repoDigest -> repoDigest.startsWith(reference.substring(0, reference.lastIndexOf(':'))))
+                .map(repoDigest -> repoDigest.substring(repoDigest.indexOf('@') + 1))
+                .findFirst()
+                .orElseThrow();
+        dockerClient.removeImageCmd(reference).withForce(true).exec();
+        return new PublishedImage(reference, digest);
+    }
+
+    /** Where Traefik answers, on this machine. */
+    protected abstract URI getTraefikAddress();
 
     /** Stops in the middle of a start, as if the hub had crashed. */
     protected abstract void startIncompletely(InstanceSpec spec);
@@ -70,7 +108,29 @@ public abstract class OrchestratorTest {
                 environment);
     }
 
-    protected abstract URI createPublicAddress(SessionId sessionId);
+    private URI createPublicAddress(SessionId sessionId) {
+        return URI.create("http://" + sessionId.toInstanceName() + ".play.localhost:"
+                + getTraefikAddress().getPort());
+    }
+
+    /** What a browser gets at this path of the instance, or an empty text if it does not reach it. */
+    protected String openPath(InstanceSpec spec, String path) {
+        var traefik = getTraefikAddress();
+        var browser = HttpClient.newBuilder()
+                .proxy(ProxySelector.of(new InetSocketAddress(traefik.getHost(), traefik.getPort())))
+                .build();
+        try {
+            var request = HttpRequest.newBuilder(URI.create(spec.publicAddress() + path))
+                    .timeout(Duration.ofSeconds(5))
+                    .build();
+            var answer = browser.send(request, BodyHandlers.ofString());
+            return answer.statusCode() == 200 ? answer.body() : "";
+        } catch (IOException exception) {
+            return "";
+        } catch (InterruptedException exception) {
+            throw new AssertionError(exception);
+        }
+    }
 
     protected static List<InstanceState> findStates(GameInstanceOrchestrator orchestrator, InstanceSpec spec) {
         return orchestrator.listInstances().stream()
@@ -251,7 +311,8 @@ public abstract class OrchestratorTest {
         awaitState(orchestrator, spec, InstanceState.IMAGE_UNAVAILABLE);
 
         orchestrator.ensureStopped(spec.sessionId());
-        assertThat(findStates(orchestrator, spec)).isEmpty();
+        await().atMost(PATIENCE)
+                .untilAsserted(() -> assertThat(findStates(orchestrator, spec)).isEmpty());
     }
 
     /** Loading an image may take minutes, and the reconciler takes care of all sessions one after the other. */

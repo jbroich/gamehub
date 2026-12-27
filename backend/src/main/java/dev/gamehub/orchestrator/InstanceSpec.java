@@ -28,6 +28,11 @@ public record InstanceSpec(
         environment = Map.copyOf(environment);
     }
 
+    /** With the digest instead of the tag, because somebody may have moved the tag since the approval. */
+    public String toImageName() {
+        return imageReference.substring(0, imageReference.lastIndexOf(':')) + "@" + imageDigest;
+    }
+
     /** Records print all their values, and the instance token must not end up in a log. */
     @Override
     public String toString() {

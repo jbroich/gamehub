@@ -6,10 +6,10 @@ import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.AuthConfig;
 import com.github.dockerjava.api.model.PullResponseItem;
 import dev.gamehub.orchestrator.SessionId;
+import dev.gamehub.orchestrator.adapter.ImagePullFailure;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,13 +21,6 @@ import org.slf4j.LoggerFactory;
 class ImageDownloads {
 
     private static final Logger log = LoggerFactory.getLogger(ImageDownloads.class);
-
-    /**
-     * How registries say that an image does not exist or is not public. Docker passes the text on, but not always with
-     * a matching status. Everything else, for example a lost network, may work with the next attempt.
-     */
-    private static final Pattern IMAGE_MISSING =
-            Pattern.compile("not found|denied|unauthorized|manifest unknown", Pattern.CASE_INSENSITIVE);
 
     private final DockerClient dockerClient;
     private final Map<SessionId, Download> downloadsBySessionId = new ConcurrentHashMap<>();
@@ -83,7 +76,7 @@ class ImageDownloads {
             if (errorMessage == null) {
                 downloadsBySessionId.remove(sessionId, this);
             } else {
-                handleFailure(errorMessage, IMAGE_MISSING.matcher(errorMessage).find());
+                handleFailure(errorMessage, ImagePullFailure.isImageMissing(errorMessage));
             }
             super.onComplete();
         }
@@ -91,10 +84,7 @@ class ImageDownloads {
         @Override
         public void onError(Throwable failure) {
             var message = String.valueOf(failure.getMessage());
-            handleFailure(
-                    message,
-                    failure instanceof NotFoundException
-                            || IMAGE_MISSING.matcher(message).find());
+            handleFailure(message, failure instanceof NotFoundException || ImagePullFailure.isImageMissing(message));
             super.onError(failure);
         }
 
