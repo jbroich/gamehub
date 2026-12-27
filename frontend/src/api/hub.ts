@@ -213,6 +213,17 @@ export async function changeGameStatus(
   await callHub("PUT", path, csrf, change);
 }
 
+/** With automatic updates, new images and versions of this game need no approval. */
+export async function changeAutomaticUpdates(
+  csrf: Csrf,
+  slug: string,
+  enabled: boolean,
+): Promise<void> {
+  const change: Schemas["AutomaticUpdatesChange"] = { enabled };
+  const path = `/admin/games/${encodeURIComponent(slug)}/automatic-updates`;
+  await callHub("PUT", path, csrf, change);
+}
+
 export function findOpenInvitations(): Promise<InvitationDetails[]> {
   return readFromHub("/admin/invitations");
 }

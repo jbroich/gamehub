@@ -49,11 +49,16 @@ function OwnGame({ slug }: { slug: string }) {
             </p>
             <GameState game={game} />
             {game.status === "DISABLED" && <p>{texts.disabledHint}</p>}
+            {game.automaticUpdates && <p>{texts.automaticUpdates}</p>}
           </header>
           <div className="columns">
             <div>
               <VersionList game={game} reload={reload} />
-              <ManifestForm slug={game.slug} reload={reload} />
+              <ManifestForm
+                slug={game.slug}
+                isApprovalNeeded={!game.automaticUpdates}
+                reload={reload}
+              />
             </div>
             <div>
               <DescriptionForm game={game} reload={reload} />

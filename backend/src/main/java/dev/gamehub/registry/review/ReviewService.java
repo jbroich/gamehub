@@ -100,6 +100,15 @@ class ReviewService {
                 .changeStatus(newStatus);
     }
 
+    /** From then on, new images and new versions of this game need no approval anymore, or again. */
+    @Transactional
+    void changeAutomaticUpdates(String slug, boolean automaticUpdates) {
+        gameRepository
+                .findBySlugForUpdate(slug)
+                .orElseThrow(GameProblems::createGameNotFound)
+                .changeAutomaticUpdates(automaticUpdates);
+    }
+
     private Game lockGameOf(UUID versionId) {
         return gameRepository.findByVersionIdForUpdate(versionId).orElseThrow(GameProblems::createVersionNotFound);
     }

@@ -103,6 +103,9 @@ class OwnershipTest extends RegistryTest {
         createGame();
         approveVersion("1.0.0");
         var laterVersion = submitVersion("1.1.0");
+        jdbc.sql("update registry.game set automatic_updates = true where slug = :slug")
+                .param("slug", slug)
+                .update();
 
         assertThat(developer.callApi("DELETE", "/api/v1/me", null).status()).isEqualTo(204);
 
@@ -112,8 +115,18 @@ class OwnershipTest extends RegistryTest {
         developer = openBrowser().login(username, "correct horse");
         assertThat(submit(createManifest("2.0.0")).getCode()).isEqualTo("NOT_YOUR_GAME");
         assertThat(findRemainingReferences()).isZero();
+        assertThat(hasAutomaticUpdates())
+                .as("nobody vouches for new images anymore")
+                .isFalse();
         assertThat(openBrowser().callApi("/api/v1/games/" + slug).parseJson().has("developerName"))
                 .isFalse();
+    }
+
+    private boolean hasAutomaticUpdates() {
+        return jdbc.sql("select automatic_updates from registry.game where slug = :slug")
+                .param("slug", slug)
+                .query(Boolean.class)
+                .single();
     }
 
     /** Nothing in the registry may still point to someone without an account. */

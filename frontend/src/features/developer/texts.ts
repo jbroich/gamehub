@@ -24,6 +24,15 @@ export const developerTexts = defineTexts(
     disabledHint:
       "Ein Admin hat dieses Spiel gesperrt. Es steht nicht im Katalog, und niemand kann es starten.",
 
+    automaticUpdates:
+      "Automatische Updates sind an: Lädst du ein neues Image unter demselben Tag hoch, nimmt es die nächste Runde. Laufende Runden bleiben, wie sie sind. Nur wenn sich am Manifest etwas ändert, reichst du eine neue Version ein, und sie gilt sofort.",
+    updateProblems: {
+      IMAGE_MISSING:
+        "Dein neuestes Image ist nicht zu finden. Gibt es den Tag noch, und ist das Image öffentlich? Bis dahin läuft das bisherige weiter.",
+      PLATFORM_MISSING:
+        "Dein neuestes Image läuft nicht überall. Baue es für linux/amd64 und linux/arm64. Bis dahin läuft das bisherige weiter.",
+    },
+
     back: "Meine Spiele",
     description: "Beschreibung",
     descriptionHint: "Änderungen gelten sofort, ohne Freigabe.",
@@ -42,6 +51,7 @@ export const developerTexts = defineTexts(
     submit: "Einreichen",
     submitting: "Der GameHub prüft das Manifest und das Image…",
     submitted: "Eingereicht. Jetzt prüft ein Admin die Version.",
+    submittedAndActive: "Eingereicht. Die nächste Runde nimmt diese Version.",
 
     versions: "Versionen",
     noVersions: "Du hast noch keine Version eingereicht.",
@@ -85,6 +95,15 @@ export const developerTexts = defineTexts(
     disabledHint:
       "An admin has disabled this game. It is not in the catalog and nobody can start it.",
 
+    automaticUpdates:
+      "Automatic updates are on: if you push a new image under the same tag, the next session uses it. Running sessions stay as they are. Only if something in the manifest changes, submit a new version, which applies right away.",
+    updateProblems: {
+      IMAGE_MISSING:
+        "Your latest image cannot be found. Does the tag still exist, and is the image public? Until then, the previous one keeps running.",
+      PLATFORM_MISSING:
+        "Your latest image does not run everywhere. Build it for linux/amd64 and linux/arm64. Until then, the previous one keeps running.",
+    },
+
     back: "My games",
     description: "Description",
     descriptionHint: "Changes apply right away, without an approval.",
@@ -103,6 +122,7 @@ export const developerTexts = defineTexts(
     submit: "Submit",
     submitting: "The GameHub is checking the manifest and the image…",
     submitted: "Submitted. Now an admin checks the version.",
+    submittedAndActive: "Submitted. The next session uses this version.",
 
     versions: "Versions",
     noVersions: "You have not submitted a version yet.",

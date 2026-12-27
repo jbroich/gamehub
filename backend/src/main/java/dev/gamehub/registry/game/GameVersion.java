@@ -12,7 +12,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 
-/** One submitted manifest together with the exact image it stood for. Only the review changes it. */
+/**
+ * One submitted manifest together with the exact image it stood for. An automatic update is a version of its own, with
+ * the same manifest and a newer image. Only the review changes a version.
+ */
 @Entity
 @Table(schema = "registry", name = "game_version")
 public class GameVersion {
@@ -43,6 +46,12 @@ public class GameVersion {
     private Instant reviewedAt;
     private String reviewNote;
 
+    /** Separates the submitted number from the image of an update. Submitted numbers never contain it. */
+    private static final char UPDATE_SEPARATOR = '+';
+
+    /** Enough to tell the images of one game apart. */
+    private static final int DIGEST_LENGTH_IN_NUMBER = 12;
+
     protected GameVersion() {}
 
     public GameVersion(UUID gameId, Manifest manifest, String imageDigest, UUID submittedBy, Instant submittedAt) {
@@ -64,6 +73,43 @@ public class GameVersion {
         this.submittedBy = submittedBy;
         // As exact as the database, so that the answer to the submission does not differ from later ones.
         this.submittedAt = submittedAt.truncatedTo(ChronoUnit.MICROS);
+    }
+
+    /** The same manifest with a newer image. Counts as approved, because the admin allowed all updates. */
+    public GameVersion createUpdate(String newImageDigest, Instant now) {
+        var update = new GameVersion();
+        update.id = UUID.randomUUID();
+        update.gameId = gameId;
+        update.version = getSubmittedVersion()
+                + UPDATE_SEPARATOR
+                + newImageDigest.substring(newImageDigest.indexOf(':') + 1).substring(0, DIGEST_LENGTH_IN_NUMBER);
+        update.name = name;
+        update.contractVersion = contractVersion;
+        update.imageReference = imageReference;
+        update.imageDigest = newImageDigest;
+        update.minPlayers = minPlayers;
+        update.maxPlayers = maxPlayers;
+        update.port = port;
+        update.healthEndpoint = healthEndpoint;
+        update.cpuMillis = cpuMillis;
+        update.memoryMib = memoryMib;
+        update.maxDurationMinutes = maxDurationMinutes;
+        update.status = VersionStatus.SUBMITTED;
+        update.submittedBy = submittedBy;
+        update.submittedAt = now.truncatedTo(ChronoUnit.MICROS);
+        update.approveAutomatically(now);
+        return update;
+    }
+
+    /** Without an admin, who allowed all versions of this game before. */
+    public void approveAutomatically(Instant now) {
+        approve(null, now);
+    }
+
+    /** Makes it the version approved last. */
+    public void approveAgain(Instant now) {
+        requireStatus(VersionStatus.APPROVED);
+        reviewedAt = now;
     }
 
     public void approve(UUID adminUserId, Instant now) {
@@ -105,6 +151,12 @@ public class GameVersion {
 
     public String getVersion() {
         return version;
+    }
+
+    /** The number from the manifest, also for an update. */
+    public String getSubmittedVersion() {
+        var separatorIndex = version.indexOf(UPDATE_SEPARATOR);
+        return separatorIndex < 0 ? version : version.substring(0, separatorIndex);
     }
 
     public String getName() {

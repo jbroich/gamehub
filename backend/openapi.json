@@ -16,6 +16,15 @@
         "required" : [ "code", "password", "username" ],
         "type" : "object"
       },
+      "AutomaticUpdatesChange" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ],
+        "type" : "object"
+      },
       "CatalogGame" : {
         "properties" : {
           "description" : {
@@ -95,6 +104,9 @@
           "activeVersion" : {
             "type" : "string"
           },
+          "automaticUpdates" : {
+            "type" : "boolean"
+          },
           "description" : {
             "type" : "string"
           },
@@ -111,6 +123,10 @@
             "enum" : [ "ACTIVE", "DISABLED" ],
             "type" : "string"
           },
+          "updateProblem" : {
+            "enum" : [ "IMAGE_MISSING", "PLATFORM_MISSING" ],
+            "type" : "string"
+          },
           "versions" : {
             "items" : {
               "$ref" : "#/components/schemas/VersionDetails"
@@ -118,7 +134,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "activeVersion", "description", "hasImage", "slug", "status", "versions" ],
+        "required" : [ "activeVersion", "automaticUpdates", "description", "hasImage", "slug", "status", "versions" ],
         "type" : "object"
       },
       "GameEntry" : {
@@ -519,6 +535,35 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/admin/games/{slug}/automatic-updates" : {
+      "put" : {
+        "operationId" : "changeAutomaticUpdates",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutomaticUpdatesChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "review-controller" ]

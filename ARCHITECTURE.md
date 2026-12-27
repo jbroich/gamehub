@@ -43,6 +43,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 020 | A lobby connection ends with the token it was opened with | The hub renews the tokens of open connections: a second way to check logins |
 | 021 | Games wait until their network rules take effect | Accept the window of 0.1 seconds: every game could use it |
 | 022 | Accounts by invitation only, the hub creates them in Keycloak | Open registration: strangers would use up the few places. Invitations from Keycloak: need email addresses |
+| 023 | Automatic updates for games of trusted developers | Starting the tag `latest`: nobody knows what a session played, and there is no way back |
 
 ## 2. Overview
 
@@ -433,13 +434,14 @@ stateDiagram-v2
 
 1. A developer submits a manifest.
 2. The hub checks the schema, the resource limits and whether the registry is allowed. It reports all errors at once. Only then does it ask the registry whether the image is public and supports `linux/amd64` and `linux/arm64`.
-3. The hub resolves the tag to a digest **at submission** and stores it immutably. The admin approves exactly this digest. Moving the tag later has no effect.
+3. The hub resolves the tag to a digest **at submission** and stores it immutably. The admin approves exactly this digest. Moving the tag later has no effect, except with automatic updates.
 4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version. The version approved last is always the active one.
 5. The developer or an admin can withdraw an approved version. If it was active, the version approved before it takes over, provided that its image still exists. If the registry does not answer, it takes over anyway. Without another version, the game leaves the catalog.
 6. A disabled game starts no new sessions, running ones end normally.
 7. The catalog names the developer with their current display name.
 8. Developers change the description and the preview image at any time without approval. The name is part of the manifest and needs one.
-9. If a developer deletes their account, the game stays, but no longer belongs to anyone and no longer names a developer. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
+9. An admin can turn on **automatic updates** for a game of a developer they trust (ADR 023). Before each session, the hub then looks for a newer image behind the tag of the active version. It becomes a version of its own that counts as approved, for example `1.0.0+46b97402a900`. New submissions of this game are approved right away. An image that cannot be used leaves the previous version in place, and one that was withdrawn does not come back.
+10. If a developer deletes their account, the game stays, but no longer belongs to anyone and no longer names a developer. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
 
 Limits per game: one CPU core and 512 MiB of memory. Limits, platforms and registries are configuration under `gamehub.registry`.
 
@@ -521,7 +523,7 @@ Nothing else about a person, in particular no email address (ADR 017).
 Deleted once it was used, so nobody can see later who was invited (ADR 022).
 
 **`registry.game`**
-`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
+`id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `automatic_updates`, `update_problem` (why the latest image is not used, otherwise empty), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
 
 **`registry.game_version`**
 `id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
@@ -596,6 +598,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /developer/games/{slug}/versions/{version}/withdraw` | Withdraw an approved version | owner |
 | `GET /admin/games` | All games, also disabled ones | admin |
 | `GET /admin/versions?status=SUBMITTED` | Pending approvals | admin |
+| `PUT /admin/games/{slug}/automatic-updates` | Turn automatic updates on or off | admin |
 | `POST /admin/versions/{id}/approve` | Approve | admin |
 | `POST /admin/versions/{id}/reject` | Reject with a reason | admin |
 | `POST /admin/versions/{id}/withdraw` | Withdraw an approved version | admin |

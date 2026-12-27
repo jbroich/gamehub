@@ -59,6 +59,8 @@ public class GameOverview {
                 hasImage,
                 game.getStatus(),
                 findVersionNumber(versions, game.getActiveVersionId()),
+                game.hasAutomaticUpdates(),
+                game.getUpdateProblem(),
                 versions.stream().map(VersionDetails::describe).toList());
     }
 

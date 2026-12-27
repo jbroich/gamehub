@@ -23,6 +23,11 @@ public interface GameRepository extends Repository<Game, UUID> {
     @Query("select game from Game game where game.slug = :slug")
     Optional<Game> findBySlugForUpdate(String slug);
 
+    /** Like {@link #findBySlugForUpdate}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select game from Game game where game.id = :id")
+    Optional<Game> findByIdForUpdate(UUID id);
+
     /** Like {@link #findBySlugForUpdate}, for the game a version belongs to. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -34,7 +39,11 @@ public interface GameRepository extends Repository<Game, UUID> {
 
     List<Game> findByOwnerUserIdOrderBySlug(UUID ownerUserId);
 
+    /** The admin trusted this developer with updates, not whoever has the image afterwards. */
     @Modifying
-    @Query("update Game game set game.ownerUserId = null where game.ownerUserId = :userId")
+    @Query("""
+            update Game game
+            set game.ownerUserId = null, game.automaticUpdates = false, game.updateProblem = null
+            where game.ownerUserId = :userId""")
     void removeOwner(UUID userId);
 }

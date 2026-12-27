@@ -36,6 +36,7 @@ export function createGameDetails(
     hasImage: false,
     status: "ACTIVE",
     activeVersion: "",
+    automaticUpdates: false,
     versions: [],
     ...changes,
   };

@@ -6,11 +6,13 @@ import dev.gamehub.registry.game.GameProblems;
 import dev.gamehub.registry.game.GameRepository;
 import dev.gamehub.registry.game.GameVersionRepository;
 import dev.gamehub.registry.manifest.ManifestValidator;
+import dev.gamehub.registry.update.AutomaticUpdate;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** What other modules may know about games. */
@@ -21,16 +23,19 @@ public class GameDirectory {
     private final GameVersionRepository versionRepository;
     private final GameImageRepository imageRepository;
     private final ManifestValidator manifestValidator;
+    private final AutomaticUpdate automaticUpdate;
 
     GameDirectory(
             GameRepository gameRepository,
             GameVersionRepository versionRepository,
             GameImageRepository imageRepository,
-            ManifestValidator manifestValidator) {
+            ManifestValidator manifestValidator,
+            AutomaticUpdate automaticUpdate) {
         this.gameRepository = gameRepository;
         this.versionRepository = versionRepository;
         this.imageRepository = imageRepository;
         this.manifestValidator = manifestValidator;
+        this.automaticUpdate = automaticUpdate;
     }
 
     /** Refuses with {@code GAME_NOT_FOUND} if the game is not in the catalog. */
@@ -49,6 +54,15 @@ public class GameDirectory {
     @Transactional(readOnly = true)
     public GameSummary getGame(UUID gameId) {
         return gameRepository.findById(gameId).map(this::describeGame).orElseThrow(GameProblems::createGameNotFound);
+    }
+
+    /**
+     * Looks for a newer image, if an admin allowed automatic updates for this game. To be called before a session
+     * starts and outside of a transaction, because it asks the image registry.
+     */
+    @Transactional(propagation = Propagation.NEVER)
+    public void updateGame(UUID gameId) {
+        automaticUpdate.updateGame(gameId);
     }
 
     /** The version that new sessions use. Refuses with {@code GAME_NOT_PLAYABLE} if there is none. */

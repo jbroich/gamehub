@@ -311,6 +311,46 @@ describe("all games", () => {
   });
 });
 
+describe("automatic updates", () => {
+  const updatesCall = "PUT /admin/games/quiz/automatic-updates";
+
+  test("turning them on needs a confirmation", async () => {
+    const hub = startHubWith({ games: [publishedGame] });
+    hub.answers[updatesCall] = () => {
+      hub.show([], [{ ...publishedGame, automaticUpdates: true }]);
+      return createEmptyAnswer();
+    };
+    openPage("/admin");
+    fireEvent.click(await findButton("Use updates automatically: quiz"));
+    expect(screen.getByText(/if you trust the developer/)).toHaveFocus();
+    expect(hub.calls).not.toContain(updatesCall);
+
+    fireEvent.click(getButton("Use updates automatically"));
+    expect(
+      await screen.findByText("quiz now uses updates automatically."),
+    ).toBeInTheDocument();
+    expect(hub.bodies[updatesCall]).toEqual({ enabled: true });
+    expect(screen.getByText("Automatic updates")).toBeInTheDocument();
+  });
+
+  test("turning them off works right away", async () => {
+    const hub = startHubWith({
+      games: [{ ...publishedGame, automaticUpdates: true }],
+    });
+    hub.answers[updatesCall] = () => {
+      hub.show([], [publishedGame]);
+      return createEmptyAnswer();
+    };
+    openPage("/admin");
+    fireEvent.click(await findButton("Approve updates again: quiz"));
+    expect(
+      await screen.findByText("Updates of quiz need an approval again."),
+    ).toBeInTheDocument();
+    expect(hub.bodies[updatesCall]).toEqual({ enabled: false });
+    expect(screen.queryByText("Automatic updates")).not.toBeInTheDocument();
+  });
+});
+
 test("an open question never turns into one about another version", async () => {
   const hub = startHubWith({
     versions: [reviewedVersion],
