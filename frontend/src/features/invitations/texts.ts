@@ -5,7 +5,16 @@ export const invitationsTexts = defineTexts(
   {
     title: "Einladungen",
     explanation:
-      "Ein Konto gibt es nur auf Einladung. Jeder Link gilt für eine Person und sieben Tage.",
+      "Ein Konto gibt es nur auf Einladung. Der Link führt zu einer Seite, auf der man sich Namen und Passwort aussucht.",
+    audience: "Für wen?",
+    onePerson: "Eine Person",
+    aboutOnePerson: "Der Link gilt einmal und sieben Tage lang.",
+    group: "Eine Gruppe",
+    aboutGroup:
+      "Bis zu 20 Leute können denselben Link benutzen, aber nur 15 Minuten lang.",
+    uses: "Für wen",
+    usesOfGroup: (useCount: number, maxUses: number) =>
+      `Gruppe, ${useCount} von ${maxUses} dabei`,
     role: "Rolle",
     roles: { PLAYER: "Spieler", DEVELOPER: "Entwickler", ADMIN: "Admin" },
     aboutRoles: {
@@ -24,7 +33,7 @@ export const invitationsTexts = defineTexts(
     share: "Teilen",
     copied: "Der Link ist kopiert.",
     notCopied: "Bitte kopiere den Link von Hand.",
-    openTitle: "Noch nicht benutzt",
+    openTitle: "Offene Einladungen",
     nothingOpen: "Gerade ist keine Einladung offen.",
     createdAt: "Erstellt",
     expiresAt: "Gilt bis",
@@ -39,7 +48,16 @@ export const invitationsTexts = defineTexts(
   {
     title: "Invitations",
     explanation:
-      "Accounts are by invitation only. Every link is for one person and lasts seven days.",
+      "Accounts are by invitation only. The link leads to a page where people choose their name and password.",
+    audience: "For whom?",
+    onePerson: "One person",
+    aboutOnePerson: "The link works once and lasts seven days.",
+    group: "A group",
+    aboutGroup:
+      "Up to 20 people can use the same link, but only for 15 minutes.",
+    uses: "For whom",
+    usesOfGroup: (useCount: number, maxUses: number) =>
+      `Group, ${useCount} of ${maxUses} joined`,
     role: "Role",
     roles: { PLAYER: "Player", DEVELOPER: "Developer", ADMIN: "Admin" },
     aboutRoles: {
@@ -57,7 +75,7 @@ export const invitationsTexts = defineTexts(
     share: "Share",
     copied: "The link has been copied.",
     notCopied: "Please copy the link by hand.",
-    openTitle: "Not used yet",
+    openTitle: "Open invitations",
     nothingOpen: "There are no open invitations.",
     createdAt: "Created",
     expiresAt: "Valid until",

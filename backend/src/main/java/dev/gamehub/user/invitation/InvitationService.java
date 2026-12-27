@@ -35,12 +35,22 @@ class InvitationService {
     /** @param code cannot be found out later, because the hub only stores its hash */
     record CreatedInvitation(Invitation invitation, InvitationCode code) {}
 
+    /**
+     * @param isForGroup whether several people can use it. Then it only lasts for a short time, because such a link gets
+     *     around easily.
+     */
     @Transactional
-    CreatedInvitation createInvitation(InvitedRole role) {
+    CreatedInvitation createInvitation(InvitedRole role, boolean isForGroup) {
+        if (isForGroup && role == InvitedRole.ADMIN) {
+            throw new ProblemException(
+                    HttpStatus.BAD_REQUEST, "NO_ADMINS_IN_GROUPS", "An invitation for a group cannot create admins");
+        }
         var now = clock.instant();
         invitationRepository.deleteExpired(now);
         var code = InvitationCode.generate();
-        var invitation = new Invitation(code, role, now, now.plus(properties.lifetime()));
+        var maxUses = isForGroup ? properties.groupSize() : 1;
+        var lifetime = isForGroup ? properties.groupLifetime() : properties.lifetime();
+        var invitation = new Invitation(code, role, maxUses, now, now.plus(lifetime));
         invitationRepository.save(invitation);
         return new CreatedInvitation(invitation, code);
     }
@@ -65,8 +75,8 @@ class InvitationService {
     }
 
     /**
-     * Claims the invitation before Keycloak creates the account, so that nobody gets two accounts out of it. If the hub
-     * stops in between, the invitation is lost and an admin has to create a new one.
+     * Counts the use before Keycloak creates the account, so that nobody gets more accounts out of it than intended. If
+     * the hub stops in between, that use is lost.
      */
     void redeemInvitation(InvitationCode code, String username, String password) {
         var codeHash = code.calculateHash();
@@ -80,7 +90,7 @@ class InvitationService {
             transactionTemplate.executeWithoutResult(transaction -> invitationRepository.release(codeHash));
             throw exception;
         }
-        transactionTemplate.executeWithoutResult(transaction -> invitationRepository.deleteUsed(codeHash));
+        transactionTemplate.executeWithoutResult(transaction -> invitationRepository.deleteIfForOnePerson(codeHash));
     }
 
     /** Returns nothing if the invitation is not open anymore. */

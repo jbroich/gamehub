@@ -13,38 +13,43 @@ interface InvitationRepository extends Repository<Invitation, UUID> {
 
     @Query("""
             select invitation from Invitation invitation
-            where invitation.claimedAt is null and invitation.expiresAt > :now
+            where invitation.useCount < invitation.maxUses and invitation.expiresAt > :now
             order by invitation.createdAt desc""")
     List<Invitation> findOpen(Instant now);
 
     @Query("""
             select count(invitation) > 0 from Invitation invitation
-            where invitation.codeHash = :codeHash and invitation.claimedAt is null and invitation.expiresAt > :now""")
+            where invitation.codeHash = :codeHash and invitation.useCount < invitation.maxUses
+                and invitation.expiresAt > :now""")
     boolean isOpen(String codeHash, Instant now);
 
     @Query("select invitation.role from Invitation invitation where invitation.codeHash = :codeHash")
     InvitedRole getRole(String codeHash);
 
-    /** Of several requests at the same time, only one gets a 1. */
+    /** Of several requests at the same time, only as many get a 1 as there are uses left. */
     @Modifying
     @Query("""
-            update Invitation invitation set invitation.claimedAt = :now
-            where invitation.codeHash = :codeHash and invitation.claimedAt is null and invitation.expiresAt > :now""")
+            update Invitation invitation set invitation.useCount = invitation.useCount + 1
+            where invitation.codeHash = :codeHash and invitation.useCount < invitation.maxUses
+                and invitation.expiresAt > :now""")
     int claim(String codeHash, Instant now);
 
     @Modifying
-    @Query("update Invitation invitation set invitation.claimedAt = null where invitation.codeHash = :codeHash")
+    @Query("""
+            update Invitation invitation set invitation.useCount = invitation.useCount - 1
+            where invitation.codeHash = :codeHash""")
     void release(String codeHash);
 
+    /** The one for a group stays until it expires, because another request may still give its use back. */
     @Modifying
-    @Query("delete from Invitation invitation where invitation.codeHash = :codeHash")
-    void deleteUsed(String codeHash);
+    @Query("delete from Invitation invitation where invitation.codeHash = :codeHash and invitation.maxUses = 1")
+    void deleteIfForOnePerson(String codeHash);
 
     /** Returns 0 if there was nothing left to revoke. */
     @Modifying
     @Query("""
             delete from Invitation invitation
-            where invitation.id = :id and invitation.claimedAt is null and invitation.expiresAt > :now""")
+            where invitation.id = :id and invitation.useCount < invitation.maxUses and invitation.expiresAt > :now""")
     int deleteOpen(UUID id, Instant now);
 
     @Modifying

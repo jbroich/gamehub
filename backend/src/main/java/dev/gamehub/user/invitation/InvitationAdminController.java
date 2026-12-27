@@ -25,13 +25,24 @@ class InvitationAdminController {
         this.invitationService = invitationService;
     }
 
-    record InvitationRequest(InvitedRole role) {}
+    /** @param forGroup whether several people can use it */
+    record InvitationRequest(InvitedRole role, boolean forGroup) {}
 
-    record InvitationDetails(UUID id, InvitedRole role, Instant createdAt, Instant expiresAt) {
+    /**
+     * @param maxUses how many accounts it is good for
+     * @param useCount how many of them exist already
+     */
+    record InvitationDetails(
+            UUID id, InvitedRole role, int maxUses, int useCount, Instant createdAt, Instant expiresAt) {
 
         static InvitationDetails of(Invitation invitation) {
             return new InvitationDetails(
-                    invitation.getId(), invitation.getRole(), invitation.getCreatedAt(), invitation.getExpiresAt());
+                    invitation.getId(),
+                    invitation.getRole(),
+                    invitation.getMaxUses(),
+                    invitation.getUseCount(),
+                    invitation.getCreatedAt(),
+                    invitation.getExpiresAt());
         }
     }
 
@@ -58,7 +69,7 @@ class InvitationAdminController {
             throw new ProblemException(
                     HttpStatus.BAD_REQUEST, "REQUEST_INVALID", "An invitation needs a role for the new account");
         }
-        var created = invitationService.createInvitation(invitationRequest.role());
+        var created = invitationService.createInvitation(invitationRequest.role(), invitationRequest.forGroup());
         return new NewInvitation(
                 InvitationDetails.of(created.invitation()), created.code().value());
     }

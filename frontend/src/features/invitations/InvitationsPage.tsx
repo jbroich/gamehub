@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import {
   createInvitation,
@@ -41,12 +41,19 @@ function Invitations() {
   const [newCode, setNewCode] = useState<string>();
 
   const [role, setRole] = useState<Role>("PLAYER");
+  const [isForGroup, setIsForGroup] = useState(false);
+
+  function chooseAudience(newIsForGroup: boolean) {
+    setIsForGroup(newIsForGroup);
+    // The hub refuses it, because such a link gets around too easily.
+    if (newIsForGroup && role === "ADMIN") setRole("PLAYER");
+  }
 
   async function create() {
     setNewCode(undefined);
     await change(
       async (csrf) => {
-        setNewCode(await createInvitation(csrf, role));
+        setNewCode(await createInvitation(csrf, role, isForGroup));
       },
       { what: "created" },
     );
@@ -66,27 +73,40 @@ function Invitations() {
     <>
       <div className="panel">
         <p>{texts.explanation}</p>
-        <fieldset className="role-choice" disabled={isRunning}>
-          <legend>{texts.role}</legend>
-          {roles.map((choice) => (
-            <label key={choice}>
-              <input
-                type="radio"
-                name="role"
-                value={choice}
-                checked={role === choice}
-                aria-describedby={`about-${choice}`}
-                onChange={() => setRole(choice)}
-              />
-              <span>
-                {texts.roles[choice]}
-                <span id={`about-${choice}`} className="muted">
-                  {texts.aboutRoles[choice]}
-                </span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="columns">
+          <fieldset className="choices" disabled={isRunning}>
+            <legend>{texts.audience}</legend>
+            <Choice
+              name="audience"
+              label={texts.onePerson}
+              description={texts.aboutOnePerson}
+              isChosen={!isForGroup}
+              onChoose={() => chooseAudience(false)}
+            />
+            <Choice
+              name="audience"
+              label={texts.group}
+              description={texts.aboutGroup}
+              isChosen={isForGroup}
+              onChoose={() => chooseAudience(true)}
+            />
+          </fieldset>
+          <fieldset className="choices" disabled={isRunning}>
+            <legend>{texts.role}</legend>
+            {roles
+              .filter((choice) => !isForGroup || choice !== "ADMIN")
+              .map((choice) => (
+                <Choice
+                  key={choice}
+                  name="role"
+                  label={texts.roles[choice]}
+                  description={texts.aboutRoles[choice]}
+                  isChosen={role === choice}
+                  onChoose={() => setRole(choice)}
+                />
+              ))}
+          </fieldset>
+        </div>
         {role === "ADMIN" && (
           <p className="waiting" role="status">
             {texts.adminWarning}
@@ -118,6 +138,40 @@ function Invitations() {
         </LoadedContent>
       </section>
     </>
+  );
+}
+
+function Choice({
+  name,
+  label,
+  description,
+  isChosen,
+  onChoose,
+}: {
+  /** The same for all choices that belong together. */
+  name: string;
+  label: string;
+  description: string;
+  isChosen: boolean;
+  onChoose: () => void;
+}) {
+  const descriptionId = useId();
+  return (
+    <label>
+      <input
+        type="radio"
+        name={name}
+        checked={isChosen}
+        aria-describedby={descriptionId}
+        onChange={onChoose}
+      />
+      <span>
+        {label}
+        <span id={descriptionId} className="muted">
+          {description}
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -200,30 +254,43 @@ function OpenInvitations({
     <div className="panel">
       <WideTable
         label={texts.openTitle}
-        headings={[texts.createdAt, texts.role, texts.expiresAt, texts.actions]}
+        headings={[
+          texts.createdAt,
+          texts.role,
+          texts.uses,
+          texts.expiresAt,
+          texts.actions,
+        ]}
       >
-        {invitations.map(({ id, role, createdAt, expiresAt }) => (
-          <tr key={id}>
-            <th scope="row" id={`created-${id}`}>
-              <PointInTime instant={createdAt} />
-            </th>
-            <td>{texts.roles[role]}</td>
-            <td>
-              <PointInTime instant={expiresAt} />
-            </td>
-            <td>
-              <button
-                type="button"
-                id={`revoke-${id}`}
-                aria-labelledby={`revoke-${id} created-${id}`}
-                disabled={isDisabled}
-                onClick={() => onRevoke(id)}
-              >
-                {texts.revoke}
-              </button>
-            </td>
-          </tr>
-        ))}
+        {invitations.map(
+          ({ id, role, maxUses, useCount, createdAt, expiresAt }) => (
+            <tr key={id}>
+              <th scope="row" id={`created-${id}`}>
+                <PointInTime instant={createdAt} />
+              </th>
+              <td>{texts.roles[role]}</td>
+              <td>
+                {maxUses === 1
+                  ? texts.onePerson
+                  : texts.usesOfGroup(useCount, maxUses)}
+              </td>
+              <td>
+                <PointInTime instant={expiresAt} />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  id={`revoke-${id}`}
+                  aria-labelledby={`revoke-${id} created-${id}`}
+                  disabled={isDisabled}
+                  onClick={() => onRevoke(id)}
+                >
+                  {texts.revoke}
+                </button>
+              </td>
+            </tr>
+          ),
+        )}
       </WideTable>
     </div>
   );

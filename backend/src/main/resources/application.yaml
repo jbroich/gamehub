@@ -58,6 +58,9 @@ gamehub:
   invitation:
     # Nobody can create an account without an invitation from an admin.
     lifetime: 7d
+    # For everybody who is sitting together right now.
+    group-lifetime: 15m
+    group-size: 20
   registry:
     # What a single game may use at most. All games share one server.
     max-cpu-millis: 1000

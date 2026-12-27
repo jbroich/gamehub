@@ -20,6 +20,8 @@ describe("for admins", () => {
     createdAt: "2026-12-27T12:00:00Z",
     expiresAt: "2027-01-03T12:00:00Z",
     role: "PLAYER",
+    maxUses: 1,
+    useCount: 0,
   };
 
   function startHubWithInvitations() {
@@ -77,12 +79,18 @@ describe("for admins", () => {
     openPage("/invitations");
     fireEvent.click(await findButton("Create invitation"));
     await screen.findByLabelText("Link for the new invitation");
-    expect(hub.bodies[createCall]).toEqual({ role: "PLAYER" });
+    expect(hub.bodies[createCall]).toEqual({
+      role: "PLAYER",
+      forGroup: false,
+    });
 
     fireEvent.click(screen.getByLabelText(/^Developer/));
     fireEvent.click(await findButton("Create invitation"));
     await waitFor(() =>
-      expect(hub.bodies[createCall]).toEqual({ role: "DEVELOPER" }),
+      expect(hub.bodies[createCall]).toEqual({
+        role: "DEVELOPER",
+        forGroup: false,
+      }),
     );
   });
 
@@ -97,9 +105,40 @@ describe("for admins", () => {
     fireEvent.click(getButton("Create invitation"));
 
     await screen.findByLabelText("Link for the new invitation");
-    expect(hub.bodies["POST /admin/invitations"]).toEqual({ role: "ADMIN" });
+    expect(hub.bodies["POST /admin/invitations"]).toEqual({
+      role: "ADMIN",
+      forGroup: false,
+    });
     // The next invitation is for a player again.
     expect(screen.getByLabelText(/^Player/)).toBeChecked();
+  });
+
+  test("a group gets one link, but no admins", async () => {
+    const hub = startHubWithInvitations();
+    openPage("/invitations");
+    await findButton("Create invitation");
+    fireEvent.click(screen.getByLabelText(/^Admin/));
+
+    fireEvent.click(screen.getByLabelText(/^A group/));
+    expect(screen.queryByLabelText(/^Admin/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Player/)).toBeChecked();
+    fireEvent.click(getButton("Create invitation"));
+
+    await screen.findByLabelText("Link for the new invitation");
+    expect(hub.bodies["POST /admin/invitations"]).toEqual({
+      role: "PLAYER",
+      forGroup: true,
+    });
+  });
+
+  test("shows how many of a group have joined", async () => {
+    const hub = startHubWithInvitations();
+    hub.answers["GET /admin/invitations"] = () =>
+      Response.json([{ ...invitation, maxUses: 20, useCount: 3 }]);
+    openPage("/invitations");
+    expect(
+      await screen.findByText("Group, 3 of 20 joined"),
+    ).toBeInTheDocument();
   });
 
   test("an invitation can be revoked", async () => {

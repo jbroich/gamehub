@@ -241,8 +241,9 @@ export function findOpenInvitations(): Promise<InvitationDetails[]> {
 export async function createInvitation(
   csrf: Csrf,
   role: Role,
+  forGroup: boolean,
 ): Promise<string> {
-  const request: Schemas["InvitationRequest"] = { role };
+  const request: Schemas["InvitationRequest"] = { role, forGroup };
   const answer = await callHub("POST", "/admin/invitations", csrf, request);
   return ((await answer.json()) as Schemas["NewInvitation"]).code;
 }

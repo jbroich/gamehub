@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.HubTest;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,8 +33,17 @@ class InvitationTest extends HubTest {
     }
 
     private JsonNode createInvitation(String role) {
+        return createInvitation(role, false);
+    }
+
+    private JsonNode createGroupInvitation() {
+        return createInvitation("PLAYER", true);
+    }
+
+    private JsonNode createInvitation(String role, boolean isForGroup) {
         var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", """
-                {"role":"%s"}""".formatted(role));
+                {"role":"%s","forGroup":%s}""".formatted(
+                        role, isForGroup));
         assertThat(answer.status()).isEqualTo(201);
         return answer.parseJson();
     }
@@ -80,6 +90,107 @@ class InvitationTest extends HubTest {
         var me = openBrowser().login(username, PASSWORD).callApi("/api/v1/me").parseJson();
         assertThat(me.path("roles").valueStream().map(JsonNode::asString))
                 .containsExactlyInAnyOrder(expectedRoles.split(";"));
+    }
+
+    @Test
+    void severalPeopleUseAnInvitationForAGroup() {
+        var invitation = createGroupInvitation();
+        var code = getCodeOf(invitation);
+
+        for (var username : List.of("group-anna", "group-ben", "group-cem")) {
+            assertThat(redeem(code, username, PASSWORD).status()).isEqualTo(204);
+            assertThat(openBrowser()
+                            .login(username, PASSWORD)
+                            .callApi("/api/v1/me")
+                            .parseJson()
+                            .path("roles")
+                            .toString())
+                    .isEqualTo("[\"PLAYER\"]");
+        }
+
+        assertThat(check(code).status()).isEqualTo(204);
+        var openInvitation = findOpenInvitation(getIdOf(invitation));
+        assertThat(openInvitation.path("useCount").asInt()).isEqualTo(3);
+        assertThat(openInvitation.path("maxUses").asInt()).isEqualTo(20);
+    }
+
+    /** Also if everybody enters their name at the same moment. */
+    @Test
+    void aGroupHasALimit() {
+        var invitation = createGroupInvitation();
+        var code = getCodeOf(invitation);
+        leaveUses(invitation, 2);
+        var number = new AtomicInteger();
+
+        var statuses =
+                openBrowser().callInParallel(6, () -> redeem(code, "full-" + number.incrementAndGet(), PASSWORD));
+
+        assertThat(statuses).containsOnly(204, 404);
+        assertThat(statuses.stream().filter(status -> status == 204)).hasSize(2);
+        assertThat(check(code).getCode()).isEqualTo("INVITATION_INVALID");
+        assertThat(findOpenInvitations()).doesNotContain(getIdOf(invitation));
+    }
+
+    @Test
+    void aRefusedNameDoesNotUseUpAPlaceInTheGroup() {
+        var invitation = createGroupInvitation();
+        leaveUses(invitation, 1);
+
+        assertThat(redeem(getCodeOf(invitation), "mia", PASSWORD).getCode()).isEqualTo("USERNAME_TAKEN");
+
+        assertThat(redeem(getCodeOf(invitation), "last-place", PASSWORD).status())
+                .isEqualTo(204);
+    }
+
+    @Test
+    void anInvitationForAGroupExpiresAfterAQuarterOfAnHour() {
+        var code = getCodeOf(createGroupInvitation());
+        clock.advance(Duration.ofMinutes(14));
+        assertThat(check(code).status()).isEqualTo(204);
+
+        clock.advance(Duration.ofMinutes(1));
+
+        assertThat(check(code).getCode()).isEqualTo("INVITATION_INVALID");
+        assertThat(redeem(code, "late-group", PASSWORD).getCode()).isEqualTo("INVITATION_INVALID");
+    }
+
+    @Test
+    void anInvitationForAGroupCanBeRevokedAfterSomebodyUsedIt() {
+        var invitation = createGroupInvitation();
+        redeem(getCodeOf(invitation), "early-group", PASSWORD);
+
+        assertThat(revoke(invitation).status()).isEqualTo(204);
+
+        assertThat(redeem(getCodeOf(invitation), "unwanted-group", PASSWORD).getCode())
+                .isEqualTo("INVITATION_INVALID");
+    }
+
+    /** Such a link gets around too easily. */
+    @Test
+    void aGroupNeverBecomesAdmin() {
+        var answer = openBrowser().login("admin").callApi("POST", "/api/v1/admin/invitations", """
+                {"role":"ADMIN","forGroup":true}""");
+
+        assertThat(answer.status()).isEqualTo(400);
+        assertThat(answer.getCode()).isEqualTo("NO_ADMINS_IN_GROUPS");
+    }
+
+    private void leaveUses(JsonNode newInvitation, int count) {
+        jdbc.sql("update user_account.invitation set use_count = max_uses - :count where id = :id::uuid")
+                .param("count", count)
+                .param("id", getIdOf(newInvitation))
+                .update();
+    }
+
+    private JsonNode findOpenInvitation(String invitationId) {
+        var openInvitations = openBrowser()
+                .login("admin")
+                .callApi("/api/v1/admin/invitations")
+                .parseJson();
+        for (var invitation : openInvitations) {
+            if (invitation.path("id").asString().equals(invitationId)) return invitation;
+        }
+        throw new AssertionError("Not open: " + invitationId);
     }
 
     /** Whoever is invited must not be able to choose. */
