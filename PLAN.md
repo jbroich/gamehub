@@ -238,6 +238,16 @@ If players only close the game without leaving the lobby, the game itself decide
 - [x] The new account has this role right away
 - [x] The hub needs no further rights in Keycloak for that
 
+### 6.8 Invitations for groups (S), after 6.7
+- [x] Several people can use the same link for 15 minutes, 20 at most
+- [x] Such a link never creates an admin
+- [x] An admin sees how many have joined and can revoke it
+
+### 6.9 Managing roles (S), after 6.7
+- [ ] Admins see all accounts with their roles
+- [ ] Admins change the role of an account in the hub, without Keycloak
+- [ ] Nobody can take their own admin role away by accident
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |

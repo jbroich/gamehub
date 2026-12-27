@@ -44,6 +44,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 021 | Games wait until their network rules take effect | Accept the window of 0.1 seconds: every game could use it |
 | 022 | Accounts by invitation only, the hub creates them in Keycloak | Open registration: strangers would use up the few places. Invitations from Keycloak: need email addresses |
 | 023 | Automatic updates for games of trusted developers | Starting the tag `latest`: nobody knows what a session played, and there is no way back |
+| 024 | Invitations for groups, for 15 minutes and 20 accounts at most | A shared link without a limit: gets around |
 
 ## 2. Overview
 
@@ -519,8 +520,8 @@ All times are in UTC, primary keys are UUIDs.
 Nothing else about a person, in particular no email address (ADR 017).
 
 **`user_account.invitation`**
-`id`, `code_hash` (unique), `role` (`PLAYER`, `DEVELOPER`, `ADMIN`), `created_at`, `expires_at`, `claimed_at` (set while the account is created)
-Deleted once it was used, so nobody can see later who was invited (ADR 022).
+`id`, `code_hash` (unique), `role` (`PLAYER`, `DEVELOPER`, `ADMIN`), `created_at`, `expires_at`, `max_uses` (1, or more for a group), `use_count` (also counts accounts that Keycloak is creating right now)
+Deleted once it was used or has expired, so nobody can see later who was invited (ADR 022, ADR 024).
 
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `automatic_updates`, `update_problem` (why the latest image is not used, otherwise empty), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`

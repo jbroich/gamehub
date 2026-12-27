@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Only exists until somebody uses it, an admin revokes it or it expires. */
+/** For one person or for a group. Only exists until it is used up, an admin revokes it or it expires. */
 @Entity
 @Table(schema = "user_account", name = "invitation")
 class Invitation {
@@ -26,14 +26,16 @@ class Invitation {
 
     private Instant createdAt;
     private Instant expiresAt;
-    private Instant claimedAt;
+    private int maxUses;
+    private int useCount;
 
     protected Invitation() {}
 
-    Invitation(InvitationCode code, InvitedRole role, Instant createdAt, Instant expiresAt) {
+    Invitation(InvitationCode code, InvitedRole role, int maxUses, Instant createdAt, Instant expiresAt) {
         this.id = UUID.randomUUID();
         this.codeHash = code.calculateHash();
         this.role = role;
+        this.maxUses = maxUses;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
     }
@@ -52,5 +54,14 @@ class Invitation {
 
     Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    /** How many accounts it is good for. */
+    int getMaxUses() {
+        return maxUses;
+    }
+
+    int getUseCount() {
+        return useCount;
     }
 }

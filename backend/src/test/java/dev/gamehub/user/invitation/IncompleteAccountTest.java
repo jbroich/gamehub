@@ -70,8 +70,8 @@ class IncompleteAccountTest {
         var keycloak = new HubProperties.Keycloak(
                 URI.create(address + "/realm"), "hub", "secret", Duration.ofSeconds(2), Duration.ofSeconds(2));
         var hubProperties = new HubProperties(URI.create("http://hub.example.test"), Duration.ofDays(1), keycloak);
-        var invitationProperties =
-                new InvitationProperties(Duration.ofDays(7), URI.create(address + "/admin"), "accounts", "secret");
+        var invitationProperties = new InvitationProperties(
+                Duration.ofDays(7), Duration.ofMinutes(15), 20, URI.create(address + "/admin"), "accounts", "secret");
         new KeycloakAccounts(hubProperties, invitationProperties)
                 .createAccount("lena", "correct horse", Set.of("DEVELOPER"));
     }

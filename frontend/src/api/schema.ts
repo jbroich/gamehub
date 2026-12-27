@@ -617,10 +617,15 @@ export interface components {
             expiresAt: string;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            maxUses: number;
             /** @enum {string} */
             role: "PLAYER" | "DEVELOPER" | "ADMIN";
+            /** Format: int32 */
+            useCount: number;
         };
         InvitationRequest: {
+            forGroup: boolean;
             /** @enum {string} */
             role: "PLAYER" | "DEVELOPER" | "ADMIN";
         };

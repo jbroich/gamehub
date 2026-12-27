@@ -223,22 +223,33 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "maxUses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "role" : {
             "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
             "type" : "string"
+          },
+          "useCount" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "createdAt", "expiresAt", "id", "role" ],
+        "required" : [ "createdAt", "expiresAt", "id", "maxUses", "role", "useCount" ],
         "type" : "object"
       },
       "InvitationRequest" : {
         "properties" : {
+          "forGroup" : {
+            "type" : "boolean"
+          },
           "role" : {
             "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
             "type" : "string"
           }
         },
-        "required" : [ "role" ],
+        "required" : [ "forGroup", "role" ],
         "type" : "object"
       },
       "JsonNode" : { },
