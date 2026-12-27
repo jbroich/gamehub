@@ -40,6 +40,8 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 017 | No email addresses, neither in the hub nor in Keycloak | Optional address: most players would enter one, so the data would exist anyway |
 | 018 | Roles come from tokens that are valid for one minute | Asking Keycloak for every request: slow, and the hub would depend on it all the time |
 | 019 | The module `registry` may use `user` | IDs from Keycloak as the owner: every module would depend on the login |
+| 020 | A lobby connection ends with the token it was opened with | The hub renews the tokens of open connections: a second way to check logins |
+| 021 | Games wait until their network rules take effect | Accept the window of 0.1 seconds: every game could use it |
 
 ## 2. Overview
 
@@ -489,6 +491,7 @@ The same risk affects all other projects under the same main domain. If more are
 | Incoming traffic | From Traefik only |
 | Outgoing traffic | Only DNS and port 8081 of the hub. No internet, no database, no Kubernetes API |
 | Game API | Separate port 8081, not reachable through Traefik |
+| Start | The game only starts once the network rules take effect. An init container checks this, see ADR 021 |
 
 Cleanup: an instance's Secret is created first and is the `ownerReference` of the Pod, Service and Ingress. When it is deleted, Kubernetes removes the rest.
 
@@ -681,18 +684,20 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 
 Platform and games share one server. If it fails, all running sessions end. This is accepted for the MVP.
 
-**Memory requirements**, a rough estimate to be measured in work package 0.3:
+The VPS has 4 vCPUs (x86_64), 8 GB of RAM and 125 GB of disk space. It also runs other small projects.
+
+**Memory requirements**, measured in work package 0.3 without load:
 
 | Component | RAM |
 |---|---|
-| Operating system, K3s, Traefik | 1.0 to 1.5 GB |
-| Argo CD | 0.5 to 1.0 GB |
-| Keycloak | 0.8 to 1.2 GB |
-| Hub | 0.5 to 0.8 GB |
-| PostgreSQL, cert-manager, Sealed Secrets | 0.5 to 0.8 GB |
-| **Platform total** | **3.3 to 5.3 GB** |
+| In use before the GameHub: operating system, K3s, Traefik, Argo CD, other projects | 2.6 GB |
+| cert-manager | 0.1 GB |
+| Keycloak | 1.0 GB |
+| Hub | 0.45 GB |
+| PostgreSQL, one database | 0.06 GB |
+| **Total without games** | **about 4.2 GB** |
 
-The recommendation is 8 GB of RAM and 4 vCPUs, calculated for the GameHub alone. Additional projects come on top. With a 2 GB quota for games, at most eight sessions of 256 MB each will fit. With 4 GB of RAM, running the platform is probably not practical.
+This leaves room for a 2 GB quota for games, at most eight sessions of 256 MB each, and a reserve of 1.5 GB for load. 6.1 and 6.2 measure Keycloak and the hub again on the VPS.
 
 - **Platform priority:** Platform pods get a higher `PriorityClass` and fixed memory requests. The quota limits what games may use in total.
 - **Firewall:** Only ports 80 and 443 are public. SSH with keys only. The Kubernetes API (6443) and Argo CD are only reachable through a VPN, an SSH tunnel or fixed IP addresses.
@@ -703,9 +708,9 @@ The recommendation is 8 GB of RAM and 4 vCPUs, calculated for the GameHub alone.
 
 | Risk | Impact | Response |
 |---|---|---|
-| The wildcard certificate needs a DNS provider with an API | Games not reachable over HTTPS | Work package 0.3, before anything else |
-| The hub cannot reach Keycloak or game addresses inside the cluster through their public address | Login or reachability check fails | Check in 0.3 |
-| In K3s, NetworkPolicies only take effect shortly after the pod starts | Short window without blocking | Measure in 0.3. The database and hub also protect themselves with their own rules |
+| The wildcard certificate needs a DNS provider with an API | Games not reachable over HTTPS | Works with Cloudflare, tried in 0.3 |
+| The hub cannot reach Keycloak or game addresses inside the cluster through their public address | Login or reachability check fails | Works on the VPS, tried in 0.3 |
+| In K3s, NetworkPolicies only take effect shortly after the pod starts | About 0.1 seconds without blocking | Games wait for the rules, see ADR 021. The database and hub also protect themselves with their own rules |
 | The first image download takes too long | `START_TIMEOUT` on the first start | 180 s limit, later preloading on approval |
 | The image does not match the CPU architecture of the nodes | Start fails | Check the platform at submission |
 | The VPS fails or is too small | Platform and all sessions affected | Quota, platform priority, rehearsed restore |
@@ -719,8 +724,5 @@ These points do not block approval. They are needed for the work package shown.
 
 | Question | Needed for |
 |---|---|
-| Domain name and DNS provider | 0.3 |
-| RAM, vCPUs, disk space and CPU architecture of the VPS, which determine the quota | 0.3 |
 | GitHub account or organization and repository names, including `gitops` | 0.1 |
-| What Argo CD already manages and from which repository | 0.4 |
 | Destination for database backups | 6.1 |
