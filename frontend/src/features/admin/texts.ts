@@ -57,7 +57,7 @@ export const adminTexts = defineTexts(
     withdraw: "Version zurückziehen",
     automaticUpdates: "Automatische Updates",
     updatesOn: "Updates automatisch übernehmen",
-    updatesOff: "Updates wieder freigeben müssen",
+    updatesOff: "Updates wieder einzeln freigeben",
     updatesWarning: (slug: string) =>
       `Jede neue Runde von ${slug} nimmt dann das neueste Image, und niemand schaut es vorher an. Neue Versionen gelten sofort. Schalte das nur ein, wenn du dem Entwickler vertraust. Laufende Runden bleiben, wie sie sind.`,
 
@@ -130,7 +130,7 @@ export const adminTexts = defineTexts(
     withdraw: "Withdraw version",
     automaticUpdates: "Automatic updates",
     updatesOn: "Use updates automatically",
-    updatesOff: "Approve updates again",
+    updatesOff: "Approve each update again",
     updatesWarning: (slug: string) =>
       `Every new session of ${slug} then uses the latest image, and nobody looks at it before. New versions apply right away. Only turn this on if you trust the developer. Running sessions stay as they are.`,
 
