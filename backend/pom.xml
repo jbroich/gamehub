@@ -151,6 +151,11 @@
                 <directory>src/main/resources</directory>
             </resource>
             <resource>
+                <!-- Missing if nobody has built the frontend. Then the hub only serves its API. -->
+                <directory>../frontend/dist</directory>
+                <targetPath>static</targetPath>
+            </resource>
+            <resource>
                 <!-- The hub checks manifests against the contract itself, not against a copy. -->
                 <directory>../contracts/game-manifest</directory>
                 <includes>

@@ -11,6 +11,14 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  web:
+    resources:
+      cache:
+        # For fonts and images, whose names stay the same. See FrontendConfiguration for the rest.
+        cachecontrol:
+          max-age: 1h
+        # Is the time of the build, which says nothing about whether a file has changed.
+        use-last-modified: false
   task:
     scheduling:
       pool:
@@ -24,6 +32,8 @@ spring:
       table-name: platform.spring_session
 
 server:
+  # Traefik takes care of the encryption and says so in a header. Tomcat only believes private addresses.
+  forward-headers-strategy: native
   tomcat:
     # How much of a refused upload the hub still reads. Otherwise the browser only sees a lost connection.
     max-swallow-size: 20MB

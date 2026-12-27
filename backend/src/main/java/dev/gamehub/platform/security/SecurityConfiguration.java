@@ -1,15 +1,20 @@
 package dev.gamehub.platform.security;
 
 import dev.gamehub.platform.HubProperties;
+import dev.gamehub.platform.web.FrontendRequests;
 import dev.gamehub.platform.web.Problems;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
@@ -34,6 +39,27 @@ class SecurityConfiguration {
 
     /** For people without an account. */
     private static final String INVITATION_PATHS = "/api/v1/invitations/*";
+
+    /**
+     * The files of the frontend, which everybody may see. Without a login, so that loading a page does not ask Keycloak
+     * once for every script. Comes after the rules for the port of the games, which has no pages.
+     */
+    @Bean
+    @Order(0)
+    SecurityFilterChain frontend(HttpSecurity http) throws Exception {
+        return http.securityMatcher(FrontendRequests::isFrontendRequest)
+                .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
+                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .headers(SecurityConfiguration::restrictPages)
+                .build();
+    }
+
+    private static void restrictPages(HeadersConfigurer<HttpSecurity> headers) {
+        headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY));
+    }
 
     @Bean
     SecurityFilterChain hub(
@@ -101,7 +127,7 @@ class SecurityConfiguration {
                             }
                         }))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
-                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
+                .headers(SecurityConfiguration::restrictPages)
                 .build();
     }
 

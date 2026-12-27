@@ -51,11 +51,14 @@ class GameApiPortTest extends SessionTest {
         // All of these answer on the public port.
         assertThat(openBrowser().callApi("/api/v1/games").status()).isEqualTo(200);
         assertThat(openBrowser().callApi("/actuator/health").status()).isEqualTo(200);
+        assertThat(openBrowser().callApi("/lobby").status()).isEqualTo(200);
         assertThat(openBrowser().callApi("/oauth2/authorization/keycloak").status())
                 .isEqualTo(302);
 
         for (var path : List.of(
                 "/",
+                "/lobby",
+                "/assets/index-1a2b3c.js",
                 "/api/v1/games",
                 "/api/v1/me",
                 "/actuator/health",

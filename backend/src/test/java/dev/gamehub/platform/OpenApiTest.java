@@ -37,7 +37,12 @@ import tools.jackson.databind.json.JsonMapper;
 /** The types of the frontend are generated from openapi.json, so it must match the code. */
 @AutoConfigureMockMvc(addFilters = false)
 // The Game API has a description of its own, which is written by hand: contracts/game-api/v1.openapi.yaml.
-@TestPropertySource(properties = "springdoc.paths-to-exclude=/game-api/**")
+@TestPropertySource(
+        properties = {
+            "springdoc.paths-to-exclude=/game-api/**",
+            // Any other path would lead to the frontend.
+            "springdoc.api-docs.path=/api/openapi"
+        })
 class OpenApiTest extends HubTest {
 
     private static final Path FILE = Path.of("openapi.json");
@@ -93,7 +98,7 @@ class OpenApiTest extends HubTest {
         var json = JsonMapper.builder()
                 .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
                 .build();
-        var answer = mvc.get().uri("/v3/api-docs").exchange().getResponse().getContentAsString();
+        var answer = mvc.get().uri("/api/openapi").exchange().getResponse().getContentAsString();
         var current = json.writer().with(LINES).writeValueAsString(json.readValue(answer, TreeMap.class)) + "\n";
 
         if (Boolean.getBoolean("openapi.update")) Files.writeString(FILE, current);
