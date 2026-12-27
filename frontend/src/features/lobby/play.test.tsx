@@ -76,7 +76,13 @@ async function openLobby(
     .join("&")}`;
   hub.answers[looksCall] = () => Response.json(looks);
   hub.answers[rewardCall] = () =>
-    Response.json({ volts: 65, newAchievements: ["FIRST_WIN"] });
+    Response.json({
+      volts: 65,
+      newAchievements: ["FIRST_WIN"],
+      newGameAchievements: [
+        { name: "Know-it-all", description: "Answer everything" },
+      ],
+    });
   const lobbySocket = startLobbySocket(lobby);
   const { leaveTo } = openPage("/lobby", { isStrict });
   await screen.findByRole("heading", { name: /^Members/ });
@@ -347,6 +353,7 @@ describe("after a game", () => {
     });
     expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
     expect(screen.getByText("First win")).toBeInTheDocument();
+    expect(screen.getByText("Know-it-all")).toBeInTheDocument();
   });
 
   test("members and results show what players bought", async () => {

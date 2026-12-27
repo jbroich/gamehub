@@ -16,4 +16,7 @@ public interface PlacementRow {
     UUID getUserId();
 
     int getPlacement();
+
+    /** Null if the game reported none. */
+    String[] getAchievements();
 }

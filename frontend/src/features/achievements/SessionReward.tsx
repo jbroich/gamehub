@@ -5,7 +5,11 @@ import { getReward } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
 import { useLoading } from "../../ui/useLoading";
-import { achievementSymbols, achievementTexts } from "./texts";
+import {
+  achievementSymbols,
+  achievementTexts,
+  gameAchievementSymbol,
+} from "./texts";
 
 /**
  * What the last game brought. Shows nothing until the hub answers, and nothing
@@ -17,7 +21,7 @@ export function SessionReward({ sessionId }: { sessionId: string }) {
     useCallback(() => getReward(sessionId), [sessionId]),
   );
   if (loading.state !== "LOADED") return null;
-  const { volts, newAchievements } = loading.content;
+  const { volts, newAchievements, newGameAchievements } = loading.content;
   return (
     <div className="reward" role="status">
       <p className="amount">
@@ -29,6 +33,12 @@ export function SessionReward({ sessionId }: { sessionId: string }) {
           <span aria-hidden="true">{achievementSymbols[achievement]}</span>{" "}
           {texts.newAchievement}:{" "}
           <strong>{texts.descriptions[achievement].name}</strong>
+        </p>
+      ))}
+      {newGameAchievements.map(({ name, description }) => (
+        <p key={`${name} ${description}`}>
+          <span aria-hidden="true">{gameAchievementSymbol}</span>{" "}
+          {texts.newAchievement}: <strong>{name}</strong> ({description})
         </p>
       ))}
       <Link to="/achievements">{texts.toAchievements}</Link>

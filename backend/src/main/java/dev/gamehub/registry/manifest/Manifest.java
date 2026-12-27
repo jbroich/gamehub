@@ -1,6 +1,7 @@
 package dev.gamehub.registry.manifest;
 
 import dev.gamehub.registry.image.ImageReference;
+import java.util.List;
 
 /** A manifest that passed all checks, see GAME_CONTRACT.md. */
 public record Manifest(
@@ -14,7 +15,8 @@ public record Manifest(
         String healthEndpoint,
         int cpuMillis,
         int memoryMib,
-        int maxDurationMinutes) {
+        int maxDurationMinutes,
+        List<ManifestAchievement> achievements) {
 
     public ImageReference parseImageReference() {
         return ImageReference.parse(image);

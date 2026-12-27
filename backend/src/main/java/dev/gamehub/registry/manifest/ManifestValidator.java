@@ -11,6 +11,7 @@ import dev.gamehub.registry.image.RegistryProperties;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.core.io.ClassPathResource;
@@ -69,7 +70,19 @@ public class ManifestValidator {
                 manifest.path("healthEndpoint").asString(),
                 parseAmount(resources.path("cpu")),
                 parseAmount(resources.path("memory")),
-                manifest.path("maxSessionDurationMinutes").asInt());
+                manifest.path("maxSessionDurationMinutes").asInt(),
+                parseAchievements(manifest.path("achievements")));
+    }
+
+    /** Games do not need any. */
+    private static List<ManifestAchievement> parseAchievements(JsonNode achievements) {
+        return achievements
+                .valueStream()
+                .map(achievement -> new ManifestAchievement(
+                        achievement.path("id").asString(),
+                        achievement.path("name").asString(),
+                        achievement.path("description").asString()))
+                .toList();
     }
 
     /**
@@ -127,18 +140,34 @@ public class ManifestValidator {
         if (manifest.isUsable("id") && !manifest.getField("id").asString().equals(slug)) {
             manifest.addInvalidField("id", "must be " + slug + ", the slug of this game");
         }
-        checkName(manifest);
+        checkVisibleText(manifest, "name");
         checkPlayers(manifest);
+        checkAchievements(manifest);
         checkImageRegistry(manifest);
         checkLimit(manifest, "resources.cpu", properties.maxCpuMillis(), "m");
         checkLimit(manifest, "resources.memory", properties.maxMemoryMib(), "Mi");
     }
 
-    private static void checkName(CheckedManifest manifest) {
-        if (!manifest.isUsable("name")) return;
-        var name = manifest.getField("name").asString();
-        if (!VisibleText.isCompletelyVisible(name) || !VisibleText.hasLetterOrDigit(name)) {
-            manifest.addInvalidField("name", "must have visible characters only and at least one letter or digit");
+    private static void checkVisibleText(CheckedManifest manifest, String field) {
+        if (!manifest.isUsable(field)) return;
+        var text = manifest.getField(field).asString();
+        if (!VisibleText.isCompletelyVisible(text) || !VisibleText.hasLetterOrDigit(text)) {
+            manifest.addInvalidField(field, "must have visible characters only and at least one letter or digit");
+        }
+    }
+
+    private static void checkAchievements(CheckedManifest manifest) {
+        if (!manifest.isUsable("achievements")) return;
+        var achievements = manifest.getField("achievements");
+        var ids = new HashSet<String>();
+        for (var index = 0; index < achievements.size(); index++) {
+            var field = "achievements." + index;
+            checkVisibleText(manifest, field + ".name");
+            checkVisibleText(manifest, field + ".description");
+            if (manifest.isUsable(field + ".id")
+                    && !ids.add(manifest.getField(field + ".id").asString())) {
+                manifest.addInvalidField(field + ".id", "must not be the same as the one of another achievement");
+            }
         }
     }
 

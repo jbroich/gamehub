@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import type { AchievementDetails } from "../../api/hub";
+import type { AchievementDetails, PlayedGame } from "../../api/hub";
 import {
   failToConnect,
   findButton,
@@ -26,10 +26,15 @@ const regular: AchievementDetails = {
   target: 25,
 };
 
-function startHubWithAchievements() {
+function startHubWithAchievements(games: PlayedGame[] = []) {
   const hub = startHub();
   hub.answers[achievementsCall] = () =>
-    Response.json({ volts: 1234, achievements: [firstWin, regular] });
+    Response.json({
+      volts: 1234,
+      achievements: [firstWin, regular],
+      voltsPerGameAchievement: 50,
+      games,
+    });
   return hub;
 }
 
@@ -50,6 +55,35 @@ test("shows what was achieved and what is still missing", async () => {
     "value",
     "12",
   );
+});
+
+test("shows the achievements of games", async () => {
+  startHubWithAchievements([
+    {
+      slug: "quiz",
+      name: "Quiz Battle",
+      achievements: [
+        {
+          id: "all-correct",
+          name: "Know-it-all",
+          description: "Answer every question correctly",
+          achievedAt: "2026-12-27T12:00:00Z",
+        },
+        { id: "fast", name: "Flash", description: "Answer within a second" },
+      ],
+    },
+  ]);
+  openPage("/achievements");
+  const section = (
+    await screen.findByRole("heading", { name: "Achievements in Quiz Battle" })
+  ).parentElement as HTMLElement;
+
+  expect(section).toHaveTextContent("1 of 2 achieved");
+  expect(section).toHaveTextContent("Each one brings 50 volts");
+  const [achieved, missing] = within(section).getAllByRole("listitem");
+  expect(achieved).toHaveTextContent("Achieved: Dec 27");
+  expect(missing).toHaveTextContent("FlashAnswer within a second");
+  expect(missing).not.toHaveTextContent("Achieved");
 });
 
 test("exists in German", async () => {

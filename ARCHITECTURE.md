@@ -48,6 +48,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 025 | Leaderboards are calculated from the stored results, with a point for each beaten opponent | Counting wins: unfair with different numbers of players |
 | 026 | Achievements and volts are calculated as well | Storing them at the end of a session: the past would not count |
 | 027 | The shop only stores purchases and what players wear, lobbies and sessions know nothing about it | Looks in the profile: a cycle between modules |
+| 028 | Games may list achievements in the manifest and report them with the result, each brings 50 volts | A call of its own: more effort for games |
 
 ## 2. Overview
 
@@ -341,7 +342,7 @@ A game is **one container** that serves its frontend and backend on one port. Th
 }
 ```
 
-The only addition to the example in the briefing is `contractVersion`. The description and preview image are not part of the manifest, so text corrections need neither a new version nor a new approval.
+The only required addition to the example in the briefing is `contractVersion`. Optionally, `achievements` lists what players can achieve in this game (ADR 028). The description and preview image are not part of the manifest, so text corrections need neither a new version nor a new approval.
 
 ### 6.2 Environment Variables
 
@@ -396,6 +397,7 @@ Request to `PUT /result`:
 
 - For `COMPLETED`, every participant must appear exactly once. `placement` alone decides who won, ties are allowed. `score` is an optional whole number and only displayed.
 - `finished: false` optionally marks participants who left early or never joined.
+- `achievements` optionally lists IDs from the manifest for each player. The hub ignores IDs it does not know and counts each one once.
 - For `ABORTED`, `players` is omitted and `reason` is required, a short text for the players.
 - Settings, teams and rules belong to the game, the hub does not know them (ADR 015).
 - Sending the same result again returns `200`, a different one returns `409`.
@@ -536,6 +538,10 @@ Deleted once it was used, or at the next reset after it expired.
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `automatic_updates`, `update_problem` (why the latest image is not used, otherwise empty), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
 
+**`registry.version_achievement`**
+`version_id`, `position`, `achievement_id`, `name`, `description`: what the manifest of this version lists
+Unique: (`version_id`, `achievement_id`)
+
 **`registry.game_version`**
 `id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
 Unique: (`game_id`, `version`)
@@ -559,7 +565,7 @@ A closed lobby keeps neither members nor removed players. Together with leaving,
 Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 
 **`session.session_participant`**
-`session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_at`, `placement`, `score`, `finished`
+`session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_at`, `placement`, `score`, `finished`, `achievements` (IDs as the game reported them)
 Unique: (`session_id`, `player_id`), (`session_id`, `user_id`)
 
 **`session.join_ticket`**

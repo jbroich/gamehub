@@ -272,8 +272,9 @@ Requested by the project owner after the first evenings.
 
 ### 7.3 Achievements of games (M), after 7.2
 An optional addition to contract v1, approved by the project owner.
-- [ ] A game lists its achievements in the manifest and reports them together with the result
-- [ ] Games without achievements need no change
+- [x] A game lists its achievements in the manifest and reports them together with the result
+- [x] Games without achievements need no change
+- [x] Each one brings the same number of volts, once per player
 
 ### 7.4 Shop (L), after 7.2
 Everything is only decoration, nobody gets an advantage in a game. Never for real money.
@@ -321,4 +322,4 @@ In the suggested order, to be broken down after acceptance:
 | 4 | Done |
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
-| 7 | In progress: 7.1, 7.2 and 7.4 done |
+| 7 | Done |

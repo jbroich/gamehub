@@ -89,7 +89,11 @@ class GameApiRequests {
             var result = new PlayerResult(
                     placement.asInt(),
                     score.isMissingNode() ? null : score.asLong(),
-                    player.path("finished").asBoolean(true));
+                    player.path("finished").asBoolean(true),
+                    player.path("achievements")
+                            .valueStream()
+                            .map(JsonNode::asString)
+                            .collect(Collectors.toUnmodifiableSet()));
             if (resultsByPlayerId.put(playerId, result) != null) {
                 throw GameApiProblems.createResultInvalid("Player " + playerId + " appears more than once.");
             }

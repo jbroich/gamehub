@@ -771,8 +771,11 @@ export interface components {
         };
         Achievements: {
             achievements: components["schemas"]["AchievementDetails"][];
+            games: components["schemas"]["PlayedGame"][];
             /** Format: int32 */
             volts: number;
+            /** Format: int32 */
+            voltsPerGameAchievement: number;
         };
         ActiveSession: {
             /** Format: date-time */
@@ -805,6 +808,13 @@ export interface components {
         Csrf: {
             headerName: string;
             token: string;
+        };
+        GameAchievementDetails: {
+            /** Format: date-time */
+            achievedAt?: string;
+            description: string;
+            id: string;
+            name: string;
         };
         GameChange: {
             description: string;
@@ -945,6 +955,15 @@ export interface components {
             /** @enum {string} */
             title?: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
         };
+        ManifestAchievement: {
+            description: string;
+            id: string;
+            name: string;
+        };
+        NewGameAchievement: {
+            description: string;
+            name: string;
+        };
         NewInvitation: {
             code: string;
             invitation: components["schemas"]["InvitationDetails"];
@@ -970,6 +989,11 @@ export interface components {
         };
         PasswordResetCheck: {
             code: string;
+        };
+        PlayedGame: {
+            achievements: components["schemas"]["GameAchievementDetails"][];
+            name: string;
+            slug: string;
         };
         PlayerLook: {
             look: components["schemas"]["Look"];
@@ -1022,6 +1046,7 @@ export interface components {
         };
         SessionReward: {
             newAchievements: ("FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS")[];
+            newGameAchievements: components["schemas"]["NewGameAchievement"][];
             /** Format: int32 */
             volts: number;
         };
@@ -1038,6 +1063,7 @@ export interface components {
             status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
         };
         VersionDetails: {
+            achievements: components["schemas"]["ManifestAchievement"][];
             /** Format: int32 */
             cpuMillis: number;
             healthEndpoint: string;

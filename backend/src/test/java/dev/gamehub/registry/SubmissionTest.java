@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -65,6 +66,45 @@ class SubmissionTest extends RegistryTest {
         assertThat(findOwnGame().path("versions")).isEmpty();
     }
 
+    private static Map<String, Object> createAchievement(String id, String name) {
+        return Map.of("id", id, "name", name, "description", "Answer every question correctly");
+    }
+
+    @Test
+    void aVersionCanHaveAchievements() {
+        createGame();
+        IMAGE_REGISTRY.pushImage("dev/" + slug, "1.0.0", "first", "amd64", "arm64");
+        var manifest = createManifest("1.0.0");
+        manifest.put(
+                "achievements",
+                List.of(createAchievement("z-first", "Know-it-all"), createAchievement("a-second", "Lucky")));
+
+        var version = submit(manifest).parseJson();
+
+        assertThat(version.path("achievements")
+                        .valueStream()
+                        .map(achievement -> achievement.path("id").asString()))
+                .containsExactly("z-first", "a-second");
+        assertThat(version.path("achievements").path(0).path("name").asString()).isEqualTo("Know-it-all");
+        assertThat(findOwnGame().path("versions").path(0)).isEqualTo(version);
+    }
+
+    @Test
+    void mistakesInAchievementsAreNamed() {
+        createGame();
+        var manifest = createManifest("1.0.0");
+        manifest.put(
+                "achievements",
+                List.of(
+                        createAchievement("all-correct", "Know-it-all"),
+                        createAchievement("all-correct", "Again"),
+                        createAchievement("invisible", "\u200B"),
+                        createAchievement("With Spaces", "Spaces")));
+
+        assertThat(findInvalidFields(submit(manifest)))
+                .containsExactlyInAnyOrder("achievements.1.id", "achievements.2.name", "achievements.3.id");
+    }
+
     static Stream<Arguments> invalidManifests() {
         return Stream.of(
                 Arguments.of("contractVersion", "2"),
@@ -77,6 +117,12 @@ class SubmissionTest extends RegistryTest {
                 Arguments.of("minPlayers", new BigDecimal("-1e30")),
                 Arguments.of("port", new BigDecimal("1e30")),
                 Arguments.of("minPlayers", 2.5),
+                Arguments.of("achievements", "all-correct"),
+                Arguments.of(
+                        "achievements",
+                        IntStream.rangeClosed(1, 11)
+                                .mapToObj(number -> createAchievement("number-" + number, "Number " + number))
+                                .toList()),
                 Arguments.of("name", "Quiz\u0000Battle"),
                 Arguments.of("name", "Quiz\u202eelttaB"),
                 Arguments.of("name", "\u200b"),

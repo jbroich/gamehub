@@ -2,6 +2,7 @@ package dev.gamehub.session;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -15,6 +16,7 @@ public record CompletedSession(UUID sessionId, UUID gameId, Instant endedAt, Lis
     /**
      * @param userId null once the player deleted their account
      * @param placement 1 is the best. Players of a team have the same one.
+     * @param achievements IDs that the game reported. Some may not be in its manifest.
      */
-    public record PlacedPlayer(@Nullable UUID userId, int placement) {}
+    public record PlacedPlayer(@Nullable UUID userId, int placement, Set<String> achievements) {}
 }

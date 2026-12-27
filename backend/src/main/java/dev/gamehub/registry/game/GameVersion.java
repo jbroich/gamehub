@@ -2,13 +2,20 @@ package dev.gamehub.registry.game;
 
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.registry.manifest.Manifest;
+import dev.gamehub.registry.manifest.ManifestAchievement;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 
@@ -36,6 +43,11 @@ public class GameVersion {
     private int cpuMillis;
     private int memoryMib;
     private int maxDurationMinutes;
+
+    @ElementCollection
+    @CollectionTable(schema = "registry", name = "version_achievement", joinColumns = @JoinColumn(name = "version_id"))
+    @OrderColumn(name = "position")
+    private List<ManifestAchievement> achievements = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     private VersionStatus status;
@@ -69,6 +81,7 @@ public class GameVersion {
         this.cpuMillis = manifest.cpuMillis();
         this.memoryMib = manifest.memoryMib();
         this.maxDurationMinutes = manifest.maxDurationMinutes();
+        this.achievements = new ArrayList<>(manifest.achievements());
         this.status = VersionStatus.SUBMITTED;
         this.submittedBy = submittedBy;
         // As exact as the database, so that the answer to the submission does not differ from later ones.
@@ -94,6 +107,7 @@ public class GameVersion {
         update.cpuMillis = cpuMillis;
         update.memoryMib = memoryMib;
         update.maxDurationMinutes = maxDurationMinutes;
+        update.achievements = new ArrayList<>(achievements);
         update.status = VersionStatus.SUBMITTED;
         update.submittedBy = submittedBy;
         update.submittedAt = now.truncatedTo(ChronoUnit.MICROS);
@@ -197,6 +211,10 @@ public class GameVersion {
 
     public int getMaxDurationMinutes() {
         return maxDurationMinutes;
+    }
+
+    public List<ManifestAchievement> getAchievements() {
+        return List.copyOf(achievements);
     }
 
     public VersionStatus getStatus() {

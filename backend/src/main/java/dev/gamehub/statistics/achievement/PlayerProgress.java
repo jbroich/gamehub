@@ -23,10 +23,18 @@ class PlayerProgress {
     /** Otherwise, somebody with two accounts could get rich by starting games over and over. */
     private static final int REWARDED_SESSIONS_PER_DAY = 20;
 
+    /** The same for all, because developers would otherwise decide about the prices in the shop. */
+    static final int VOLTS_PER_GAME_ACHIEVEMENT = 50;
+
+    /** As many as a manifest can have. New ones in every version would otherwise be an endless source. */
+    private static final int REWARDED_ACHIEVEMENTS_PER_GAME = 10;
+
     private final Function<Instant, LocalDate> findDay;
+    private final Map<UUID, Set<String>> knownGameAchievements;
 
     private final Map<Achievement, Instant> achievedAt = new EnumMap<>(Achievement.class);
     private final Map<Achievement, Integer> bestProgress = new EnumMap<>(Achievement.class);
+    private final Map<UUID, Map<String, Instant>> gameAchievementsByGame = new HashMap<>();
     private final Map<LocalDate, Integer> sessionsByDay = new HashMap<>();
     private final Set<UUID> playedGameIds = new HashSet<>();
     private final Set<UUID> wonGameIds = new HashSet<>();
@@ -35,9 +43,13 @@ class PlayerProgress {
     private int secondPlaces;
     private int volts;
 
-    /** @param findDay the day of a moment for the players */
-    PlayerProgress(Function<Instant, LocalDate> findDay) {
+    /**
+     * @param findDay the day of a moment for the players
+     * @param knownGameAchievements IDs by game. Games may report others by mistake.
+     */
+    PlayerProgress(Function<Instant, LocalDate> findDay, Map<UUID, Set<String>> knownGameAchievements) {
         this.findDay = findDay;
+        this.knownGameAchievements = knownGameAchievements;
     }
 
     /** @param result later than all before */
@@ -54,6 +66,17 @@ class PlayerProgress {
         }
         for (var achievement : Achievement.values()) {
             recordProgress(achievement, getProgress(achievement, result), result.endedAt());
+        }
+        recordGameAchievements(result);
+    }
+
+    private void recordGameAchievements(PlayerResult result) {
+        var knownIds = knownGameAchievements.getOrDefault(result.gameId(), Set.of());
+        var achieved = gameAchievementsByGame.computeIfAbsent(result.gameId(), gameId -> new HashMap<>());
+        for (var achievementId : result.gameAchievements()) {
+            if (!knownIds.contains(achievementId) || achieved.containsKey(achievementId)) continue;
+            if (achieved.size() < REWARDED_ACHIEVEMENTS_PER_GAME) volts += VOLTS_PER_GAME_ACHIEVEMENT;
+            achieved.put(achievementId, result.endedAt());
         }
     }
 
@@ -82,6 +105,11 @@ class PlayerProgress {
 
     int getBestProgress(Achievement achievement) {
         return bestProgress.getOrDefault(achievement, 0);
+    }
+
+    /** By their ID and when they were achieved. */
+    Map<String, Instant> getGameAchievements(UUID gameId) {
+        return Map.copyOf(gameAchievementsByGame.getOrDefault(gameId, Map.of()));
     }
 
     /** By when they were achieved. What is still missing is not in it. */

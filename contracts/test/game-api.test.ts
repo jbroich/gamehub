@@ -28,6 +28,8 @@ describe("completed result", () => {
     ["negative score", [{ ...mia, score: -3 }]],
     ["a tie, for example in a team", [mia, { ...jonas, placement: 1 }]],
     ["a player who left", [mia, { ...jonas, finished: false }]],
+    ["achievements", [{ ...mia, achievements: ["all-correct"] }, jonas]],
+    ["no achievements", [{ ...mia, achievements: [] }, jonas]],
   ])("accepts %s", (_, players) => {
     expect(resultErrors({ outcome: "COMPLETED", players })).toEqual([]);
   });
@@ -39,6 +41,8 @@ describe("completed result", () => {
     ["score with decimals", [{ ...mia, score: 12.5 }]],
     ["finished as text", [{ ...mia, finished: "no" }]],
     ["misspelled field", [{ ...mia, finishd: false }]],
+    ["an achievement twice", [{ ...mia, achievements: ["a", "a"] }]],
+    ["an achievement with a name", [{ ...mia, achievements: ["All correct"] }]],
   ])("rejects %s", (_, players) => {
     expect(resultErrors({ outcome: "COMPLETED", players })).not.toEqual([]);
   });

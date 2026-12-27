@@ -13,7 +13,8 @@ public interface SessionHistoryRepository extends Repository<GameSession, UUID> 
     /** The columns are named after {@link PlacementRow}. */
     String PLACEMENTS = """
             select session.id as "sessionId", session.game_id as "gameId", session.ended_at as "endedAt",
-                participant.user_id as "userId", participant.placement as "placement"
+                participant.user_id as "userId", participant.placement as "placement",
+                participant.achievements as "achievements"
             from session.game_session session
             join session.session_participant participant on participant.session_id = session.id
             where session.status = 'COMPLETED' and participant.joined_at is not null

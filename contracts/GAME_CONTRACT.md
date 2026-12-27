@@ -47,12 +47,41 @@ The manifest describes one version of your game. You submit it to the hub, and a
 }
 ```
 
-- All fields are required, unknown fields are rejected.
+- All fields shown here are required, unknown fields are rejected. [`achievements`](#achievements) are the only optional one.
 - `id` never changes. Every submission needs a new `version`.
 - `image` contains the registry and a tag. Allowed are `ghcr.io`, `docker.io` and `quay.io`. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version, unless an admin has turned on [automatic updates](#automatic-updates) for your game.
 - Use a new tag for every version and do not delete old images. If a version has to be withdrawn, the one before it takes over, but only if its image still exists.
 - `cpu` is given in thousandths of a core, `memory` in mebibytes. Both are hard limits. A game may currently use at most `1000m` and `512Mi`.
 - A session that exceeds `maxSessionDurationMinutes` is aborted without a result. The maximum is 240.
+
+### Achievements
+
+This is optional. Without it, your game works exactly as before, and players still get the achievements of the hub, for example for their first win.
+
+If your game has achievements of its own, list up to 10 of them in the manifest:
+
+```jsonc
+"achievements": [
+  {
+    "id": "all-correct",
+    "name": "Know-it-all",
+    "description": "Answer every question of a game correctly"
+  },
+  {
+    "id": "photo-finish",
+    "name": "Photo finish",
+    "description": "Win by less than 10 points"
+  }
+]
+```
+
+Then add the IDs to the players in [the result](#7-send-heartbeats-submit-the-result-and-survive-an-outage-of-the-hub). There is no additional call, and nothing to remember:
+
+- Report what a player achieved in this session. Whether they already had it does not matter, the hub counts each achievement once.
+- Players see them after the session and on their page with achievements. Each one brings 50 volts, the currency for decoration in the hub.
+- Like everything in the statistics of the hub, they only count if at least two players opened the game.
+- The hub ignores IDs that are not in your manifest, so a typo never costs the players their result. The mock hub reports them.
+- Keep the ID if you only change the text. Players keep what they achieved, even if you remove it later. At most 10 per player and game bring volts, also across versions.
 
 ### Automatic Updates
 
@@ -60,7 +89,7 @@ An admin who trusts you can turn on automatic updates for your game. Your page i
 
 - Push a new image under **the same tag** as in your manifest, for example `latest`. The next session uses it, sessions that are already running keep their image.
 - The new image has to be public and support both platforms, like every other one. Otherwise the game continues with the previous image, and your page in the hub tells you why.
-- If something in the manifest changes, such as the number of players or the tag, submit a new version. It applies right away.
+- If something in the manifest changes, such as the number of players, the tag or the achievements, submit a new version. It applies right away.
 - If an image turns out to be broken, withdraw its version. The one before it takes over, until you push the next image.
 
 ## Environment Variables
@@ -264,7 +293,7 @@ Content-Type: application/json
 {
   "outcome": "COMPLETED",
   "players": [
-    { "playerId": "p_8Kx2", "placement": 1, "score": 1200 },
+    { "playerId": "p_8Kx2", "placement": 1, "score": 1200, "achievements": ["all-correct"] },
     { "playerId": "p_Qz71", "placement": 2, "finished": false }
   ]
 }
@@ -277,6 +306,7 @@ HTTP/1.1 200 OK
 - Ties are allowed. Members of a team get the same placement. If everyone wins or loses together, everyone gets the same one.
 - `score` is an optional whole number and is only displayed. Lower can be better in your game.
 - `finished: false` is optional and marks players who left early or never joined.
+- `achievements` is optional and lists IDs of [your achievements](#achievements).
 
 If there is nothing to rank, for example because too few players joined, submit `ABORTED` with a short reason for the players:
 

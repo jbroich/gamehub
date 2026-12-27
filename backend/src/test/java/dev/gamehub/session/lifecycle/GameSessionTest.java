@@ -55,9 +55,9 @@ class GameSessionTest {
     private static Map<String, PlayerResult> createResults(GameSession session) {
         return Map.of(
                 session.findPlayerId(MIA).orElseThrow(),
-                new PlayerResult(1, 1200L, true),
+                new PlayerResult(1, 1200L, true, Set.of("all-correct")),
                 session.findPlayerId(JONAS).orElseThrow(),
-                new PlayerResult(2, null, false));
+                new PlayerResult(2, null, false, Set.of()));
     }
 
     private static void assertRefused(GameSession session, Runnable transition) {
@@ -255,7 +255,7 @@ class GameSessionTest {
         var incompleteResults = new HashMap<>(results);
         incompleteResults.remove(session.findPlayerId(JONAS).orElseThrow());
         var resultsWithStranger = new HashMap<>(results);
-        resultsWithStranger.put("p_stranger", new PlayerResult(3, null, true));
+        resultsWithStranger.put("p_stranger", new PlayerResult(3, null, true, Set.of()));
 
         for (var wrongResults : List.of(incompleteResults, resultsWithStranger)) {
             assertRefused(session, () -> session.complete(wrongResults, MUCH_LATER));

@@ -42,6 +42,14 @@ export function VersionFacts({
     },
     { term: texts.image, content: <code>{version.imageReference}</code> },
     { term: texts.digest, content: <code>{version.imageDigest}</code> },
+    ...version.achievements.map(({ id, name, description }, index) => ({
+      term: texts.achievement(index + 1),
+      content: (
+        <>
+          {name} (<code>{id}</code>): {description}
+        </>
+      ),
+    })),
   ];
   return (
     <dl className="version-facts">

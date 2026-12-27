@@ -1,14 +1,19 @@
 package dev.gamehub.statistics.achievement;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.registry.GameAchievement;
+import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.SessionHistory;
 import dev.gamehub.statistics.result.PlayerCalendar;
 import dev.gamehub.statistics.result.PlayerResult;
 import dev.gamehub.user.UserDirectory;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,17 +23,37 @@ import org.springframework.transaction.annotation.Transactional;
 public class AchievementService {
 
     private final SessionHistory sessionHistory;
+    private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
     private final PlayerCalendar calendar;
 
-    AchievementService(SessionHistory sessionHistory, UserDirectory userDirectory, PlayerCalendar calendar) {
+    AchievementService(
+            SessionHistory sessionHistory,
+            GameDirectory gameDirectory,
+            UserDirectory userDirectory,
+            PlayerCalendar calendar) {
         this.sessionHistory = sessionHistory;
+        this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
         this.calendar = calendar;
     }
 
-    /** @param volts what the player earned so far */
-    record Achievements(int volts, List<AchievementDetails> achievements) {}
+    /**
+     * @param volts what the player earned so far
+     * @param games those the player knows already
+     */
+    record Achievements(
+            int volts, List<AchievementDetails> achievements, int voltsPerGameAchievement, List<PlayedGame> games) {}
+
+    /** A game with achievements of its own. */
+    record PlayedGame(String slug, String name, List<GameAchievementDetails> achievements) {}
+
+    /** @param achievedAt null until then */
+    record GameAchievementDetails(
+            String id,
+            String name,
+            String description,
+            @Nullable Instant achievedAt) {}
 
     /**
      * @param progress never more than the target
@@ -42,12 +67,16 @@ public class AchievementService {
             @Nullable Instant achievedAt) {}
 
     /** What a single session brought. */
-    record SessionReward(int volts, List<Achievement> newAchievements) {}
+    record SessionReward(int volts, List<Achievement> newAchievements, List<NewGameAchievement> newGameAchievements) {}
+
+    record NewGameAchievement(String name, String description) {}
 
     @Transactional(readOnly = true)
     Achievements getAchievements(String keycloakSubject) {
-        var progress = new PlayerProgress(calendar::getDay);
-        findResults(userDirectory.getUserId(keycloakSubject)).forEach(progress::add);
+        var results = findResults(userDirectory.getUserId(keycloakSubject));
+        var gameAchievements = findGameAchievements(results);
+        var progress = createProgress(gameAchievements);
+        results.forEach(progress::add);
         var achievedAt = progress.getAchievedAt();
         return new Achievements(
                 progress.getVolts(),
@@ -58,23 +87,67 @@ public class AchievementService {
                                 progress.getBestProgress(achievement),
                                 achievement.getTarget(),
                                 achievedAt.get(achievement)))
+                        .toList(),
+                PlayerProgress.VOLTS_PER_GAME_ACHIEVEMENT,
+                gameAchievements.entrySet().stream()
+                        .map(game -> describeGame(game.getKey(), game.getValue(), progress))
+                        .filter(game -> !game.achievements().isEmpty())
+                        .sorted(Comparator.comparing(PlayedGame::name))
                         .toList());
+    }
+
+    private PlayedGame describeGame(UUID gameId, List<GameAchievement> achievements, PlayerProgress progress) {
+        var achievedAt = progress.getGameAchievements(gameId);
+        var game = gameDirectory.getGame(gameId);
+        return new PlayedGame(
+                game.slug(),
+                game.name(),
+                achievements.stream()
+                        // Nobody can get the others anymore.
+                        .filter(achievement -> achievement.available() || achievedAt.containsKey(achievement.id()))
+                        .map(achievement -> new GameAchievementDetails(
+                                achievement.id(),
+                                achievement.name(),
+                                achievement.description(),
+                                achievedAt.get(achievement.id())))
+                        .toList());
+    }
+
+    private PlayerProgress createProgress(Map<UUID, List<GameAchievement>> gameAchievements) {
+        return new PlayerProgress(
+                calendar::getDay,
+                gameAchievements.entrySet().stream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                game -> game.getValue().stream()
+                                        .map(GameAchievement::id)
+                                        .collect(Collectors.toSet()))));
+    }
+
+    private Map<UUID, List<GameAchievement>> findGameAchievements(List<PlayerResult> results) {
+        return gameDirectory.findAchievements(
+                results.stream().map(PlayerResult::gameId).collect(Collectors.toSet()));
     }
 
     @Transactional(readOnly = true)
     public Earnings getEarnings(UUID userId) {
-        var progress = new PlayerProgress(calendar::getDay);
-        findResults(userId).forEach(progress::add);
+        var results = findResults(userId);
+        var progress = createProgress(findGameAchievements(results));
+        results.forEach(progress::add);
         return new Earnings(progress.getVolts(), progress.getAchievedAt().keySet());
     }
 
     /** Refuses with {@code NO_REWARD} if the session has no result or the player did not take part. */
     @Transactional(readOnly = true)
     SessionReward getReward(String keycloakSubject, UUID sessionId) {
-        var progress = new PlayerProgress(calendar::getDay);
-        for (var result : findResults(userDirectory.getUserId(keycloakSubject))) {
+        var results = findResults(userDirectory.getUserId(keycloakSubject));
+        var gameAchievements = findGameAchievements(results);
+        var progress = createProgress(gameAchievements);
+        for (var result : results) {
             var voltsBefore = progress.getVolts();
             var achievedBefore = progress.getAchievedAt().keySet();
+            var achievedInGameBefore =
+                    progress.getGameAchievements(result.gameId()).keySet();
             progress.add(result);
             if (!result.sessionId().equals(sessionId)) continue;
             return new SessionReward(
@@ -82,6 +155,12 @@ public class AchievementService {
                     progress.getAchievedAt().keySet().stream()
                             .filter(achievement -> !achievedBefore.contains(achievement))
                             .sorted()
+                            .toList(),
+                    gameAchievements.getOrDefault(result.gameId(), List.of()).stream()
+                            .filter(achievement -> progress.getGameAchievements(result.gameId())
+                                    .containsKey(achievement.id()))
+                            .filter(achievement -> !achievedInGameBefore.contains(achievement.id()))
+                            .map(achievement -> new NewGameAchievement(achievement.name(), achievement.description()))
                             .toList());
         }
         throw new ProblemException(HttpStatus.NOT_FOUND, "NO_REWARD", "You did not finish this session");

@@ -123,6 +123,27 @@ describe("versions waiting for approval", () => {
     }
   });
 
+  test("show the achievements, because players will read them", async () => {
+    const { version } = reviewedVersion;
+    const achievement = {
+      id: "all-correct",
+      name: "Know-it-all",
+      description: "Answer every question correctly",
+    };
+    startHubWith({
+      versions: [
+        {
+          ...reviewedVersion,
+          version: { ...version, achievements: [achievement] },
+        },
+      ],
+    });
+    openPage("/admin");
+    expect(await screen.findByRole("article")).toHaveTextContent(
+      "Achievement 1Know-it-all (all-correct): Answer every question correctly",
+    );
+  });
+
   test("the developer may have deleted the account", async () => {
     const { slug, version } = reviewedVersion;
     startHubWith({
