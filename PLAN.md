@@ -182,13 +182,15 @@ From 5.1: the hub needs `get`, `list`, `create` and `delete` for Pods, Services,
 ## Phase 6: Delivery and MVP Acceptance
 
 ### 6.1 Keycloak and databases (L), after 0.4
-In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL per project, backups. **Needs:** backup destination.
-- [ ] The realm has the same settings as the local one, in particular no email addresses
-- [ ] The platform can be rebuilt from `gitops`
-- [ ] A second realm can be created without affecting the GameHub
-- [ ] No secret is stored unencrypted in Git
-- [ ] The database and Sealed Secrets key are backed up outside the VPS, and the restore has been rehearsed
-- [ ] Under memory pressure, games are terminated before the platform
+In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL per project, backups.
+- [x] The realm has the same settings as the local one, in particular no email addresses
+- [x] The platform can be rebuilt from `gitops`
+- [x] A second realm can be created without affecting the GameHub
+- [x] No secret is stored unencrypted in Git
+- [x] The database and Sealed Secrets key are backed up outside the VPS, and the restore has been rehearsed
+- [x] Under memory pressure, games are terminated before the platform
+
+Everything on the VPS comes from `gitops`, except for K3s, Argo CD and the firewall. The restore was rehearsed there from Cloudflare R2, and the copies of the encryption password and of the Sealed Secrets key outside the server were checked. Setting up an empty server was only rehearsed in parts: the tests in `gitops` restore the data into a new database, but not a whole server at once.
 
 ### 6.2 Hub delivery (M), after 5.1, 5.2 and 6.1
 - [ ] A merge to `main` writes the new digest to `gitops` and is rolled out without manual work
@@ -254,4 +256,4 @@ In the suggested order, to be broken down after acceptance:
 | 3 | Done |
 | 4 | Done |
 | 5 | Done |
-| 6 | Open |
+| 6 | In progress: 6.1 done |

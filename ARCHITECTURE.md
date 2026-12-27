@@ -83,7 +83,7 @@ flowchart LR
 | Address | Purpose |
 |---|---|
 | `hub.example.com` | Frontend, REST API and WebSocket |
-| `auth.example.com` | Keycloak, shared by all projects, realm `gamehub` |
+| `auth.example.com` | Keycloak, shared by all projects, realm `gamehub`. Only the pages for players, the administration needs an SSH tunnel |
 | `gs-<sessionId>.play.example.com` | One game instance per session |
 
 `example.com` is a placeholder, all addresses are configurable. `*.play.example.com` needs a wildcard DNS record and a wildcard certificate. cert-manager issues it through DNS-01. It is Traefik's default certificate, so games never get access to the private key.
@@ -189,12 +189,12 @@ gitops/
 ├── bootstrap/                    Entry point for Argo CD
 ├── projects/                     One file per project: namespace, limits, network rule, AppProject, Application
 │                                 gamehub-games.yaml: the rules for game instances, without an Application
+├── components/                   Shared by several projects: a database with nightly backups
 ├── template/                     To copy for a new project
 ├── infrastructure/               cert-manager, Sealed Secrets, Traefik, Keycloak
 └── apps/
     ├── gamehub/
-    │   ├── hub/                  Deployment, RBAC, NetworkPolicies
-    │   └── postgres/
+    │   └── hub/                  Deployment, NetworkPolicies. The database comes from components/
     └── <another-project>/
 ```
 
@@ -699,7 +699,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 
 - **Delivery:** GitHub Actions runs the tests, builds the image, publishes it to GHCR and writes the new digest to the `gitops` repository. Argo CD rolls it out. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use.
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
-- **Backup:** Daily `pg_dump` outside the cluster. The restore is rehearsed once before the MVP is completed.
+- **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A failed job is visible in the cluster, nobody gets a message.
 - **Observability:** Structured logs with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
 - **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
@@ -715,14 +715,14 @@ The VPS has 4 vCPUs (x86_64), 8 GB of RAM and 125 GB of disk space. It also runs
 |---|---|
 | In use before the GameHub: operating system, K3s, Traefik, Argo CD, other projects | 2.6 GB |
 | cert-manager | 0.1 GB |
-| Keycloak | 1.0 GB |
+| Keycloak | 1.0 GB, at most 1.25 GB |
 | Hub | 0.45 GB |
 | PostgreSQL, one database | 0.06 GB |
 | **Total without games** | **about 4.2 GB** |
 
 This leaves room for a 2 GB quota for games, at most eight sessions of 256 MB each, and a reserve of 1.5 GB for load. 6.1 and 6.2 measure Keycloak and the hub again on the VPS.
 
-- **Platform priority:** Platform pods get a higher `PriorityClass` and fixed memory requests. The quota limits what games may use in total.
+- **Platform priority:** Keycloak, the databases and the hub get the `PriorityClass` `platform` and never use more memory than they have reserved. So games go first if the server runs out of it. The quota limits what games may use in total.
 - **Firewall:** Only ports 80 and 443 are public. SSH with keys only. The Kubernetes API (6443) and Argo CD are only reachable through a VPN, an SSH tunnel or fixed IP addresses.
 - **Disk space:** Kubernetes removes old game images automatically. An alert reports low disk space before PostgreSQL is affected.
 - **Backup:** The provider's snapshots do not replace the `pg_dump` outside the server. The Sealed Secrets key is also backed up externally, otherwise the secrets can no longer be read after a rebuild.
@@ -748,4 +748,3 @@ These points do not block approval. They are needed for the work package shown.
 | Question | Needed for |
 |---|---|
 | GitHub account or organization and repository names, including `gitops` | 0.1 |
-| Destination for database backups | 6.1 |
