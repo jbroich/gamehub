@@ -1,4 +1,4 @@
-/** Leaderboards, later achievements. Calculates from what other modules remember and stores as little as possible. */
+/** Leaderboards, achievements and the shop. Calculates from what other modules remember and stores as little as possible. */
 @ApplicationModule(
         displayName = "Statistics",
         allowedDependencies = {"platform", "registry", "session", "user"})

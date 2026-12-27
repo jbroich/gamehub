@@ -47,6 +47,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 024 | Invitations for groups, for 15 minutes and 20 accounts at most | A shared link without a limit: gets around |
 | 025 | Leaderboards are calculated from the stored results, with a point for each beaten opponent | Counting wins: unfair with different numbers of players |
 | 026 | Achievements and volts are calculated as well | Storing them at the end of a session: the past would not count |
+| 027 | The shop only stores purchases and what players wear, lobbies and sessions know nothing about it | Looks in the profile: a cycle between modules |
 
 ## 2. Overview
 
@@ -128,7 +129,7 @@ flowchart TD
 | `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
 | `orchestrator` | Starting, stopping and listing instances | Players, lobbies, database |
-| `statistics` | Leaderboards, achievements, volts | Internals of all other modules |
+| `statistics` | Leaderboards, achievements, volts, shop and looks | Internals of all other modules |
 
 Two deviations from the briefing:
 
@@ -568,6 +569,13 @@ Refers to the participant and not to the user, so that nothing in it is about a 
 **`statistics.hidden_player`**
 `user_id` of everybody who does not want to be in the leaderboards. Leaderboards, achievements and volts are calculated from the results above and not stored (ADR 025, ADR 026).
 
+**`statistics.wardrobe`**
+`user_id`, `picture`, `frame`, `name_color`, `title`: what a player wears, all empty at the beginning. A purchase locks this row (ADR 027).
+
+**`statistics.purchase`**
+`user_id`, `item`, `price` (at that time)
+Unique: (`user_id`, `item`). Goes together with the wardrobe when the account is deleted.
+
 There are also technical tables for Spring Session and Spring Modulith. Friendships follow with their work package.
 
 ## 10. Hub API
@@ -590,6 +598,10 @@ The user interface is available in German and English. It translates errors by t
 | `GET /leaderboard?period=MONTH\|ALL&gameSlug=` | Points, wins and sessions of all players, for one game or all | logged in |
 | `GET /me/achievements` | Own achievements with their progress, and the volts earned so far | logged in |
 | `GET /me/rewards/{sessionId}` | What a finished session brought | whoever took part |
+| `GET /me/shop` | All items, what belongs to the player, and the volts that are left | logged in |
+| `PUT /me/shop/items/{item}` | Buy an item, costs nothing if the player has it already | logged in |
+| `GET, PUT /me/look` | What the player wears, only what belongs to them | logged in |
+| `GET /looks?userIds=` | How other players look | logged in |
 | `GET, PUT /leaderboard/me` | Whether others see this player there | logged in |
 | `POST /password-resets/check` | Whose password a link is for | whoever has the code |
 | `POST /password-resets/redeem` | Choose a new password with a link | whoever has the code |

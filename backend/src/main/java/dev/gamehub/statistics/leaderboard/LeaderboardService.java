@@ -6,6 +6,8 @@ import dev.gamehub.session.CompletedSession;
 import dev.gamehub.session.SessionHistory;
 import dev.gamehub.statistics.leaderboard.Standings.Standing;
 import dev.gamehub.statistics.result.PlayerCalendar;
+import dev.gamehub.statistics.shop.Look;
+import dev.gamehub.statistics.shop.LookDirectory;
 import dev.gamehub.user.AccountDeleted;
 import dev.gamehub.user.UserDirectory;
 import java.time.Instant;
@@ -29,6 +31,7 @@ class LeaderboardService {
     private final HiddenPlayerRepository hiddenPlayerRepository;
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
+    private final LookDirectory lookDirectory;
     private final PlayerCalendar calendar;
 
     LeaderboardService(
@@ -36,11 +39,13 @@ class LeaderboardService {
             HiddenPlayerRepository hiddenPlayerRepository,
             GameDirectory gameDirectory,
             UserDirectory userDirectory,
+            LookDirectory lookDirectory,
             PlayerCalendar calendar) {
         this.sessionHistory = sessionHistory;
         this.hiddenPlayerRepository = hiddenPlayerRepository;
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
+        this.lookDirectory = lookDirectory;
         this.calendar = calendar;
     }
 
@@ -56,7 +61,7 @@ class LeaderboardService {
     record RankedGame(String slug, String name) {}
 
     /** @param rank the same for players who are equal */
-    record LeaderboardEntry(int rank, String displayName, int points, int wins, int sessions, boolean you) {}
+    record LeaderboardEntry(int rank, String displayName, Look look, int points, int wins, int sessions, boolean you) {}
 
     /** @param gameSlug null for all games together */
     @Transactional(readOnly = true)
@@ -99,6 +104,8 @@ class LeaderboardService {
                 // Without players who are deleting their account right now.
                 .filter(standing -> displayNames.containsKey(standing.userId()))
                 .toList();
+        var looks = lookDirectory.findLooks(
+                visibleStandings.stream().map(Standing::userId).toList());
         var entries = new ArrayList<LeaderboardEntry>();
         for (var index = 0; index < visibleStandings.size(); index++) {
             var standing = visibleStandings.get(index);
@@ -107,6 +114,7 @@ class LeaderboardService {
             entries.add(new LeaderboardEntry(
                     isEqualToPrevious ? entries.getLast().rank() : index + 1,
                     displayNames.get(standing.userId()),
+                    looks.getOrDefault(standing.userId(), Look.PLAIN),
                     standing.points(),
                     standing.wins(),
                     standing.sessions(),

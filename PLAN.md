@@ -277,9 +277,9 @@ An optional addition to contract v1, approved by the project owner.
 
 ### 7.4 Shop (L), after 7.2
 Everything is only decoration, nobody gets an advantage in a game. Never for real money.
-- [ ] Players buy pictures of the robot, frames, colors for their name and titles with volts
-- [ ] Some things only come with an achievement
-- [ ] Others see them in the lobby, the leaderboards and after a session
+- [x] Players buy pictures of the robot, frames, colors for their name and titles with volts
+- [x] Some things only come with an achievement
+- [x] Others see them in the lobby, the leaderboards and after a session
 
 ## Coverage of the MVP Steps
 
@@ -321,4 +321,4 @@ In the suggested order, to be broken down after acceptance:
 | 4 | Done |
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
-| 7 | In progress: 7.1 and 7.2 done |
+| 7 | In progress: 7.1, 7.2 and 7.4 done |

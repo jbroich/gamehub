@@ -52,6 +52,7 @@ export function startHub({
       hub.profile = { ...hub.profile, ...(change as object) } as Profile;
       return createEmptyAnswer();
     },
+    "GET /me/look": () => Response.json({}),
     "GET /leaderboard/me": () => Response.json({ hidden: false }),
     "DELETE /me": () => {
       hub.profile = undefined;
@@ -78,7 +79,11 @@ export function startHub({
     const body: unknown =
       typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
     if (method !== "GET") hub.bodies[call] = body;
-    const answer = hub.answers[call] ?? standardAnswers[call];
+    const answer =
+      hub.answers[call] ??
+      standardAnswers[call] ??
+      // For any players: they all look plain unless a test says otherwise.
+      (call.startsWith("GET /looks?") ? () => Response.json([]) : undefined);
     if (!answer) throw new Error(`The test has no answer for ${call}`);
     return answer(body);
   });

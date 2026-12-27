@@ -10,6 +10,7 @@ import { useLanguage, useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { PlayerName, PlayerPicture, PlayerTitle } from "../shop/PlayerLook";
 import { leaderboardTexts } from "./texts";
 
 const periods: LeaderboardPeriod[] = ["MONTH", "ALL"];
@@ -117,8 +118,14 @@ function Entries({ entries }: { entries: Leaderboard["entries"] }) {
           <tr key={index} className={entry.you ? "you" : undefined}>
             <td>{entry.rank}.</td>
             <th scope="row">
-              {entry.displayName}
-              {entry.you && ` (${texts.you})`}
+              <div className="ranked-player">
+                <PlayerPicture look={entry.look} />
+                <div>
+                  <PlayerName name={entry.displayName} look={entry.look} />
+                  {entry.you && ` (${texts.you})`}
+                  <PlayerTitle look={entry.look} />
+                </div>
+              </div>
             </th>
             <td className="number">
               <strong>{numbers.format(entry.points)}</strong>

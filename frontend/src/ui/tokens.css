@@ -30,6 +30,57 @@
   --color-blue: #367cf9;
   --color-ocean: #2977ec;
   --color-berry: #bd3194;
+
+  /* Names of players, readable on every surface in both themes. */
+  --name-violet: light-dark(#5c3ce1, #baabff);
+  --name-coral: light-dark(#c02045, #ff98ac);
+  --name-mint: light-dark(#0a6b5a, #64ebcd);
+  --name-ocean: light-dark(#1d56c9, #8ec5ff);
+  --name-sunrise: linear-gradient(
+    90deg,
+    light-dark(#a84300, #ffb75e),
+    light-dark(#bd1a63, #ff8fb3),
+    light-dark(#6d28d9, #c4a8ff)
+  );
+  --name-rainbow: linear-gradient(
+    90deg,
+    light-dark(#bd1a55, #ff8fa8),
+    light-dark(#a84300, #ffc46b),
+    light-dark(#4a6d0c, #7de8a0),
+    light-dark(#0b6a80, #7cc8ff),
+    light-dark(#6d28d9, #c4a8ff)
+  );
+  --name-gold: linear-gradient(
+    180deg,
+    light-dark(#8a5600, #ffe58a),
+    light-dark(#7a4a00, #f5b942)
+  );
+
+  /* Around the pictures of players. */
+  --frame-violet: #7c5cff;
+  --frame-coral: #ff6b7d;
+  --frame-sunrise: linear-gradient(135deg, #ffb347, #ff4f8b 55%, #7c3aed);
+  --frame-pixel: repeating-conic-gradient(#7c5cff 0 15deg, #ffd23f 15deg 30deg);
+  --frame-neon: #0ff0e0;
+  --frame-rainbow: conic-gradient(
+    #ff4d6d,
+    #ffb84d,
+    #f9f871,
+    #4ade80,
+    #38bdf8,
+    #a78bfa,
+    #ff4d6d
+  );
+  --frame-gold: conic-gradient(
+    #fff1b8,
+    #e29a12,
+    #fff1b8,
+    #c97f08,
+    #ffe58a,
+    #e29a12,
+    #fff1b8
+  );
+  --frame-gold-glow: #ffc83d88;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

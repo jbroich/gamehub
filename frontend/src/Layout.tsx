@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { HubError, type Language, type Role } from "./api/hub";
 import { defineTexts, useLanguage, useTexts } from "./i18n/language";
+import { useOwnLook } from "./features/shop/OwnLookProvider";
+import { PlayerPicture } from "./features/shop/PlayerLook";
 import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
 import { useLoginUrl } from "./login/useLoginUrl";
@@ -25,6 +27,7 @@ const layoutTexts = defineTexts(
     people: "Leute",
     profile: "Profil",
     achievements: "Erfolge",
+    shop: "Shop",
     language: "Sprache",
   },
   {
@@ -40,6 +43,7 @@ const layoutTexts = defineTexts(
     people: "People",
     profile: "Profile",
     achievements: "Achievements",
+    shop: "Shop",
     language: "Language",
   },
 );
@@ -74,6 +78,7 @@ function LanguageSwitch() {
 
 export function Layout() {
   const { login, notice, logOut, refreshLogin } = useLogin();
+  const { ownLook } = useOwnLook();
   const loginUrl = useLoginUrl();
   const texts = useTexts(layoutTexts);
   const loginText = useTexts(loginTexts);
@@ -185,7 +190,7 @@ export function Layout() {
               }}
             >
               <summary>
-                <span className="face" />
+                <PlayerPicture look={ownLook} />
                 <span>{login.profile.displayName}</span>
                 <Icon name="down" />
               </summary>
@@ -213,6 +218,16 @@ export function Layout() {
                 >
                   <Icon name="bolt" />
                   <span>{texts.achievements}</span>
+                </NavLink>
+                <NavLink
+                  className="profile-link"
+                  to="/shop"
+                  onClick={() => {
+                    if (account.current) account.current.open = false;
+                  }}
+                >
+                  <Icon name="bag" />
+                  <span>{texts.shop}</span>
                 </NavLink>
                 <button
                   className="logout"

@@ -788,6 +788,264 @@ textarea.code {
   margin: 0 0 var(--space-1);
 }
 
+.player-picture {
+  --picture-size: var(--space-8);
+  display: inline-block;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--picture-size);
+  height: var(--picture-size);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.player-picture img {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.player-picture[data-frame] {
+  padding: calc(var(--picture-size) * 0.07);
+}
+
+/* On its own, so that it can turn without the picture. */
+.player-picture[data-frame]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+[data-frame="FRAME_VIOLET"]::before {
+  background: var(--frame-violet);
+}
+
+[data-frame="FRAME_CORAL"]::before {
+  background: var(--frame-coral);
+}
+
+[data-frame="FRAME_SUNRISE"]::before {
+  background: var(--frame-sunrise);
+}
+
+[data-frame="FRAME_PIXEL"]::before {
+  background: var(--frame-pixel);
+}
+
+[data-frame="FRAME_NEON"]::before {
+  background: var(--frame-neon);
+  box-shadow: 0 0 calc(var(--picture-size) * 0.15) var(--frame-neon);
+}
+
+[data-frame="FRAME_RAINBOW"]::before {
+  background: var(--frame-rainbow);
+}
+
+[data-frame="FRAME_GOLD"]::before {
+  background: var(--frame-gold);
+  box-shadow: 0 0 calc(var(--picture-size) * 0.12) var(--frame-gold-glow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-frame="FRAME_RAINBOW"]::before {
+    animation: turn 8s linear infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+[data-color="COLOR_VIOLET"] {
+  color: var(--name-violet);
+}
+
+[data-color="COLOR_CORAL"] {
+  color: var(--name-coral);
+}
+
+[data-color="COLOR_MINT"] {
+  color: var(--name-mint);
+}
+
+[data-color="COLOR_OCEAN"] {
+  color: var(--name-ocean);
+}
+
+/* With high contrast, the system decides about colors and hides backgrounds. */
+@media (forced-colors: none) {
+  [data-color="COLOR_SUNRISE"],
+  [data-color="COLOR_RAINBOW"],
+  [data-color="COLOR_GOLD"] {
+    background: var(--name-gold);
+    background-clip: text;
+    color: transparent;
+  }
+
+  [data-color="COLOR_SUNRISE"] {
+    background-image: var(--name-sunrise);
+  }
+
+  [data-color="COLOR_RAINBOW"] {
+    background-image: var(--name-rainbow);
+  }
+}
+
+.player-title {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.members .player-picture {
+  margin-right: var(--space-2);
+}
+
+.ranked-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ranked-player .player-title {
+  display: block;
+}
+
+.person .player-picture {
+  --picture-size: var(--space-10);
+}
+
+.fitting-room {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+}
+
+.fitting-room p {
+  margin: 0 0 var(--space-1);
+}
+
+.shown-look {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.shown-look > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shown-look .player-picture {
+  --picture-size: 8rem;
+}
+
+.shown-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.battery .amount {
+  font-size: 1.5rem;
+}
+
+/* Always in sight, because a tap further down would seem to do nothing. */
+.offer {
+  display: flex;
+  position: sticky;
+  z-index: 1;
+  bottom: var(--space-3);
+  align-items: center;
+  gap: var(--space-4);
+  max-width: var(--text-width);
+  margin-inline: auto;
+  padding: var(--space-4);
+  border-color: var(--color-accent);
+}
+
+.offer .player-picture {
+  --picture-size: 4.5rem;
+}
+
+.offer p,
+.offer .row {
+  margin: 0;
+}
+
+.offer p + .row {
+  margin-top: var(--space-2);
+}
+
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.wares li {
+  display: grid;
+  margin: 0;
+}
+
+.wares button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4) var(--space-2);
+  border-radius: var(--radius);
+  text-align: center;
+  white-space: normal;
+}
+
+.wares button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.wares .tried-on {
+  border: 1px dashed var(--color-accent);
+}
+
+.wares .player-picture {
+  --picture-size: 5.5rem;
+  margin-bottom: var(--space-2);
+}
+
+.sample-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-name {
+  font-weight: 650;
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
 .leaderboard {
   max-width: var(--text-width);
 }
@@ -1008,14 +1266,6 @@ textarea.code {
   margin: 0;
 }
 
-.avatar[data-initial] {
-  margin-right: var(--space-2);
-}
-
-.avatar[data-initial]::before {
-  content: attr(data-initial);
-}
-
 .member-name {
   margin-right: var(--space-2);
   font-weight: 600;
@@ -1123,7 +1373,7 @@ input::placeholder {
 .results li {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1) var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -1167,14 +1417,6 @@ input::placeholder {
 .person summary::-webkit-details-marker {
   display: none;
 }
-.person .face {
-  width: var(--space-10);
-  height: var(--space-10);
-  background: var(--color-sky) url("/pilot.webp") center 33% /230% auto
-    no-repeat;
-  border-radius: 50%;
-  border: 2px solid var(--color-sky);
-}
 .options {
   position: absolute;
   top: calc(100% + var(--space-3));
@@ -1217,10 +1459,6 @@ input::placeholder {
   }
   .person summary span:nth-child(2) {
     max-width: 6rem;
-  }
-  .person .face {
-    width: var(--space-8);
-    height: var(--space-8);
   }
 }
 @media (width<26rem) {

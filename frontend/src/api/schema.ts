@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/looks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findLooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -596,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLook"];
+        put: operations["wear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/rewards/{sessionId}": {
         parameters: {
             query?: never;
@@ -605,6 +637,38 @@ export interface paths {
         };
         get: operations["getReward"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getShop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shop/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["buy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -798,6 +862,17 @@ export interface components {
             /** @enum {string} */
             role: "PLAYER" | "DEVELOPER" | "ADMIN";
         };
+        ItemDetails: {
+            /** @enum {string} */
+            achievement?: "FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS";
+            /** @enum {string} */
+            item: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+            /** @enum {string} */
+            kind: "PICTURE" | "FRAME" | "NAME_COLOR" | "TITLE";
+            owned: boolean;
+            /** Format: int32 */
+            price?: number;
+        };
         JsonNode: unknown;
         Leaderboard: {
             entries: components["schemas"]["LeaderboardEntry"][];
@@ -805,6 +880,7 @@ export interface components {
         };
         LeaderboardEntry: {
             displayName: string;
+            look: components["schemas"]["Look"];
             /** Format: int32 */
             points: number;
             /** Format: int32 */
@@ -859,6 +935,16 @@ export interface components {
             userId: string;
             you: boolean;
         };
+        Look: {
+            /** @enum {string} */
+            frame?: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+            /** @enum {string} */
+            nameColor?: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+            /** @enum {string} */
+            picture?: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+            /** @enum {string} */
+            title?: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+        };
         NewInvitation: {
             code: string;
             invitation: components["schemas"]["InvitationDetails"];
@@ -884,6 +970,11 @@ export interface components {
         };
         PasswordResetCheck: {
             code: string;
+        };
+        PlayerLook: {
+            look: components["schemas"]["Look"];
+            /** Format: uuid */
+            userId: string;
         };
         Profile: {
             csrf: components["schemas"]["Csrf"];
@@ -933,6 +1024,12 @@ export interface components {
             newAchievements: ("FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS")[];
             /** Format: int32 */
             volts: number;
+        };
+        Shop: {
+            /** Format: int32 */
+            balance: number;
+            items: components["schemas"]["ItemDetails"][];
+            look: components["schemas"]["Look"];
         };
         StartedSession: {
             /** Format: uuid */
@@ -1798,6 +1895,28 @@ export interface operations {
             };
         };
     };
+    findLooks: {
+        parameters: {
+            query: {
+                userIds: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerLook"][];
+                };
+            };
+        };
+    };
     getProfile: {
         parameters: {
             query?: never;
@@ -1898,6 +2017,48 @@ export interface operations {
             };
         };
     };
+    getLook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Look"];
+                };
+            };
+        };
+    };
+    wear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Look"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getReward: {
         parameters: {
             query?: never;
@@ -1917,6 +2078,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SessionReward"];
                 };
+            };
+        };
+    };
+    getShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shop"];
+                };
+            };
+        };
+    };
+    buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: "PICTURE_PIRATE" | "PICTURE_ASTRONAUT" | "PICTURE_DETECTIVE" | "PICTURE_IN_LOVE" | "PICTURE_NINJA" | "PICTURE_VIKING" | "PICTURE_ALIEN" | "PICTURE_WIZARD" | "PICTURE_ROCKSTAR" | "PICTURE_KING" | "PICTURE_GOLDEN" | "FRAME_VIOLET" | "FRAME_CORAL" | "FRAME_SUNRISE" | "FRAME_PIXEL" | "FRAME_NEON" | "FRAME_RAINBOW" | "FRAME_GOLD" | "COLOR_VIOLET" | "COLOR_CORAL" | "COLOR_MINT" | "COLOR_OCEAN" | "COLOR_SUNRISE" | "COLOR_RAINBOW" | "COLOR_GOLD" | "TITLE_FRESHLY_CHARGED" | "TITLE_LUCKY" | "TITLE_NIGHT_OWL" | "TITLE_SHORT_CIRCUIT" | "TITLE_HIGH_VOLTAGE" | "TITLE_FINAL_BOSS" | "TITLE_ALWAYS_SECOND" | "TITLE_LEGEND";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

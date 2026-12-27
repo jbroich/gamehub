@@ -19,6 +19,11 @@ export type Achievements = Schemas["Achievements"];
 export type AchievementDetails = Achievements["achievements"][number];
 export type AchievementId = AchievementDetails["achievement"];
 export type SessionReward = Schemas["SessionReward"];
+export type Look = Schemas["Look"];
+export type Shop = Schemas["Shop"];
+export type ShopItemDetails = Shop["items"][number];
+export type ShopItem = ShopItemDetails["item"];
+export type ShopItemKind = ShopItemDetails["kind"];
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
@@ -353,6 +358,32 @@ export function getAchievements(): Promise<Achievements> {
 /** Fails if the player did not finish this session. */
 export function getReward(sessionId: string): Promise<SessionReward> {
   return readFromHub(`/me/rewards/${sessionId}`);
+}
+
+export function getShop(): Promise<Shop> {
+  return readFromHub("/me/shop");
+}
+
+/** Costs nothing if the player already has it. */
+export async function buyItem(csrf: Csrf, item: ShopItem): Promise<void> {
+  await callHub("PUT", `/me/shop/items/${item}`, csrf);
+}
+
+export function getOwnLook(): Promise<Look> {
+  return readFromHub("/me/look");
+}
+
+/** Whatever is missing is taken off. */
+export async function changeLook(csrf: Csrf, look: Look): Promise<void> {
+  await callHub("PUT", "/me/look", csrf, look);
+}
+
+/** Players who never changed their look may be missing. */
+export function findLooks(userIds: string[]): Promise<Schemas["PlayerLook"][]> {
+  const query = new URLSearchParams(
+    userIds.map((userId) => ["userIds", userId]),
+  );
+  return readFromHub(`/looks?${query}`);
 }
 
 const createLobbyPath = (lobbyId: string) => `/lobbies/${lobbyId}`;

@@ -1,7 +1,7 @@
 package dev.gamehub.statistics.achievement;
 
 /** What players can achieve in every game. The names are part of the frontend, in both languages. */
-enum Achievement {
+public enum Achievement {
     FIRST_SESSION(1, 50),
     FIRST_WIN(1, 50),
     THREE_WINS_IN_A_ROW(3, 100),

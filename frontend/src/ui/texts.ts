@@ -80,6 +80,9 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Dieses Spiel kann gerade nicht gespielt werden. Such ein anderes aus.",
     SESSION_NOT_FOUND: "Bei diesem Spiel bist du nicht dabei.",
     SESSION_NOT_RUNNING: "Dieses Spiel läuft gerade nicht.",
+    NOT_ENOUGH_VOLTS: "Dein Akku ist zu schwach dafür.",
+    NOT_FOR_SALE: "Das bekommst du nur mit einem Erfolg.",
+    ITEM_NOT_OWNED: "Das gehört dir noch nicht.",
   },
   {
     UNKNOWN: "That did not work. Please try again.",
@@ -142,5 +145,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "This game cannot be played at the moment. Choose another one.",
     SESSION_NOT_FOUND: "You do not take part in this game.",
     SESSION_NOT_RUNNING: "This game is not running at the moment.",
+    NOT_ENOUGH_VOLTS: "Your battery is too low for this.",
+    NOT_FOR_SALE: "This only comes with an achievement.",
+    ITEM_NOT_OWNED: "This is not yours yet.",
   },
 );
