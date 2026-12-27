@@ -188,6 +188,8 @@ In the `gitops` repository: shared Keycloak with the `gamehub` realm, PostgreSQL
 
 From 5.1: `gamehub.kubernetes.enabled` switches on the adapter for the cluster.
 
+From 5.2: the rules expect the hub in the namespace `gamehub` with the ServiceAccount `hub` and the label `app: hub`. Port 8081 must not be reachable through Traefik, and the hub needs its own rules for incoming connections, see ADR 021.
+
 ### 6.3 Second game (S), after 6.2
 A very small game in a third language, in its own repository.
 - [ ] Built using only the guide and the mock hub

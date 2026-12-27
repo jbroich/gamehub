@@ -187,13 +187,13 @@ The quiz integrates the contract only through the published document and the moc
 gitops/
 ├── bootstrap/                    Entry point for Argo CD
 ├── projects/                     One file per project: namespace, limits, network rule, AppProject, Application
+│                                 gamehub-games.yaml: the rules for game instances, without an Application
 ├── template/                     To copy for a new project
 ├── infrastructure/               cert-manager, Sealed Secrets, Traefik, Keycloak
 └── apps/
     ├── gamehub/
     │   ├── hub/                  Deployment, RBAC, NetworkPolicies
-    │   ├── postgres/
-    │   └── games-namespace/      Quota, LimitRange, NetworkPolicies
+    │   └── postgres/
     └── <another-project>/
 ```
 
@@ -484,17 +484,19 @@ The same risk affects all other projects under the same main domain. If more are
 | Area | Implementation |
 |---|---|
 | Namespaces | `gamehub` for the hub, `gamehub-games` for instances only. Overview of all namespaces: section 4.1 |
-| RBAC | `Role` in `gamehub-games` only: create, read and delete Pods, Services, Ingresses and Secrets; read Events and later Pod logs. No `ClusterRole` |
+| RBAC | `Role` in `gamehub-games` only: create, read and delete Pods, Services, Ingresses and Secrets, nothing else. No `ClusterRole` |
 | Pod security | The namespace enforces the `restricted` profile |
 | Container | Non-root, all capabilities dropped, `seccompProfile: RuntimeDefault`, read-only file system |
 | ServiceAccount | Dedicated account without permissions, `automountServiceAccountToken: false` |
-| Resources | Limits per pod from the manifest, plus `ResourceQuota` and `LimitRange` |
+| Resources | Limits per pod from the manifest. A `LimitRange` allows at most one CPU core and 512 MiB per game. A `ResourceQuota` allows 2 GiB for all games, no open ports on the server and no permanent storage |
 | Incoming traffic | From Traefik only |
 | Outgoing traffic | Only DNS and port 8081 of the hub. No internet, no database, no Kubernetes API |
 | Game API | Separate port 8081, not reachable through Traefik |
 | Start | The game only starts once the network rules take effect. An init container checks this, see ADR 021 |
 
 Cleanup: an instance's Secret is created first and is the `ownerReference` of the Pod, Service and Ingress. When it is deleted, Kubernetes removes the rest first and the Secret last. So the instance is gone once the Secret is.
+
+The namespace and its rules are the file `projects/gamehub-games.yaml` in the `gitops` repository. `scripts/test-games.sh` there proves them in a K3s of its own for every pull request.
 
 Argo CD manages the namespace and its rules, not the instances. Instances carry only our own labels (`gamehub.dev/…`) and never `app.kubernetes.io/instance`, so that Argo CD does not treat them as its own resources.
 
