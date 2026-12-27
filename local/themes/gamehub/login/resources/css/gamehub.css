@@ -55,10 +55,10 @@
 .pf-v5-c-login::before {
   height: var(--scene-height);
   aspect-ratio: 1984 / 793;
-  transform: translate(-56%, -50%);
+  transform: translate(-66%, -50%);
   background: url("../brand/sky.webp") center / contain no-repeat;
   mask-image: radial-gradient(
-    ellipse 21% 50% at 57% 50%,
+    ellipse 21% 50% at 66% 50%,
     black 46%,
     transparent
   );
@@ -81,7 +81,7 @@
   margin: 0 0 var(--space-10);
   padding: 0;
 }
-#kc-header-wrapper {
+#keycloak-bg #kc-header-wrapper {
   text-transform: none;
   display: flex;
   align-items: center;
@@ -98,8 +98,12 @@
   margin-right: var(--space-2);
   background: url("../brand/gamehub.svg") center / contain no-repeat;
 }
+/* Keycloak also sets a light foreground on nested brand text. */
+#kc-header-wrapper,
+#kc-header-wrapper * {
+  color: var(--color-text) !important;
+}
 #kc-header-wrapper b {
-  color: var(--color-accent);
   font-weight: inherit;
 }
 
@@ -294,7 +298,7 @@
   #keycloak-bg:has(#kc-register-form) {
     --scene-height: 0px;
   }
-  #kc-header-wrapper {
+  #keycloak-bg #kc-header-wrapper {
     font-size: 1.35rem;
   }
   #kc-header-wrapper::before {
