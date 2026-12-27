@@ -405,7 +405,7 @@ describe("automatic updates", () => {
       return createEmptyAnswer();
     };
     openPage("/admin");
-    fireEvent.click(await findButton("Approve updates again: quiz"));
+    fireEvent.click(await findButton("Approve each update again: quiz"));
     expect(
       await screen.findByText("Updates of quiz need an approval again."),
     ).toBeInTheDocument();

@@ -22,6 +22,9 @@ interface InvitationRepository extends Repository<Invitation, UUID> {
             where invitation.codeHash = :codeHash and invitation.claimedAt is null and invitation.expiresAt > :now""")
     boolean isOpen(String codeHash, Instant now);
 
+    @Query("select invitation.role from Invitation invitation where invitation.codeHash = :codeHash")
+    InvitedRole getRole(String codeHash);
+
     /** Of several requests at the same time, only one gets a 1. */
     @Modifying
     @Query("""

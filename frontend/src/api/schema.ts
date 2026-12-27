@@ -617,6 +617,12 @@ export interface components {
             expiresAt: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            role: "PLAYER" | "DEVELOPER" | "ADMIN";
+        };
+        InvitationRequest: {
+            /** @enum {string} */
+            role: "PLAYER" | "DEVELOPER" | "ADMIN";
         };
         JsonNode: unknown;
         LobbyCreation: {
@@ -843,7 +849,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationRequest"];
+            };
+        };
         responses: {
             /** @description Created */
             201: {

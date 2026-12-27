@@ -19,6 +19,7 @@ describe("for admins", () => {
     id: "11111111-1111-1111-1111-111111111111",
     createdAt: "2026-12-27T12:00:00Z",
     expiresAt: "2027-01-03T12:00:00Z",
+    role: "PLAYER",
   };
 
   function startHubWithInvitations() {
@@ -68,6 +69,37 @@ describe("for admins", () => {
       await screen.findByText("The link has been copied."),
     ).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(link);
+  });
+
+  test("a player is invited unless somebody chooses another role", async () => {
+    const hub = startHubWithInvitations();
+    const createCall = "POST /admin/invitations";
+    openPage("/invitations");
+    fireEvent.click(await findButton("Create invitation"));
+    await screen.findByLabelText("Link for the new invitation");
+    expect(hub.bodies[createCall]).toEqual({ role: "PLAYER" });
+
+    fireEvent.click(screen.getByLabelText(/^Developer/));
+    fireEvent.click(await findButton("Create invitation"));
+    await waitFor(() =>
+      expect(hub.bodies[createCall]).toEqual({ role: "DEVELOPER" }),
+    );
+  });
+
+  test("inviting an admin comes with a warning", async () => {
+    const hub = startHubWithInvitations();
+    openPage("/invitations");
+    await findButton("Create invitation");
+    expect(screen.queryByText(/gets all rights/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(/^Admin/));
+    expect(screen.getByText(/gets all rights/)).toBeInTheDocument();
+    fireEvent.click(getButton("Create invitation"));
+
+    await screen.findByLabelText("Link for the new invitation");
+    expect(hub.bodies["POST /admin/invitations"]).toEqual({ role: "ADMIN" });
+    // The next invitation is for a player again.
+    expect(screen.getByLabelText(/^Player/)).toBeChecked();
   });
 
   test("an invitation can be revoked", async () => {

@@ -238,8 +238,12 @@ export function findOpenInvitations(): Promise<InvitationDetails[]> {
  * Returns the code for the link. The hub cannot show it again, and whoever has
  * it can create an account, so it must not be stored or logged anywhere.
  */
-export async function createInvitation(csrf: Csrf): Promise<string> {
-  const answer = await callHub("POST", "/admin/invitations", csrf);
+export async function createInvitation(
+  csrf: Csrf,
+  role: Role,
+): Promise<string> {
+  const request: Schemas["InvitationRequest"] = { role };
+  const answer = await callHub("POST", "/admin/invitations", csrf, request);
   return ((await answer.json()) as Schemas["NewInvitation"]).code;
 }
 
