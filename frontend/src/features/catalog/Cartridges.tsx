@@ -87,22 +87,15 @@ export function Cartridges({
           if (swiped.current && event.detail > 0) event.preventDefault();
         }}
       >
-        <div key={selected.slug} className="cartridge">
-          <div className="cartridge-label">
-            <Icon name="pad" />
-            GameHub
-            <span>
-              {index + 1} / {games.length}
-            </span>
-          </div>
-          <GameImage
-            slug={selected.slug}
-            name={selected.name}
-            hasImage={selected.hasImage}
-          />
-          <div className="contacts" />
-        </div>
+        <GameImage
+          slug={selected.slug}
+          name={selected.name}
+          hasImage={selected.hasImage}
+        />
       </Link>
+      <span aria-live="polite">
+        {texts.players(selected.minPlayers, selected.maxPlayers)}
+      </span>
     </div>
   );
 }

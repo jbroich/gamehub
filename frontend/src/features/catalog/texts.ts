@@ -2,13 +2,12 @@ import { defineTexts } from "../../i18n/language";
 
 export const catalogTexts = defineTexts(
   {
-    title: "Spiele",
-    hello: (name: string) => `Hallo ${name}!`,
+    hello: (name: string) => `Hey, ${name}!`,
     welcome: "Willkommen im GameHub",
-    question: "Bereit für die",
-    highlight: "nächste Runde?",
-    introduction:
-      "Spiel auswählen, Lobby erstellen und den Link mit Freunden teilen.",
+    question: "Was spielen",
+    highlight: "wir?",
+
+    createFor: (name: string) => `Lobby für ${name} erstellen`,
     enter: "Jetzt mitspielen",
     refresh: "Aktualisieren",
     refreshing: "Wird geladen …",
@@ -16,10 +15,10 @@ export const catalogTexts = defineTexts(
       violet: "Violett",
       coral: "Koralle",
       aqua: "Türkis",
-      gold: "Gold",
+      blue: "Blau",
     },
     finish: "Farbe des Roboters",
-    random: "Zufälliges Spiel",
+    random: "Überrasch mich",
     again: "Nochmal würfeln",
     previous: "Vorheriges Spiel",
     next: "Nächstes Spiel",
@@ -35,7 +34,7 @@ export const catalogTexts = defineTexts(
     favorites: "Favoriten",
     favorite: (name: string) => `${name} als Favorit auf diesem Gerät`,
     noFavorites:
-      "Mit dem Stern am Cover speicherst du deine Lieblingsspiele auf diesem Gerät.",
+      "Mit dem Herz am Cover speicherst du deine Lieblingsspiele auf diesem Gerät.",
     noMatches: "Für diese Auswahl gibt es keine Spiele.",
     reset: "Alle Spiele anzeigen",
     empty: "Noch gibt es hier keine Spiele. Schau bald wieder vorbei!",
@@ -49,13 +48,12 @@ export const catalogTexts = defineTexts(
     noDescription: "Der Entwickler hat noch keine Beschreibung geschrieben.",
   },
   {
-    title: "Games",
-    hello: (name: string) => `Hi ${name}!`,
+    hello: (name: string) => `Hey, ${name}!`,
     welcome: "Welcome to GameHub",
-    question: "Ready for the",
-    highlight: "next round?",
-    introduction:
-      "Pick a game, create a lobby and share the link with friends.",
+    question: "What shall we",
+    highlight: "play?",
+
+    createFor: (name: string) => `Create lobby for ${name}`,
     enter: "Join the fun",
     refresh: "Refresh",
     refreshing: "Refreshing…",
@@ -63,10 +61,10 @@ export const catalogTexts = defineTexts(
       violet: "Violet",
       coral: "Coral",
       aqua: "Turquoise",
-      gold: "Gold",
+      blue: "Blue",
     },
     finish: "Robot color",
-    random: "Random game",
+    random: "Surprise me",
     again: "Roll again",
     previous: "Previous game",
     next: "Next game",
@@ -82,7 +80,7 @@ export const catalogTexts = defineTexts(
     favorites: "Favorites",
     favorite: (name: string) => `Favorite ${name} on this device`,
     noFavorites:
-      "Use the star on a cover to save your favorite games on this device.",
+      "Use the heart on a cover to save your favorite games on this device.",
     noMatches: "No games match this selection.",
     reset: "Show all games",
     empty: "There are no games here yet. Check back soon!",

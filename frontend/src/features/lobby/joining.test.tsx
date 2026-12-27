@@ -121,20 +121,51 @@ describe("creating a lobby", () => {
   });
 });
 
-describe("opening an invitation", () => {
-  beforeEach(() => {
-    // jsdom does not implement native dialogs.
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true;
-      },
-    });
-    return () => {
-      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    };
+beforeEach(() => {
+  // jsdom does not implement native dialogs.
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
   });
+  return () => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  };
+});
 
+describe("creating a lobby from the catalog", () => {
+  test("a shortcut asks before switching and keeps the selected game", async () => {
+    const hub = startHubWithLobby();
+    requireConfirmation(hub, createCall);
+    openPage("/");
+    fireEvent.click(await findButton("Create lobby for Quiz Battle"));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /Do you want to leave it/,
+    );
+    expect(hub.bodies[createCall]).toEqual({
+      gameSlug: "quiz",
+      leaveCurrentLobby: false,
+    });
+    fireEvent.click(getButton("Leave the other lobby"));
+    expect(await findLobbyPage()).toBeInTheDocument();
+    expect(hub.bodies[createCall]).toEqual({
+      gameSlug: "quiz",
+      leaveCurrentLobby: true,
+    });
+  });
+  test("canceling a quick switch leaves the player in the catalog", async () => {
+    const hub = startHubWithLobby();
+    requireConfirmation(hub, createCall);
+    openPage("/");
+    fireEvent.click(await findButton("Create lobby for Quiz Battle"));
+    await screen.findByRole("dialog");
+    fireEvent.click(getButton("Stay in my lobby"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(countCalls(hub, createCall)).toBe(1);
+  });
+});
+describe("opening an invitation", () => {
   async function openInvitation() {
     fireEvent.click(await findButton("Open invitation"));
     return screen.findByLabelText("Invite link or code");
@@ -332,7 +363,7 @@ describe("the invite link", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "To the games" }));
     expect(
-      await screen.findByRole("heading", { name: "Games" }),
+      await screen.findByRole("heading", { name: "All games" }),
     ).toBeInTheDocument();
   });
 

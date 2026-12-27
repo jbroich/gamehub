@@ -99,7 +99,7 @@ const duo: CatalogGame = {
 test("the shelf cycles through the filtered catalog and opens the selected game", async () => {
   startHubWith(duo, quiz);
   openPage("/");
-  fireEvent.click(await screen.findByRole("button", { name: "Random game" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Surprise me" }));
   const first = screen
     .getByRole("link", { name: "View game" })
     .getAttribute("href");
@@ -114,12 +114,12 @@ test("the shelf cycles through the filtered catalog and opens the selected game"
     first,
   );
   fireEvent.click(getButton("Close selection"));
-  expect(getButton("Random game")).toHaveFocus();
+  expect(getButton("Surprise me")).toHaveFocus();
   fireEvent.change(screen.getByLabelText("Group size"), {
     target: { value: "5" },
   });
   expect(screen.queryByRole("link", { name: /Duo/ })).not.toBeInTheDocument();
-  fireEvent.click(getButton("Random game"));
+  fireEvent.click(getButton("Surprise me"));
   expect(
     screen.queryByRole("button", { name: "Next game" }),
   ).not.toBeInTheDocument();
@@ -137,7 +137,8 @@ test("device favorites survive a visit and combine with search", async () => {
   );
   closePage();
   openPage("/");
-  fireEvent.click(await screen.findByRole("button", { name: "Favorites" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Favorites" }));
+  await screen.findByRole("heading", { name: "Favorites" });
   expect(screen.getByRole("link", { name: /Duo/ })).toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: /Quiz Battle/ }),
@@ -145,8 +146,9 @@ test("device favorites survive a visit and combine with search", async () => {
   fireEvent.change(screen.getByLabelText("Search games"), {
     target: { value: " QUIZ " },
   });
-  expect(getButton("Random game")).toBeDisabled();
+  expect(getButton("Surprise me")).toBeDisabled();
   fireEvent.click(getButton("Show all games"));
+  await screen.findByRole("heading", { name: "All games" });
   expect(screen.getByRole("link", { name: /Quiz Battle/ })).toBeInTheDocument();
 });
 test("an unavailable cover keeps the game accessible", async () => {
