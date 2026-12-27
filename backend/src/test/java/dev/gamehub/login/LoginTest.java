@@ -138,8 +138,11 @@ class LoginTest extends HubTest {
         browser.callApi("/api/v1/me");
         browser.callApi("POST", "/api/v1/logout", null);
 
-        // Every JWT starts with an encoded {".
-        assertThat(browser.getReceivedFromHub()).contains("__Host-GAMEHUB").doesNotContain("eyJ");
+        // Every JWT starts with an encoded {" and has a dot after its first part. Without the dot,
+        // random values such as the nonce match by chance.
+        assertThat(browser.getReceivedFromHub())
+                .contains("__Host-GAMEHUB")
+                .doesNotContainPattern("eyJ[A-Za-z0-9_-]*\\.");
     }
 
     @Test
