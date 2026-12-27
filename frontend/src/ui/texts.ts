@@ -48,6 +48,18 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "Zu diesem Einladungscode gibt es keine Lobby. Vielleicht ist er falsch geschrieben, oder die Lobby wurde inzwischen geschlossen.",
     TOO_MANY_ATTEMPTS:
       "Das waren zu viele falsche Einladungscodes. Bitte warte eine Minute und versuche es dann noch einmal.",
+    INVITATION_INVALID:
+      "Diese Einladung gilt nicht mehr. Sie wurde schon benutzt, zurückgezogen oder ist abgelaufen. Frag nach einer neuen.",
+    INVITATION_NOT_FOUND:
+      "Diese Einladung gibt es nicht mehr. Vielleicht hat gerade jemand damit ein Konto angelegt.",
+    USERNAME_TAKEN: "Diesen Benutzernamen hat schon jemand.",
+    USERNAME_INVALID:
+      "Ein Benutzername hat 3 bis 20 Zeichen und keine Sonderzeichen.",
+    PASSWORD_INVALID:
+      "Ein Passwort hat mindestens 8 Zeichen und ist nicht der Benutzername.",
+    PASSWORDS_DIFFERENT: "Die beiden Passwörter sind nicht gleich.",
+    LOGIN_SERVICE_UNAVAILABLE:
+      "Der Anmeldedienst antwortet gerade nicht. Die Einladung gilt weiter, bitte versuche es gleich noch einmal.",
     LOBBY_FULL: "Diese Lobby ist voll.",
     REMOVED_FROM_LOBBY:
       "Der Host hat dich aus dieser Lobby entfernt. Du kannst ihr nicht mehr beitreten.",
@@ -94,6 +106,18 @@ export const errorTexts = defineTexts<Record<string, string>>(
       "There is no lobby with this invite code. Maybe it is misspelled, or the lobby has been closed in the meantime.",
     TOO_MANY_ATTEMPTS:
       "Those were too many wrong invite codes. Please wait a minute and then try again.",
+    INVITATION_INVALID:
+      "This invitation is no longer valid. It was used or revoked, or it has expired. Ask for a new one.",
+    INVITATION_NOT_FOUND:
+      "This invitation no longer exists. Maybe somebody has just created an account with it.",
+    USERNAME_TAKEN: "Somebody else already has this username.",
+    USERNAME_INVALID:
+      "A username has 3 to 20 characters and no special characters.",
+    PASSWORD_INVALID:
+      "A password has at least 8 characters and is not the username.",
+    PASSWORDS_DIFFERENT: "The two passwords are not the same.",
+    LOGIN_SERVICE_UNAVAILABLE:
+      "The login service does not answer at the moment. The invitation is still valid, please try again shortly.",
     LOBBY_FULL: "This lobby is full.",
     REMOVED_FROM_LOBBY:
       "The host removed you from this lobby. You cannot join it anymore.",

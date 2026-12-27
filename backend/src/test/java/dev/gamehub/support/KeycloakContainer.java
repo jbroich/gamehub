@@ -43,6 +43,26 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
         return getAddress() + "/realms/gamehub";
     }
 
+    public String getAdminUrl() {
+        return getAddress() + "/admin/realms/gamehub";
+    }
+
+    public void createUser(String username, String password) {
+        createAdminClient()
+                .post()
+                .uri("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "username",
+                        username,
+                        "enabled",
+                        true,
+                        "credentials",
+                        List.of(Map.of("type", "password", "value", password, "temporary", false))))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     public void grantRole(String username, String role) {
         createAdminClient()
                 .post()
@@ -131,7 +151,7 @@ public class KeycloakContainer extends GenericContainer<KeycloakContainer> {
                 .path("access_token")
                 .asString();
         return RestClient.builder()
-                .baseUrl(getAddress() + "/admin/realms/gamehub")
+                .baseUrl(getAdminUrl())
                 .defaultHeaders(headers -> headers.setBearerAuth(token))
                 .build();
     }

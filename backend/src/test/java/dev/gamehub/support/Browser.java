@@ -60,19 +60,6 @@ public class Browser {
         hubPort = newHubPort;
     }
 
-    public Browser register(String username, String password) {
-        openRegistration();
-        submit(Map.of("username", username, "password", password, "password-confirm", password));
-        return this;
-    }
-
-    public void openRegistration() {
-        openLogin();
-        var link = Pattern.compile("href=\"([^\"]*registration[^\"]*)\"").matcher(page.body());
-        if (!link.find()) throw new AssertionError("No link to the registration");
-        page = follow(get(page.address().resolve(HtmlUtils.htmlUnescape(link.group(1)))));
-    }
-
     public Browser login(String username) {
         return login(username, username + "-local");
     }
@@ -88,7 +75,11 @@ public class Browser {
     }
 
     public void open(String path) {
-        page = follow(get(URI.create(HUB + path)));
+        openAddress(HUB + path);
+    }
+
+    public void openAddress(String address) {
+        page = follow(get(URI.create(address)));
     }
 
     /** Submits the form on the current page. */

@@ -52,6 +52,9 @@ public abstract class HubTest {
         registry.add("gamehub.keycloak.realm-url", KEYCLOAK::getRealmUrl);
         registry.add("gamehub.keycloak.client-id", () -> "gamehub");
         registry.add("gamehub.keycloak.client-secret", () -> "gamehub-local");
+        registry.add("gamehub.invitation.keycloak-admin-url", KEYCLOAK::getAdminUrl);
+        registry.add("gamehub.invitation.client-id", () -> "gamehub-accounts");
+        registry.add("gamehub.invitation.client-secret", () -> "gamehub-accounts-local");
     }
 
     @LocalServerPort
@@ -65,6 +68,12 @@ public abstract class HubTest {
 
     protected Browser openBrowser() {
         return new Browser(port);
+    }
+
+    /** Creates an account the way an admin does in Keycloak, and logs in with it. */
+    protected Browser openBrowserWithNewAccount(String username) {
+        KEYCLOAK.createUser(username, "correct horse");
+        return openBrowser().login(username, "correct horse");
     }
 
     @TestConfiguration

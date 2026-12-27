@@ -34,7 +34,7 @@ class OwnershipTest extends RegistryTest {
     }
 
     private Browser loginAsNewDeveloper(String username) {
-        openBrowser().register(username, "correct horse");
+        openBrowserWithNewAccount(username);
         KEYCLOAK.grantRole(username, "DEVELOPER");
         return openBrowser().login(username, "correct horse");
     }

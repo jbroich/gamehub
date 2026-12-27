@@ -2,9 +2,10 @@ import { defineTexts } from "../i18n/language";
 
 export const loginTexts = defineTexts(
   {
-    logIn: "Anmelden oder registrieren",
+    logIn: "Anmelden",
     logOut: "Abmelden",
-    loginNeeded: "Bitte melde dich an, um diese Seite zu sehen.",
+    loginNeeded:
+      "Bitte melde dich an, um diese Seite zu sehen. Ein Konto gibt es nur auf Einladung.",
     roleMissing: "Für diese Seite fehlen dir die Rechte.",
     LOGIN_FAILED:
       "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
@@ -14,9 +15,10 @@ export const loginTexts = defineTexts(
       "Du bist im GameHub abgemeldet, aber der Anmeldedienst hat nicht geantwortet. Schließe alle Fenster dieses Browsers, falls ihn auch andere benutzen.",
   },
   {
-    logIn: "Log in or register",
+    logIn: "Log in",
     logOut: "Log out",
-    loginNeeded: "Please log in to see this page.",
+    loginNeeded:
+      "Please log in to see this page. Accounts are by invitation only.",
     roleMissing: "You are not allowed to see this page.",
     LOGIN_FAILED: "The login did not work. Please try again.",
     LOGIN_CHANGED:

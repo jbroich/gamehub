@@ -5,7 +5,10 @@ import { useAction } from "./useAction";
 
 /** Someone else was faster, so the page shows something that is over. */
 function isOutdated(error: unknown): boolean {
-  return error instanceof HubError && error.code === "VERSION_STATUS_CONFLICT";
+  return (
+    error instanceof HubError &&
+    ["VERSION_STATUS_CONFLICT", "INVITATION_NOT_FOUND"].includes(error.code)
+  );
 }
 
 /**

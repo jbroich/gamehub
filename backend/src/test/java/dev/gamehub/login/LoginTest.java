@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.gamehub.support.Browser;
 import dev.gamehub.support.HubTest;
 import java.util.Map;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -15,30 +14,21 @@ import org.springframework.boot.web.server.context.WebServerApplicationContext;
 
 class LoginTest extends HubTest {
 
+    /** Only an invitation leads to an account, see InvitationTest. */
     @Test
-    void newPlayersRegisterWithNothingButNameAndPassword() {
-        var browser = openBrowser().register("lena", "correct horse");
-
-        var me = browser.callApi("/api/v1/me");
-        assertThat(me.status()).isEqualTo(200);
-        assertThat(me.parseJson().path("displayName").asString()).isEqualTo("lena");
-        assertThat(me.parseJson().path("roles").toString()).isEqualTo("[\"PLAYER\"]");
-        assertThat(KEYCLOAK.findUser("lena").properties())
-                .extracting(Map.Entry::getKey)
-                .contains("username")
-                .doesNotContain("email", "firstName", "lastName", "attributes");
-    }
-
-    @Test
-    void theRegistrationAsksForNoPersonalData() {
+    void nobodyCanRegisterInKeycloak() {
         var browser = openBrowser();
-        browser.openRegistration();
+        browser.openLogin();
+        var loginPage = browser.getPage();
+        assertThat(loginPage.body()).contains("password").doesNotContain("registration");
 
-        assertThat(Pattern.compile("<input[^>]* name=\"([^\"]+)\"")
-                        .matcher(browser.getPage().body())
-                        .results()
-                        .map(input -> input.group(1)))
-                .containsExactlyInAnyOrder("locale", "username", "password", "password-confirm");
+        browser.openAddress(
+                loginPage.address().toString().replace("/openid-connect/auth", "/openid-connect/registrations"));
+
+        assertThat(browser.getPage().status()).isEqualTo(400);
+        assertThat(browser.getPage().body())
+                .contains("Registration not allowed")
+                .doesNotContain("password-confirm");
     }
 
     @ParameterizedTest
@@ -147,7 +137,7 @@ class LoginTest extends HubTest {
 
     @Test
     void aRestartLogsNobodyOut() {
-        var browser = openBrowser().register("restart", "correct horse");
+        var browser = openBrowserWithNewAccount("restart");
 
         try (var restarted = new SpringApplicationBuilder(dev.gamehub.GameHubApplication.class)
                 .run(
@@ -159,6 +149,9 @@ class LoginTest extends HubTest {
                         "--gamehub.keycloak.realm-url=" + KEYCLOAK.getRealmUrl(),
                         "--gamehub.keycloak.client-id=gamehub",
                         "--gamehub.keycloak.client-secret=gamehub-local",
+                        "--gamehub.invitation.keycloak-admin-url=" + KEYCLOAK.getAdminUrl(),
+                        "--gamehub.invitation.client-id=gamehub-accounts",
+                        "--gamehub.invitation.client-secret=gamehub-accounts-local",
                         "--gamehub.game-api.port=0",
                         "--gamehub.session.instance-token-key=test-instance-token-key-only-for-tests",
                         "--gamehub.session.instance-address=http://gs-{id}.play.localhost:8088",

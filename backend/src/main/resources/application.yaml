@@ -45,6 +45,9 @@ gamehub:
   keycloak:
     timeout: 3s
     pause-after-outage: 10s
+  invitation:
+    # Nobody can create an account without an invitation from an admin.
+    lifetime: 7d
   registry:
     # What a single game may use at most. All games share one server.
     max-cpu-millis: 1000

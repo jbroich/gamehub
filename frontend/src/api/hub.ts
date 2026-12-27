@@ -11,13 +11,14 @@ export type GameDetails = Schemas["GameDetails"];
 export type GameStatus = GameDetails["status"];
 export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
+export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
 
 /**
- * Where the browser goes to log in or register.
+ * Where the browser goes to log in.
  *
  * @param returnTo the path to open afterwards. The hub decides which ones it
  * accepts and otherwise opens the start page.
@@ -210,6 +211,39 @@ export async function changeGameStatus(
   const change: Schemas["GameStatusChange"] = { status };
   const path = `/admin/games/${encodeURIComponent(slug)}/status`;
   await callHub("PUT", path, csrf, change);
+}
+
+export function findOpenInvitations(): Promise<InvitationDetails[]> {
+  return readFromHub("/admin/invitations");
+}
+
+/**
+ * Returns the code for the link. The hub cannot show it again, and whoever has
+ * it can create an account, so it must not be stored or logged anywhere.
+ */
+export async function createInvitation(csrf: Csrf): Promise<string> {
+  const answer = await callHub("POST", "/admin/invitations", csrf);
+  return ((await answer.json()) as Schemas["NewInvitation"]).code;
+}
+
+export async function revokeInvitation(
+  csrf: Csrf,
+  invitationId: string,
+): Promise<void> {
+  await callHub("DELETE", `/admin/invitations/${invitationId}`, csrf);
+}
+
+/** Fails if the invitation was used, revoked or has expired. */
+export async function checkInvitation(code: string): Promise<void> {
+  const check: Schemas["InvitationCheck"] = { code };
+  await callHub("POST", "/invitations/check", undefined, check);
+}
+
+/** Without a login, because there is no account yet. */
+export async function redeemInvitation(
+  creation: Schemas["AccountCreation"],
+): Promise<void> {
+  await callHub("POST", "/invitations/redeem", undefined, creation);
 }
 
 const createLobbyPath = (lobbyId: string) => `/lobbies/${lobbyId}`;

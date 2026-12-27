@@ -7,7 +7,7 @@ import game from "./quiz-manifest.json" with { type: "json" };
 async function logIn(browser: Browser, username: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/");
-  await page.getByRole("link", { name: "Anmelden oder registrieren" }).click();
+  await page.getByRole("link", { name: "Anmelden" }).first().click();
   await enterCredentials(page, username);
   await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
   return page;
@@ -138,4 +138,39 @@ test("two players meet, play a game and see the result in their lobby", async ({
     await page.getByRole("button", { name: "Jetzt verlassen" }).click();
     await expect(page.getByText("Du hast die Lobby verlassen.")).toBeVisible();
   }
+});
+
+test("an admin invites a friend, who creates an account and logs in", async ({
+  browser,
+}) => {
+  const admin = await logIn(browser, "admin");
+  await admin.getByRole("link", { name: "Einladungen" }).click();
+  await admin.getByRole("button", { name: "Einladung erstellen" }).click();
+  const link = await admin
+    .getByLabel("Link für die neue Einladung")
+    .inputValue();
+
+  const username = `gast-${Date.now().toString(36)}`;
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(link);
+  await friend.getByLabel("Benutzername").fill(username);
+  await friend.getByLabel("Passwort", { exact: true }).fill("correct horse");
+  await friend.getByLabel("Passwort wiederholen").fill("correct horse");
+  await friend.getByRole("button", { name: "Konto anlegen" }).click();
+  await friend
+    .getByRole("main")
+    .getByRole("link", { name: "Anmelden" })
+    .click();
+  // Nobody can register without an invitation.
+  await expect(friend.locator("#password")).toBeVisible();
+  await expect(friend.getByRole("link", { name: /regist/i })).toHaveCount(0);
+  await friend.locator("#username").fill(username);
+  await friend.locator("#password").fill("correct horse");
+  await friend.locator("[type=submit]").click();
+  await expect(friend.getByRole("banner")).toContainText(username);
+
+  // The link is used up.
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(link);
+  await expect(stranger.getByRole("alert")).toContainText("gilt nicht mehr");
 });
