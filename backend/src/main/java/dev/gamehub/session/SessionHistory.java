@@ -6,6 +6,7 @@ import dev.gamehub.session.history.SessionHistoryRepository;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -51,7 +52,10 @@ public class SessionHistory {
                 anyRow.getGameId(),
                 anyRow.getEndedAt(),
                 rows.stream()
-                        .map(row -> new PlacedPlayer(row.getUserId(), row.getPlacement()))
+                        .map(row -> new PlacedPlayer(
+                                row.getUserId(),
+                                row.getPlacement(),
+                                row.getAchievements() == null ? Set.of() : Set.of(row.getAchievements())))
                         .toList());
     }
 }

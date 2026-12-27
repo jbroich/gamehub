@@ -16,6 +16,9 @@ export const achievementSymbols: Record<AchievementId, string> = {
   HUNDRED_SESSIONS: "🏛️",
 };
 
+/** For all achievements that a game defines itself. */
+export const gameAchievementSymbol = "🎯";
+
 const german: Descriptions = {
   FIRST_SESSION: { name: "Dabei!", how: "Spiel eine Runde zu Ende" },
   FIRST_WIN: { name: "Erster Sieg", how: "Gewinne eine Runde" },
@@ -75,6 +78,9 @@ export const achievementTexts = defineTexts(
       `${count} von ${total} geschafft`,
     achievedOn: "Geschafft",
     progress: (progress: number, target: number) => `${progress} von ${target}`,
+    ofGame: (game: string) => `Erfolge in ${game}`,
+    gameExplanation: (volts: number) =>
+      `Diese Erfolge kommen vom Spiel selbst. Jeder bringt ${volts} Volt.`,
 
     // After a session
     charged: (volts: string) => `+${volts} Volt aufgeladen`,
@@ -91,6 +97,9 @@ export const achievementTexts = defineTexts(
     achieved: (count: number, total: number) => `${count} of ${total} achieved`,
     achievedOn: "Achieved",
     progress: (progress: number, target: number) => `${progress} of ${target}`,
+    ofGame: (game: string) => `Achievements in ${game}`,
+    gameExplanation: (volts: number) =>
+      `These achievements come from the game itself. Each one brings ${volts} volts.`,
 
     charged: (volts: string) => `+${volts} volts charged`,
     newAchievement: "New achievement",

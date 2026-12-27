@@ -30,6 +30,14 @@ public interface GameVersionRepository extends Repository<GameVersion, UUID> {
 
     List<GameVersion> findByGameIdAndImageDigest(UUID gameId, String imageDigest);
 
+    /** Of all versions that players could play at some point. What was approved last comes first. */
+    @Query("""
+            select new dev.gamehub.registry.game.AchievementRow(version.gameId, version.id, achievement)
+            from GameVersion version join version.achievements achievement
+            where version.gameId in :gameIds and version.status in (APPROVED, RETIRED)
+            order by version.reviewedAt desc, version.id, index(achievement)""")
+    List<AchievementRow> findPlayedAchievements(Collection<UUID> gameIds);
+
     @Modifying
     @Query("update GameVersion version set version.submittedBy = null where version.submittedBy = :userId")
     void removeSubmitter(UUID userId);

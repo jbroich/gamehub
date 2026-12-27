@@ -1,6 +1,7 @@
 package dev.gamehub.registry.game;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +37,8 @@ public interface GameRepository extends Repository<Game, UUID> {
     Optional<Game> findByVersionIdForUpdate(UUID versionId);
 
     List<Game> findAllByOrderBySlug();
+
+    List<Game> findByIdIn(Collection<UUID> ids);
 
     List<Game> findByOwnerUserIdOrderBySlug(UUID ownerUserId);
 

@@ -72,12 +72,22 @@
             },
             "type" : "array"
           },
+          "games" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlayedGame"
+            },
+            "type" : "array"
+          },
           "volts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "voltsPerGameAchievement" : {
             "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "achievements", "volts" ],
+        "required" : [ "achievements", "games", "volts", "voltsPerGameAchievement" ],
         "type" : "object"
       },
       "ActiveSession" : {
@@ -165,6 +175,25 @@
           }
         },
         "required" : [ "headerName", "token" ],
+        "type" : "object"
+      },
+      "GameAchievementDetails" : {
+        "properties" : {
+          "achievedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "name" ],
         "type" : "object"
       },
       "GameChange" : {
@@ -533,6 +562,33 @@
         },
         "type" : "object"
       },
+      "ManifestAchievement" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "name" ],
+        "type" : "object"
+      },
+      "NewGameAchievement" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "name" ],
+        "type" : "object"
+      },
       "NewInvitation" : {
         "properties" : {
           "code" : {
@@ -601,6 +657,24 @@
           }
         },
         "required" : [ "code" ],
+        "type" : "object"
+      },
+      "PlayedGame" : {
+        "properties" : {
+          "achievements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GameAchievementDetails"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "achievements", "name", "slug" ],
         "type" : "object"
       },
       "PlayerLook" : {
@@ -751,12 +825,18 @@
             },
             "type" : "array"
           },
+          "newGameAchievements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NewGameAchievement"
+            },
+            "type" : "array"
+          },
           "volts" : {
             "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "newAchievements", "volts" ],
+        "required" : [ "newAchievements", "newGameAchievements", "volts" ],
         "type" : "object"
       },
       "Shop" : {
@@ -794,6 +874,12 @@
       },
       "VersionDetails" : {
         "properties" : {
+          "achievements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ManifestAchievement"
+            },
+            "type" : "array"
+          },
           "cpuMillis" : {
             "format" : "int32",
             "type" : "integer"
@@ -849,7 +935,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "cpuMillis", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
+        "required" : [ "achievements", "cpuMillis", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
         "type" : "object"
       }
     }

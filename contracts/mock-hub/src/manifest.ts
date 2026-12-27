@@ -13,6 +13,7 @@ export interface Manifest {
   healthEndpoint: string;
   resources: { cpu: string; memory: string };
   maxSessionDurationMinutes: number;
+  achievements?: { id: string; name: string; description: string }[];
 }
 
 const validate = new Ajv2020({ allErrors: true }).compile<Manifest>(
@@ -28,6 +29,12 @@ export function parseManifest(content: unknown): Manifest {
   if (content.minPlayers > content.maxPlayers) {
     throw new Error(
       "The manifest is not valid:\n- minPlayers exceeds maxPlayers",
+    );
+  }
+  const ids = (content.achievements ?? []).map(({ id }) => id);
+  if (new Set(ids).size < ids.length) {
+    throw new Error(
+      "The manifest is not valid:\n- achievements: two of them have the same id",
     );
   }
   return content;

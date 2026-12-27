@@ -32,6 +32,7 @@ interface PlayerResult {
   placement: number;
   score?: number;
   finished?: boolean;
+  achievements?: string[];
 }
 
 type Result =
@@ -79,7 +80,14 @@ function sessionEnded(): Answer {
 function normalize(result: Result): Result {
   if (result.outcome === "ABORTED") return result;
   const players = result.players
-    .map((player) => ({ ...player, finished: player.finished ?? true }))
+    .map(({ achievements = [], ...player }) => ({
+      ...player,
+      finished: player.finished ?? true,
+      // No achievements are the same as an empty list.
+      ...(achievements.length > 0
+        ? { achievements: achievements.toSorted() }
+        : {}),
+    }))
     .toSorted((a, b) => (a.playerId < b.playerId ? -1 : 1));
   return { ...result, players };
 }
@@ -223,7 +231,19 @@ export class Session {
       const title = "Result does not match the participants";
       return { answer: problem(422, "RESULT_INVALID", title, mismatch) };
     }
+    this.#findUnknownAchievements(result);
     return { result };
+  }
+
+  /** The hub ignores them, so nobody would notice the typo. */
+  #findUnknownAchievements(result: Result): void {
+    if (result.outcome === "ABORTED") return;
+    const known = (this.#manifest.achievements ?? []).map(({ id }) => id);
+    for (const id of result.players.flatMap((p) => p.achievements ?? [])) {
+      if (!known.includes(id)) {
+        this.violate("RESULT", `Achievement ${id} is not in the manifest`);
+      }
+    }
   }
 
   #compareWithParticipants(result: Result): string | undefined {

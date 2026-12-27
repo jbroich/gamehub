@@ -18,6 +18,7 @@ export type LeaderboardPeriod = "MONTH" | "ALL";
 export type Achievements = Schemas["Achievements"];
 export type AchievementDetails = Achievements["achievements"][number];
 export type AchievementId = AchievementDetails["achievement"];
+export type PlayedGame = Achievements["games"][number];
 export type SessionReward = Schemas["SessionReward"];
 export type Look = Schemas["Look"];
 export type Shop = Schemas["Shop"];

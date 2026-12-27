@@ -66,6 +66,25 @@ describe("guide for game developers", () => {
     }
   });
 
+  test("shows valid optional parts of the manifest", () => {
+    const validate = new Ajv2020().compile(
+      readJson("game-manifest/v1.schema.json"),
+    );
+    const parts = codeBlocks(guide, "jsonc").map(
+      (block) => JSON.parse(`{${block}}`) as Record<string, unknown>,
+    );
+    expect(parts.flatMap((part) => Object.keys(part))).toEqual([
+      "achievements",
+    ]);
+    for (const part of parts) {
+      validate({
+        ...readJson("game-manifest/examples/quiz-battle.json"),
+        ...part,
+      });
+      expect(validate.errors).toBeNull();
+    }
+  });
+
   test("shows every call of the Game API", () => {
     const shown = new Set(exchanges.map(({ operation }) => operation));
     expect([...shown].toSorted()).toEqual(operations.toSorted());

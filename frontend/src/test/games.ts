@@ -19,6 +19,7 @@ export function createVersion(
     cpuMillis: 250,
     memoryMib: 256,
     maxDurationMinutes: 120,
+    achievements: [],
     submittedAt: "2026-03-05T12:00:00Z",
     reviewNote: "",
     ...changes,

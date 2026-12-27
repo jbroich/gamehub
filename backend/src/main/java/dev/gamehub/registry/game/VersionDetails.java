@@ -1,6 +1,8 @@
 package dev.gamehub.registry.game;
 
+import dev.gamehub.registry.manifest.ManifestAchievement;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,6 +24,7 @@ public record VersionDetails(
         int cpuMillis,
         int memoryMib,
         int maxDurationMinutes,
+        List<ManifestAchievement> achievements,
         Instant submittedAt,
         String reviewNote) {
 
@@ -40,6 +43,7 @@ public record VersionDetails(
                 version.getCpuMillis(),
                 version.getMemoryMib(),
                 version.getMaxDurationMinutes(),
+                version.getAchievements(),
                 version.getSubmittedAt(),
                 version.getReviewNote() == null ? "" : version.getReviewNote());
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GameHub game manifest v1",
-  "description": "Describes one version of a game. The hub additionally checks that minPlayers does not exceed maxPlayers, that the registry is allowed, that the resources stay within the platform limits, that the image supports the CPU architecture of the platform, and that the version has not been submitted before.",
+  "description": "Describes one version of a game. The hub additionally checks that minPlayers does not exceed maxPlayers, that the registry is allowed, that the resources stay within the platform limits, that the image supports the CPU architecture of the platform, that no two achievements have the same ID, and that the version has not been submitted before.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -94,6 +94,36 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 240
+    },
+    "achievements": {
+      "description": "Optional. What players can achieve in this game, shown in this order. The game reports them together with the result.",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description"],
+        "properties": {
+          "id": {
+            "description": "Permanent ID within this game. A new ID is a new achievement that everyone can get again.",
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "description": "Name shown to players.",
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\S(.*\\S)?$"
+          },
+          "description": {
+            "description": "Tells players what they have to do.",
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^\\S(.*\\S)?$"
+          }
+        }
+      }
     }
   }
 }

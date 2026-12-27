@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { readJson } from "../../validation/files.ts";
+import { parseManifest } from "../src/manifest.ts";
 import { playerIds, startHub } from "./hub.ts";
 
 async function startedGame(options?: Parameters<typeof startHub>[0]) {
@@ -128,4 +130,76 @@ test("a wrong aborted result names only the actual problem", async () => {
   const { submit } = await startedGame();
   const answer = await submit({ outcome: "ABORTED", reason: "" });
   expect(answer.body?.["detail"]).toMatch(/^reason: must match pattern/);
+});
+
+describe("achievements", () => {
+  const allCorrect = {
+    id: "all-correct",
+    name: "Know-it-all",
+    description: "Answer every question correctly",
+  };
+
+  const createManifest = (achievements: unknown[]) =>
+    parseManifest({
+      ...readJson("game-manifest/examples/quiz-battle.json"),
+      achievements,
+    });
+
+  function createResult(mia: string, jonas: string, achievements: string[]) {
+    return {
+      outcome: "COMPLETED",
+      players: [
+        { playerId: mia, placement: 1, achievements },
+        { playerId: jonas, placement: 2 },
+      ],
+    };
+  }
+
+  test("belong to the result", async () => {
+    const manifest = createManifest([allCorrect]);
+    const { submit, mia, jonas, state } = await startedGame({ manifest });
+    const answer = await submit(createResult(mia, jonas, ["all-correct"]));
+    expect(answer.status).toBe(200);
+    expect(await state()).toMatchObject({
+      status: "COMPLETED",
+      result: { players: [{ name: "Mia", achievements: ["all-correct"] }, {}] },
+      violations: [],
+    });
+  });
+
+  test("that are not in the manifest cost nobody the result", async () => {
+    const manifest = createManifest([allCorrect]);
+    const { submit, mia, jonas, state } = await startedGame({ manifest });
+    const answer = await submit(createResult(mia, jonas, ["all-corect"]));
+    expect(answer.status).toBe(200);
+    expect(await state()).toMatchObject({
+      status: "COMPLETED",
+      violations: [
+        {
+          rule: "RESULT",
+          message: "Achievement all-corect is not in the manifest",
+        },
+      ],
+    });
+  });
+
+  test("an empty list is the same as none", async () => {
+    const { submit, mia, jonas, state } = await startedGame();
+    await submit(createResult(mia, jonas, []));
+    const again = {
+      outcome: "COMPLETED",
+      players: [
+        { playerId: mia, placement: 1 },
+        { playerId: jonas, placement: 2 },
+      ],
+    };
+    expect((await submit(again)).status).toBe(200);
+    expect((await state()).violations).toEqual([]);
+  });
+
+  test("need different IDs", () => {
+    expect(() => createManifest([allCorrect, allCorrect])).toThrow(
+      "two of them have the same id",
+    );
+  });
 });

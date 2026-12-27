@@ -1,11 +1,19 @@
-import { getAchievements, type AchievementDetails } from "../../api/hub";
+import {
+  getAchievements,
+  type AchievementDetails,
+  type PlayedGame,
+} from "../../api/hub";
 import { useLanguage, useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { Icon } from "../../ui/Icon";
 import { PointInTime } from "../../ui/PointInTime";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
-import { achievementSymbols, achievementTexts } from "./texts";
+import {
+  achievementSymbols,
+  achievementTexts,
+  gameAchievementSymbol,
+} from "./texts";
 
 export function AchievementsPage() {
   const texts = useTexts(achievementTexts);
@@ -23,7 +31,7 @@ function OwnAchievements() {
   const loading = useLoading(getAchievements);
   return (
     <LoadedContent {...loading}>
-      {({ volts, achievements }) => (
+      {({ volts, achievements, voltsPerGameAchievement, games }) => (
         <>
           <section className="panel volts">
             <p className="muted">{texts.earned}</p>
@@ -44,9 +52,58 @@ function OwnAchievements() {
               <AchievementCard key={details.achievement} details={details} />
             ))}
           </ul>
+          {games.map((game) => (
+            <GameAchievements
+              key={game.slug}
+              game={game}
+              volts={voltsPerGameAchievement}
+            />
+          ))}
         </>
       )}
     </LoadedContent>
+  );
+}
+
+/** Name and description come from the developer and exist in one language. */
+function GameAchievements({
+  game,
+  volts,
+}: {
+  game: PlayedGame;
+  volts: number;
+}) {
+  const texts = useTexts(achievementTexts);
+  return (
+    <section>
+      <h2>{texts.ofGame(game.name)}</h2>
+      <p className="muted">
+        {texts.achieved(
+          game.achievements.filter(({ achievedAt }) => achievedAt).length,
+          game.achievements.length,
+        )}
+        {". "}
+        {texts.gameExplanation(volts)}
+      </p>
+      <ul className="achievements">
+        {game.achievements.map(({ id, name, description, achievedAt }) => (
+          <li key={id} className={achievedAt ? "panel achieved" : "panel"}>
+            <span className="symbol" aria-hidden="true">
+              {gameAchievementSymbol}
+            </span>
+            <div>
+              <h3>{name}</h3>
+              <p className="muted">{description}</p>
+              {achievedAt && (
+                <p>
+                  {texts.achievedOn}: <PointInTime instant={achievedAt} />
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

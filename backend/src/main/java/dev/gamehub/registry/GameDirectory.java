@@ -1,5 +1,6 @@
 package dev.gamehub.registry;
 
+import dev.gamehub.registry.game.AchievementRow;
 import dev.gamehub.registry.game.Game;
 import dev.gamehub.registry.game.GameImageRepository;
 import dev.gamehub.registry.game.GameProblems;
@@ -8,9 +9,15 @@ import dev.gamehub.registry.game.GameVersionRepository;
 import dev.gamehub.registry.manifest.ManifestValidator;
 import dev.gamehub.registry.update.AutomaticUpdate;
 import java.time.Duration;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +61,33 @@ public class GameDirectory {
     @Transactional(readOnly = true)
     public GameSummary getGame(UUID gameId) {
         return gameRepository.findById(gameId).map(this::describeGame).orElseThrow(GameProblems::createGameNotFound);
+    }
+
+    /**
+     * What players can achieve in these games, or could at some point, because nobody loses what they have. First those
+     * of the current version in the order of its manifest. Games without any are missing.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<GameAchievement>> findAchievements(Collection<UUID> gameIds) {
+        var rowsByGameId = versionRepository.findPlayedAchievements(gameIds).stream()
+                .collect(Collectors.groupingBy(AchievementRow::gameId));
+        return gameRepository.findByIdIn(rowsByGameId.keySet()).stream()
+                .collect(Collectors.toMap(
+                        Game::getId, game -> describeAchievements(game, rowsByGameId.get(game.getId()))));
+    }
+
+    private static List<GameAchievement> describeAchievements(Game game, List<AchievementRow> rows) {
+        Predicate<AchievementRow> isCurrent = row -> row.versionId().equals(game.getLastActiveVersionId());
+        var achievementsById = new LinkedHashMap<String, GameAchievement>();
+        Stream.concat(rows.stream().filter(isCurrent), rows.stream().filter(isCurrent.negate()))
+                .forEach(row -> achievementsById.putIfAbsent(
+                        row.achievement().id(),
+                        new GameAchievement(
+                                row.achievement().id(),
+                                row.achievement().name(),
+                                row.achievement().description(),
+                                isCurrent.test(row))));
+        return List.copyOf(achievementsById.values());
     }
 
     /**

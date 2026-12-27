@@ -2,6 +2,7 @@ package dev.gamehub.session.lifecycle;
 
 import jakarta.persistence.Embeddable;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 /** A player who was in the lobby when the session started. Only {@link GameSession} changes it. */
@@ -26,6 +27,9 @@ public class Participant {
     private Long score;
     private Boolean finished;
 
+    /** Null if the game reported none. */
+    private String[] achievements;
+
     protected Participant() {}
 
     Participant(UUID userId, String displayName, boolean host) {
@@ -46,11 +50,14 @@ public class Participant {
         placement = result.placement();
         score = result.score();
         finished = result.finished();
+        achievements = result.achievements().isEmpty()
+                ? null
+                : result.achievements().stream().sorted().toArray(String[]::new);
     }
 
     /** Only if the session is completed. */
     public PlayerResult getResult() {
-        return new PlayerResult(placement, score, finished);
+        return new PlayerResult(placement, score, finished, achievements == null ? Set.of() : Set.of(achievements));
     }
 
     /** Null once the player deleted their account. */

@@ -188,6 +188,19 @@ class GameApiTest extends SessionTest {
         assertThat(getLobby(mia, lobby)).isEqualTo(lobbyBefore);
     }
 
+    @Test
+    void theOrderOfAchievementsDoesNotMatter() {
+        var instance = connectInstance(startRunningGame());
+        var achievements = "\"placement\": 1, \"achievements\": ";
+        for (var sameResult : new String[] {"[\"lucky\", \"fast\"]", "[\"fast\", \"lucky\"]"}) {
+            var result = createResult(achievements + sameResult, "\"placement\": 2, \"achievements\": []", instance);
+            assertThat(instance.submitResult(result).status()).isEqualTo(200);
+        }
+        assertThat(instance.submitResult(createResult(achievements + "[\"fast\"]", "\"placement\": 2", instance))
+                        .getCode())
+                .isEqualTo("RESULT_CONFLICT");
+    }
+
     @ParameterizedTest
     @CsvSource(
             quoteCharacter = '`',
@@ -196,7 +209,8 @@ class GameApiTest extends SessionTest {
                 "`\"placement\": 1, \"score\": 6`, `\"placement\": 2`",
                 "`\"placement\": 1`, `\"placement\": 2`",
                 "`\"placement\": 1, \"score\": 5`, `\"placement\": 2, \"score\": 0`",
-                "`\"placement\": 1, \"score\": 5`, `\"placement\": 2, \"finished\": false`"
+                "`\"placement\": 1, \"score\": 5`, `\"placement\": 2, \"finished\": false`",
+                "`\"placement\": 1, \"score\": 5, \"achievements\": [\"lucky\"]`, `\"placement\": 2`"
             })
     void aDifferentResultIsAConflict(String hostResult, String otherResult) {
         var lobby = createReadyLobby(mia, jonas);
@@ -307,6 +321,8 @@ class GameApiTest extends SessionTest {
                 "{\"outcome\": \"COMPLETED\", \"players\": [{\"playerId\": \"p\", \"placement\": 1, \"score\": 1e16}]}",
                 "{\"outcome\": \"COMPLETED\", \"players\": [{\"playerId\": \"p\", \"placement\": 1, \"team\": 1}]}",
                 "{\"outcome\": \"COMPLETED\", \"players\": [{\"playerId\": \"p\", \"placement\": 1}], \"rounds\": 3}",
+                "{\"outcome\": \"COMPLETED\", \"players\": [{\"playerId\": \"p\", \"placement\": 1, \"achievements\": \"a\"}]}",
+                "{\"outcome\": \"COMPLETED\", \"players\": [{\"playerId\": \"p\", \"placement\": 1, \"achievements\": [\"a\", \"a\"]}]}",
                 "{\"outcome\": \"ABORTED\"}",
                 "{\"outcome\": \"ABORTED\", \"reason\": \"\"}",
                 "{\"outcome\": \"ABORTED\", \"reason\": \" \"}",

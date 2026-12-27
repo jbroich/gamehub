@@ -63,6 +63,38 @@ describe("manifest schema", () => {
     expect(errorsOf(quizWith({ resources }))).toEqual([`${path} pattern`]);
   });
 
+  const achievement = {
+    id: "all-correct",
+    name: "Know-it-all",
+    description: "Answer every question correctly",
+  };
+
+  test("accepts achievements, which are optional", () => {
+    expect(errorsOf(quizWith({ achievements: [achievement] }))).toEqual([]);
+    expect(errorsOf(quizWith({ achievements: [] }))).toEqual([]);
+  });
+
+  test.each([
+    ["more than ten", Array(11).fill(achievement), " maxItems"],
+    ["a list of IDs", ["all-correct"], "/0 type"],
+    ["a blank name", [{ ...achievement, name: " " }], "/0/name pattern"],
+    ["an ID with spaces", [{ ...achievement, id: "all c" }], "/0/id pattern"],
+    [
+      "volts of its own",
+      [{ ...achievement, volts: 9000 }],
+      "/0 additionalProperties",
+    ],
+    [
+      "no description",
+      [{ id: "all-correct", name: "Know-it-all" }],
+      "/0 required",
+    ],
+  ])("rejects achievements with %s", (_, achievements, error) => {
+    expect(errorsOf(quizWith({ achievements }))).toEqual([
+      `/achievements${error}`,
+    ]);
+  });
+
   test("rejects unknown fields, so typos are noticed", () => {
     expect(errorsOf(quizWith({ maxPlayer: 8 }))).toEqual([
       " additionalProperties",
