@@ -69,20 +69,24 @@ class SessionEndTest extends SessionTest {
         assertThat(findCurrentLobbyId(lea)).isNotEmpty();
     }
 
+    /** The game only learns afterwards that everybody has left the lobby, see LastPlayerTest. */
     @Test
     void aSessionEndsProperlyWithoutItsLobby() {
         var lobby = createReadyLobby(mia, jonas);
         var sessionId = startRunningGame(mia, lobby);
         var instance = connectInstance(sessionId);
+        var result = createResult(instance);
+        var code = requestCode(jonas, sessionId);
         leaveLobby(mia, lobby);
+        assertThat(instance.sendHeartbeat().body()).contains("CONTINUE");
         leaveLobby(jonas, lobby);
         assertThat(requestToJoin(mia, getInviteCode(lobby), false).getCode()).isEqualTo("INVITE_CODE_INVALID");
 
-        assertThat(instance.sendHeartbeat().body()).contains("CONTINUE");
-        assertThat(instance.redeem(requestCode(jonas, sessionId)).status()).isEqualTo(200);
-        assertThat(instance.submitResult(createResult(instance)).status()).isEqualTo(200);
-
         assertThat(instance.sendHeartbeat().body()).contains("SHUTDOWN");
+        assertThat(instance.redeem(code).getCode()).isEqualTo("SESSION_ENDED");
+        assertThat(requestEntry(jonas, sessionId).getCode()).isEqualTo("SESSION_NOT_RUNNING");
+        assertThat(instance.submitResult(result).getCode()).isEqualTo("SESSION_ENDED");
+
         assertThat(requestToJoin(mia, getInviteCode(lobby), false).getCode())
                 .as("a closed lobby stays closed")
                 .isEqualTo("INVITE_CODE_INVALID");
