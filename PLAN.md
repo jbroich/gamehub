@@ -48,12 +48,14 @@ Throwaway prototype for the biggest infrastructure risks. **Needs:** domain, DNS
 The results are in ADR 021. cert-manager, the certificate and the firewall were set up by hand and stay in use. 0.4 takes over cert-manager and the certificate.
 
 ### 0.4 Central GitOps repository (M), after 0.3
-`gitops` repository with entry point, `AppProject` rules, cert-manager and Sealed Secrets. Argo CD is installed but does not manage anything yet.
-- [ ] Existing Argo CD applications keep running unchanged
-- [ ] cert-manager, wildcard certificate and Sealed Secrets come from the repository
-- [ ] A test project is deployed just by adding a folder and a project entry
-- [ ] Argo CD refuses when a project tries to deploy to another project's namespace
-- [ ] The README describes how to add new projects
+`gitops` repository with entry point, `AppProject` rules, cert-manager and Sealed Secrets.
+- [x] Existing Argo CD applications keep running unchanged
+- [x] cert-manager, wildcard certificate and Sealed Secrets come from the repository
+- [x] A test project is deployed just by adding a folder and a project entry
+- [x] Argo CD refuses when a project tries to deploy to another project's namespace
+- [x] The README describes how to add new projects
+
+There were no Argo CD applications before, and the other pages on the server run outside of Argo CD and stayed reachable. The Sealed Secrets key is backed up outside the server; the restore is rehearsed in 6.1.
 
 ## Phase 1: Game Contract and Quiz
 

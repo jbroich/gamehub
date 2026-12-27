@@ -186,7 +186,8 @@ The quiz integrates the contract only through the published document and the moc
 ```text
 gitops/
 ├── bootstrap/                    Entry point for Argo CD
-├── projects/                     AppProject per project: allowed sources and namespaces
+├── projects/                     One file per project: namespace, limits, network rule, AppProject, Application
+├── template/                     To copy for a new project
 ├── infrastructure/               cert-manager, Sealed Secrets, Traefik, Keycloak
 └── apps/
     ├── gamehub/
