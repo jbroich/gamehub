@@ -39,6 +39,13 @@ const symbols = {
   trophy: (
     <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 5 4.5 5.500M17 5h4q0 5-4.500 5.500M12 14v4m-4 3h8m-6-3h4" />
   ),
+  bolt: (
+    <path
+      d="M13 2 4 14h6l-1 8 9-12h-6Z"
+      fill="currentColor"
+      strokeLinejoin="round"
+    />
+  ),
   addPerson: (
     <>
       <circle cx="9" cy="8" r="3.5" />

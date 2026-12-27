@@ -4,7 +4,9 @@ import dev.gamehub.session.CompletedSession.PlacedPlayer;
 import dev.gamehub.session.history.PlacementRow;
 import dev.gamehub.session.history.SessionHistoryRepository;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +21,22 @@ public class SessionHistory {
         this.historyRepository = historyRepository;
     }
 
-    /** Sessions without a result are missing, whoever is to blame for that. */
+    /** The oldest first. Sessions without a result are missing, whoever is to blame for that. */
     @Transactional(readOnly = true)
     public List<CompletedSession> findCompletedSessions(Instant since) {
-        return historyRepository.findPlacements(since).stream()
-                .collect(Collectors.groupingBy(PlacementRow::getSessionId))
+        return groupBySession(historyRepository.findPlacements(since));
+    }
+
+    /** Like {@link #findCompletedSessions}, but only those in which this player entered the game. */
+    @Transactional(readOnly = true)
+    public List<CompletedSession> findCompletedSessionsOf(UUID userId) {
+        return groupBySession(historyRepository.findPlacementsWith(userId));
+    }
+
+    private static List<CompletedSession> groupBySession(List<PlacementRow> rows) {
+        return rows.stream()
+                // Keeps the order of the query.
+                .collect(Collectors.groupingBy(PlacementRow::getSessionId, LinkedHashMap::new, Collectors.toList()))
                 .values()
                 .stream()
                 .map(SessionHistory::describeSession)
@@ -32,8 +45,11 @@ public class SessionHistory {
 
     /** @param rows all of the same session */
     private static CompletedSession describeSession(List<PlacementRow> rows) {
+        var anyRow = rows.getFirst();
         return new CompletedSession(
-                rows.getFirst().getGameId(),
+                anyRow.getSessionId(),
+                anyRow.getGameId(),
+                anyRow.getEndedAt(),
                 rows.stream()
                         .map(row -> new PlacedPlayer(row.getUserId(), row.getPlacement()))
                         .toList());

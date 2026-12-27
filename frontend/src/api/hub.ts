@@ -15,6 +15,10 @@ export type ActiveSession = Schemas["ActiveSession"];
 export type AccountDetails = Schemas["AccountDetails"];
 export type Leaderboard = Schemas["Leaderboard"];
 export type LeaderboardPeriod = "MONTH" | "ALL";
+export type Achievements = Schemas["Achievements"];
+export type AchievementDetails = Achievements["achievements"][number];
+export type AchievementId = AchievementDetails["achievement"];
+export type SessionReward = Schemas["SessionReward"];
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
@@ -340,6 +344,15 @@ export async function changeVisibility(
 ): Promise<void> {
   const visibility: Schemas["LeaderboardVisibility"] = { hidden };
   await callHub("PUT", "/leaderboard/me", csrf, visibility);
+}
+
+export function getAchievements(): Promise<Achievements> {
+  return readFromHub("/me/achievements");
+}
+
+/** Fails if the player did not finish this session. */
+export function getReward(sessionId: string): Promise<SessionReward> {
+  return readFromHub(`/me/rewards/${sessionId}`);
 }
 
 const createLobbyPath = (lobbyId: string) => `/lobbies/${lobbyId}`;

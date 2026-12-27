@@ -38,6 +38,48 @@
         "required" : [ "enabled", "role", "username", "you" ],
         "type" : "object"
       },
+      "AchievementDetails" : {
+        "properties" : {
+          "achievedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "achievement" : {
+            "enum" : [ "FIRST_SESSION", "FIRST_WIN", "THREE_WINS_IN_A_ROW", "FIVE_WINS_IN_A_ROW", "BIG_WIN", "THREE_GAMES_PLAYED", "THREE_GAMES_WON", "FIVE_TIMES_SECOND", "TWENTY_FIVE_SESSIONS", "HUNDRED_SESSIONS" ],
+            "type" : "string"
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "target" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "volts" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "achievement", "progress", "target", "volts" ],
+        "type" : "object"
+      },
+      "Achievements" : {
+        "properties" : {
+          "achievements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AchievementDetails"
+            },
+            "type" : "array"
+          },
+          "volts" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "achievements", "volts" ],
+        "type" : "object"
+      },
       "ActiveSession" : {
         "properties" : {
           "createdAt" : {
@@ -636,6 +678,23 @@
           }
         },
         "required" : [ "id", "results", "status" ],
+        "type" : "object"
+      },
+      "SessionReward" : {
+        "properties" : {
+          "newAchievements" : {
+            "items" : {
+              "enum" : [ "FIRST_SESSION", "FIRST_WIN", "THREE_WINS_IN_A_ROW", "FIVE_WINS_IN_A_ROW", "BIG_WIN", "THREE_GAMES_PLAYED", "THREE_GAMES_WON", "FIVE_TIMES_SECOND", "TWENTY_FIVE_SESSIONS", "HUNDRED_SESSIONS" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "volts" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "newAchievements", "volts" ],
         "type" : "object"
       },
       "StartedSession" : {
@@ -1728,6 +1787,24 @@
         "tags" : [ "profile-controller" ]
       }
     },
+    "/api/v1/me/achievements" : {
+      "get" : {
+        "operationId" : "getAchievements",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Achievements"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "achievement-controller" ]
+      }
+    },
     "/api/v1/me/lobby" : {
       "get" : {
         "operationId" : "getCurrentLobby",
@@ -1744,6 +1821,33 @@
           }
         },
         "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/me/rewards/{sessionId}" : {
+      "get" : {
+        "operationId" : "getReward",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionReward"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "achievement-controller" ]
       }
     },
     "/api/v1/password-resets/check" : {

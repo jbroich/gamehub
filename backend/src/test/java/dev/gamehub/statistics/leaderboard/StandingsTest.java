@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.gamehub.session.CompletedSession;
 import dev.gamehub.session.CompletedSession.PlacedPlayer;
 import dev.gamehub.statistics.leaderboard.Standings.Standing;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,7 @@ class StandingsTest {
     private static final UUID TOM = UUID.randomUUID();
 
     private static CompletedSession createSession(PlacedPlayer... players) {
-        return new CompletedSession(UUID.randomUUID(), List.of(players));
+        return new CompletedSession(UUID.randomUUID(), UUID.randomUUID(), Instant.EPOCH, List.of(players));
     }
 
     private static PlacedPlayer place(int placement, UUID userId) {

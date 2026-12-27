@@ -1,5 +1,6 @@
 package dev.gamehub.session;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -9,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param players everybody who entered the game. Whoever was only in the lobby is missing.
  */
-public record CompletedSession(UUID gameId, List<PlacedPlayer> players) {
+public record CompletedSession(UUID sessionId, UUID gameId, Instant endedAt, List<PlacedPlayer> players) {
 
     /**
      * @param userId null once the player deleted their account
