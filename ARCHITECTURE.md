@@ -45,6 +45,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 022 | Accounts by invitation only, the hub creates them in Keycloak | Open registration: strangers would use up the few places. Invitations from Keycloak: need email addresses |
 | 023 | Automatic updates for games of trusted developers | Starting the tag `latest`: nobody knows what a session played, and there is no way back |
 | 024 | Invitations for groups, for 15 minutes and 20 accounts at most | A shared link without a limit: gets around |
+| 025 | Leaderboards are calculated from the stored results, with a point for each beaten opponent | Counting wins: unfair with different numbers of players |
 
 ## 2. Overview
 
@@ -114,7 +115,9 @@ flowchart TD
     session --> user
     session --> orchestrator
     session -. Events .-> lobby
-    session -. Events .-> statistics
+    statistics --> session
+    statistics --> registry
+    statistics --> user
 ```
 
 | Module | Responsibility | Knows nothing about |
@@ -124,7 +127,7 @@ flowchart TD
 | `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
 | `orchestrator` | Starting, stopping and listing instances | Players, lobbies, database |
-| `statistics` | Leaderboards, achievements (after the MVP) | Internals of all other modules |
+| `statistics` | Leaderboards, later achievements | Internals of all other modules |
 
 Two deviations from the briefing:
 
@@ -561,7 +564,10 @@ Unique: (`session_id`, `player_id`), (`session_id`, `user_id`)
 `token_hash`, `session_id`, `player_id`, `expires_at`, `used_at`
 Refers to the participant and not to the user, so that nothing in it is about a person.
 
-There are also technical tables for Spring Session and Spring Modulith. Friendships, leaderboards and achievements follow with their work packages. Leaderboards can be calculated retroactively from the stored results.
+**`statistics.hidden_player`**
+`user_id` of everybody who does not want to be in the leaderboards. These are calculated from the results above and not stored (ADR 025).
+
+There are also technical tables for Spring Session and Spring Modulith. Friendships and achievements follow with their work packages.
 
 ## 10. Hub API
 
@@ -580,6 +586,8 @@ The user interface is available in German and English. It translates errors by t
 | `DELETE /me` | Delete the profile and end all logins | logged in |
 | `POST /logout` | Log out of the hub and of Keycloak | logged in |
 | `GET /me/sessions` (later) | Own game history | logged in |
+| `GET /leaderboard?period=MONTH\|ALL&gameSlug=` | Points, wins and sessions of all players, for one game or all | logged in |
+| `GET, PUT /leaderboard/me` | Whether others see this player there | logged in |
 | `POST /password-resets/check` | Whose password a link is for | whoever has the code |
 | `POST /password-resets/redeem` | Choose a new password with a link | whoever has the code |
 | `POST /invitations/check` | Whether an invitation can still be used | public |
@@ -715,7 +723,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 - **Repository:** Public, so that developers of games can read the contract and the guide. A ruleset protects `main`: changes only come in through pull requests with green checks. `gitops` stays private.
 - **Delivery:** After a merge to `main` and only if all checks are green, GitHub Actions publishes the image to GHCR and writes its digest to the `gitops` repository. Argo CD rolls it out. An older version never replaces a newer one. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use. Pull requests build and start the image as well, but have neither the key nor write access to GHCR.
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
-- **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A failed job is visible in the cluster, nobody gets a message.
+- **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A job in the cluster looks every five minutes for problems and reports them to a channel in Discord: something does not run, a backup failed or did not start, a certificate or the disk needs attention.
 - **Observability:** Structured logs in the cluster (`logging.structured.format.console`) with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
 - **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin helps with forgotten passwords by passing on a link. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
@@ -740,7 +748,7 @@ This leaves 2.9 GB: 2 GB for games, which is at most eight sessions of 256 MB ea
 
 - **Platform priority:** Keycloak, the databases and the hub get the `PriorityClass` `platform` and never use more memory than they have reserved. So games go first if the server runs out of it. The quota limits what games may use in total.
 - **Firewall:** Only ports 80 and 443 are public. SSH with keys only. The Kubernetes API (6443) and Argo CD are only reachable through a VPN, an SSH tunnel or fixed IP addresses.
-- **Disk space:** Kubernetes removes old game images automatically. An alert reports low disk space before PostgreSQL is affected.
+- **Disk space:** Kubernetes removes old game images automatically. The job from above reports low disk space before PostgreSQL is affected.
 - **Backup:** The provider's snapshots do not replace the `pg_dump` outside the server. The Sealed Secrets key is also backed up externally, otherwise the secrets can no longer be read after a rebuild.
 
 ## 13. Technical Risks

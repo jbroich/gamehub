@@ -88,14 +88,24 @@ describe("trouble while the hub is open", () => {
 
 describe("navigation", () => {
   test.each([
-    { roles: ["PLAYER"], links: ["Games", "Favorites", "Lobby"] },
+    {
+      roles: ["PLAYER"],
+      links: ["Games", "Favorites", "Lobby", "Leaderboard"],
+    },
     {
       roles: ["PLAYER", "DEVELOPER"],
-      links: ["Games", "Favorites", "Lobby", "My games"],
+      links: ["Games", "Favorites", "Lobby", "Leaderboard", "My games"],
     },
     {
       roles: ["PLAYER", "ADMIN"],
-      links: ["Games", "Favorites", "Lobby", "Approvals", "People"],
+      links: [
+        "Games",
+        "Favorites",
+        "Lobby",
+        "Leaderboard",
+        "Approvals",
+        "People",
+      ],
     },
   ] as const)("$roles see $links", async ({ roles, links }) => {
     startHub({ roles: [...roles] });

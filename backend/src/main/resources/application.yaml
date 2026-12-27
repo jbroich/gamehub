@@ -61,6 +61,9 @@ gamehub:
     # For everybody who is sitting together right now.
     group-lifetime: 15m
     group-size: 20
+  leaderboard:
+    # When a month begins for the players.
+    time-zone: Europe/Berlin
   password-reset:
     # An admin passes on the link by hand.
     lifetime: 1d
