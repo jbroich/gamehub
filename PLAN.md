@@ -198,6 +198,8 @@ Everything on the VPS comes from `gitops`, except for K3s, Argo CD and the firew
 - [ ] A running session survives the deployment
 - [ ] Argo CD does not delete any game instances
 
+The repository is public since 2026-12-27, and a ruleset with required checks protects `main`. The key for `gitops` is a secret of the environment `gitops`, which only `main` may use.
+
 From 5.1: `gamehub.kubernetes.enabled` switches on the adapter for the cluster.
 
 From 2.4: the settings `gamehub.invitation.keycloak-admin-url`, `client-id` and `client-secret` are needed. The administration of Keycloak is only reachable inside the cluster.

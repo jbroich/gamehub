@@ -697,10 +697,11 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 
 ## 12. Operations
 
-- **Delivery:** GitHub Actions runs the tests, builds the image, publishes it to GHCR and writes the new digest to the `gitops` repository. Argo CD rolls it out. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use.
+- **Repository:** Public, so that developers of games can read the contract and the guide. A ruleset protects `main`: changes only come in through pull requests with green checks. `gitops` stays private.
+- **Delivery:** After a merge to `main` and only if all checks are green, GitHub Actions publishes the image to GHCR and writes its digest to the `gitops` repository. Argo CD rolls it out. An older version never replaces a newer one. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use. Pull requests build and start the image as well, but have neither the key nor write access to GHCR.
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A failed job is visible in the cluster, nobody gets a message.
-- **Observability:** Structured logs with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
+- **Observability:** Structured logs in the cluster (`logging.structured.format.console`) with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.
 - **Privacy:** Players choose a username and a password when they use an invitation, nothing else. An admin resets forgotten passwords. The hub stores the Keycloak ID, the display name and the creation date. Keycloak also stores the IP address of a login while it lasts. Players delete their account themselves: first the profile in the hub, then the login in Keycloak. When an account is deleted, its participations are anonymized and the results of the other players are kept.
 
 ### 12.1 Running on a VPS

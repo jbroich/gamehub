@@ -9,6 +9,8 @@ Modular platform for multiplayer browser games. Games are standalone containers 
 - [Glossary](GLOSSARY.md)
 - [Guide for game developers](contracts/GAME_CONTRACT.md)
 
+Published under the [MIT License](LICENSE).
+
 ## Local Environment
 
 Requirement: Docker with Compose, on Windows Docker Desktop.
@@ -83,6 +85,19 @@ Then open http://localhost:5173. The development server forwards requests to the
 `npm run check` runs the format check, lint, tests and build.
 
 `npm run e2e` lets two players log in, play a published game and see its result in a real browser. It needs the local environment from above and, once, `npx playwright install chromium`. It starts the hub and the development server itself, unless they are running already. On Windows, start the hub yourself before.
+
+## Image
+
+Frontend and backend ship in one image ([ADR 009](docs/adr/009-frontend-in-the-hub-image.md)). Build both, then the image, and check that it starts:
+
+```sh
+(cd frontend && npm ci && npm run build)
+(cd backend && ./mvnw package -DskipTests)
+docker build --tag gamehub:local backend
+./scripts/check-image.sh gamehub:local
+```
+
+After every merge to `main`, GitHub Actions publishes it as `ghcr.io/<owner>/gamehub` and writes its digest into the `gitops` repository with `scripts/deliver.sh`. The image contains no settings for a cluster and no secrets, both come from environment variables.
 
 ## Playing Locally
 
