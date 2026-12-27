@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { findCatalogGames, type CatalogGame } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
@@ -8,6 +8,8 @@ import { GameImage } from "../../ui/GameImage";
 import { Icon } from "../../ui/Icon";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { useCatalogLobby } from "./useCatalogLobby";
+import { lobbyTexts } from "../lobby/texts";
 import { InviteCodeForm } from "../lobby/InviteCodeForm";
 import { Playroom } from "./Playroom";
 import { Cartridges } from "./Cartridges";
@@ -23,7 +25,10 @@ export function CatalogPage() {
   const { loading, reload } = useLoading(findCatalogGames);
   const rollButton = useRef<HTMLButtonElement>(null);
   const { favorites, toggleFavorite } = useFavorites();
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const favoritesOnly = params.has("favorites");
+  const lobby = useTexts(lobbyTexts);
+  const { startLobby, isCreating, feedback } = useCatalogLobby();
   const [search, setSearch] = useState("");
   const [groupSize, setGroupSize] = useState("");
   const [choice, setChoice] = useState<CatalogGame>();
@@ -46,55 +51,85 @@ export function CatalogPage() {
     setChoice(candidates[Math.floor(Math.random() * candidates.length)]);
   }
   function reset() {
-    setFavoritesOnly(false);
+    if (favoritesOnly) void setParams({});
     setGroupSize("");
     setSearch("");
     setChoice(undefined);
   }
   return (
     <>
-      <section className={games.length ? "hero" : "hero landing"}>
-        <Playroom>
-          {suggestion && (
-            <Cartridges
-              games={matches}
-              selected={suggestion}
-              choose={setChoice}
-              close={() => {
-                setChoice(undefined);
-                rollButton.current?.focus();
-              }}
-            />
-          )}
-        </Playroom>
-        <div className="hero-content">
+      <section className="sky">
+        <Playroom />
+        <div className="headline">
           {suggestion ? (
-            <div aria-live="polite" className="selection">
-              <p className="hello">
-                {texts.players(suggestion.minPlayers, suggestion.maxPlayers)}
-              </p>
-              <p className="question">{suggestion.name}</p>
-              <Link className="suggestion" to={`/games/${suggestion.slug}`}>
-                <Icon name="play" />
-                {texts.open}
-                <Icon name="arrow" />
-              </Link>
+            <div className="pick">
+              <Cartridges
+                games={matches}
+                selected={suggestion}
+                choose={setChoice}
+                close={() => {
+                  setChoice(undefined);
+                  rollButton.current?.focus();
+                }}
+              />
+              <h2 aria-live="polite">
+                <Link to={"/games/" + suggestion.slug}>{suggestion.name}</Link>
+              </h2>
             </div>
           ) : (
             <>
-              <p className="hello">
+              <p className="greet">
                 {login.state === "LOGGED_IN"
                   ? texts.hello(login.profile.displayName)
                   : texts.welcome}
+                <svg
+                  aria-hidden="true"
+                  width="22"
+                  height="25"
+                  viewBox="0 0 26 25"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                >
+                  <path d="M5 11 8 3M11 15l9-8M15 21l8-2" />
+                </svg>
               </p>
-              <p className="question">
-                {texts.question} <strong>{texts.highlight}</strong>
-              </p>
-              <p className="introduction">{texts.introduction}</p>
+              <h2>
+                {texts.question}{" "}
+                <em>
+                  {texts.highlight}
+                  <svg aria-hidden="true" viewBox="0 0 144 17">
+                    <path
+                      fill="currentColor"
+                      d="M2 12Q58 -7 138 6Q145 8 139 11Q69 6 6 16Q0 17 2 12"
+                    />
+                  </svg>
+                </em>
+              </h2>
             </>
           )}
-          <div className="hero-actions">
-            {login.state === "LOGGED_OUT" && !suggestion && (
+          <div className="calls">
+            {suggestion &&
+              (login.state === "LOGGED_IN" ? (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={isCreating}
+                  onClick={() => startLobby(suggestion.slug)}
+                >
+                  <Icon name="play" />
+                  {lobby.create}
+                </button>
+              ) : (
+                <Link
+                  to={"/games/" + suggestion.slug}
+                  className="button primary"
+                >
+                  {texts.open}
+                </Link>
+              ))}
+            {!suggestion && login.state === "LOGGED_OUT" && (
               <a className="button primary" href={loginUrl}>
                 <Icon name="play" />
                 {texts.enter}
@@ -105,10 +140,11 @@ export function CatalogPage() {
                 type="button"
                 ref={rollButton}
                 className={
-                  login.state === "LOGGED_OUT" && !suggestion
+                  suggestion || login.state === "LOGGED_OUT"
                     ? "roll"
                     : "primary"
                 }
+
                 disabled={!matches.length}
                 onClick={roll}
               >
@@ -116,17 +152,15 @@ export function CatalogPage() {
                 {suggestion ? texts.again : texts.random}
               </button>
             )}
-            {login.state === "LOGGED_IN" && !suggestion && (
+            {!suggestion && login.state === "LOGGED_IN" && (
               <InviteCodeForm key={generation} />
             )}
           </div>
         </div>
       </section>
+      {feedback}
       <div className="catalog-tools">
-        <h1>
-          <Icon name="grid" />
-          {texts.title}
-        </h1>
+        <h1>{favoritesOnly ? texts.favorites : texts.back}</h1>
         {loading.state === "LOADED" && !games.length && (
           <>
             <p>{texts.empty}</p>
@@ -155,16 +189,6 @@ export function CatalogPage() {
               {matches.length}
             </span>
             <div className="filters">
-              <button
-                type="button"
-                aria-pressed={favoritesOnly}
-                aria-label={texts.favorites}
-                title={texts.favorites}
-                onClick={() => setFavoritesOnly(!favoritesOnly)}
-              >
-                <Icon name="star" />
-                <span>{texts.favorites}</span>
-              </button>
               <label>
                 <Icon name="search" />
                 <input
@@ -181,6 +205,7 @@ export function CatalogPage() {
                   type="number"
                   min="1"
                   inputMode="numeric"
+                  list="group-sizes"
                   aria-label={texts.group}
                   placeholder={texts.group}
                   value={groupSize}
@@ -188,6 +213,11 @@ export function CatalogPage() {
                 />
               </label>
             </div>
+            <datalist id="group-sizes">
+              {Array.from({ length: 8 }, (_, index) => (
+                <option key={index} value={index + 1} />
+              ))}
+            </datalist>
           </>
         )}
       </div>
@@ -213,6 +243,10 @@ export function CatalogPage() {
                   game={game}
                   favorite={favorites.has(game.slug)}
                   toggleFavorite={toggleFavorite}
+                  startLobby={
+                    login.state === "LOGGED_IN" ? startLobby : undefined
+                  }
+                  isCreating={isCreating}
                 />
               ))}
             </ul>
@@ -241,7 +275,11 @@ function GameTile({
   game,
   favorite,
   toggleFavorite,
+  startLobby,
+  isCreating,
 }: {
+  startLobby: ((slug: string) => void) | undefined;
+  isCreating: boolean;
   game: CatalogGame;
   favorite: boolean;
   toggleFavorite: (slug: string) => void;
@@ -264,9 +302,6 @@ function GameTile({
             {texts.players(game.minPlayers, game.maxPlayers)}
             {game.developerName && ` · ${texts.by(game.developerName)}`}
           </p>
-          <span className="play">
-            <Icon name="play" />
-          </span>
         </div>
       </Link>
       <button
@@ -276,8 +311,20 @@ function GameTile({
         aria-pressed={favorite}
         onClick={() => toggleFavorite(game.slug)}
       >
-        <Icon name="star" />
+        <Icon name="heart" />
       </button>
+      {startLobby && (
+        <button
+          className="quick-play"
+          type="button"
+          aria-label={texts.createFor(game.name)}
+          title={texts.createFor(game.name)}
+          disabled={isCreating}
+          onClick={() => startLobby(game.slug)}
+        >
+          <Icon name="play" />
+        </button>
+      )}
     </li>
   );
 }

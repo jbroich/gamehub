@@ -1,3 +1,4 @@
+import { Icon } from "../../ui/Icon";
 import { createLobby } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
@@ -32,6 +33,7 @@ export function CreateLobby({ gameSlug }: { gameSlug: string }) {
         disabled={lobbyEntry.isRunning || lobbyEntry.isAsking}
         onClick={() => void lobbyEntry.enter()}
       >
+        <Icon name="play" />
         {texts.create}
       </button>
       {lobbyEntry.isAsking && (
