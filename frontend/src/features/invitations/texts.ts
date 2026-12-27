@@ -3,7 +3,7 @@ import { defineTexts } from "../../i18n/language";
 /** For admins, who invite others. */
 export const invitationsTexts = defineTexts(
   {
-    title: "Einladungen",
+    title: "Einladen",
     explanation:
       "Ein Konto gibt es nur auf Einladung. Der Link führt zu einer Seite, auf der man sich Namen und Passwort aussucht.",
     audience: "Für wen?",
@@ -15,14 +15,6 @@ export const invitationsTexts = defineTexts(
     uses: "Für wen",
     usesOfGroup: (useCount: number, maxUses: number) =>
       `Gruppe, ${useCount} von ${maxUses} dabei`,
-    role: "Rolle",
-    roles: { PLAYER: "Spieler", DEVELOPER: "Entwickler", ADMIN: "Admin" },
-    aboutRoles: {
-      PLAYER: "Kann mitspielen.",
-      DEVELOPER: "Kann mitspielen und eigene Spiele einreichen.",
-      ADMIN:
-        "Kann alles: Spiele freigeben, Runden abbrechen und weitere Leute einladen, auch als Admin.",
-    },
     adminWarning:
       "Wer diesen Link öffnet, bekommt alle Rechte. Schick ihn nur direkt an die Person, nicht in eine Gruppe.",
     create: "Einladung erstellen",
@@ -46,7 +38,7 @@ export const invitationsTexts = defineTexts(
     },
   },
   {
-    title: "Invitations",
+    title: "Invite",
     explanation:
       "Accounts are by invitation only. The link leads to a page where people choose their name and password.",
     audience: "For whom?",
@@ -58,14 +50,6 @@ export const invitationsTexts = defineTexts(
     uses: "For whom",
     usesOfGroup: (useCount: number, maxUses: number) =>
       `Group, ${useCount} of ${maxUses} joined`,
-    role: "Role",
-    roles: { PLAYER: "Player", DEVELOPER: "Developer", ADMIN: "Admin" },
-    aboutRoles: {
-      PLAYER: "Can play.",
-      DEVELOPER: "Can play and submit own games.",
-      ADMIN:
-        "Can do everything: approve games, cancel sessions and invite others, also as admins.",
-    },
     adminWarning:
       "Whoever opens this link gets all rights. Only send it to the person directly, not to a group.",
     create: "Create invitation",

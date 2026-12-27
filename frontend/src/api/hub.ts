@@ -12,6 +12,7 @@ export type GameStatus = GameDetails["status"];
 export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
 export type ActiveSession = Schemas["ActiveSession"];
+export type AccountDetails = Schemas["AccountDetails"];
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
@@ -227,6 +228,21 @@ export async function changeAutomaticUpdates(
 ): Promise<void> {
   const change: Schemas["AutomaticUpdatesChange"] = { enabled };
   const path = `/admin/games/${encodeURIComponent(slug)}/automatic-updates`;
+  await callHub("PUT", path, csrf, change);
+}
+
+/** Everybody who can log in, by username. */
+export function findAccounts(): Promise<AccountDetails[]> {
+  return readFromHub("/admin/accounts");
+}
+
+export async function changeRole(
+  csrf: Csrf,
+  username: string,
+  role: Role,
+): Promise<void> {
+  const change: Schemas["RoleChange"] = { role };
+  const path = `/admin/accounts/${encodeURIComponent(username)}/role`;
   await callHub("PUT", path, csrf, change);
 }
 

@@ -1,6 +1,7 @@
 package dev.gamehub.user.invitation;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.user.account.AccountRole;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -26,14 +27,14 @@ class InvitationAdminController {
     }
 
     /** @param forGroup whether several people can use it */
-    record InvitationRequest(InvitedRole role, boolean forGroup) {}
+    record InvitationRequest(AccountRole role, boolean forGroup) {}
 
     /**
      * @param maxUses how many accounts it is good for
      * @param useCount how many of them exist already
      */
     record InvitationDetails(
-            UUID id, InvitedRole role, int maxUses, int useCount, Instant createdAt, Instant expiresAt) {
+            UUID id, AccountRole role, int maxUses, int useCount, Instant createdAt, Instant expiresAt) {
 
         static InvitationDetails of(Invitation invitation) {
             return new InvitationDetails(

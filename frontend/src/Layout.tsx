@@ -21,7 +21,7 @@ const layoutTexts = defineTexts(
     lobby: "Lobby",
     developer: "Meine Spiele",
     admin: "Freigaben",
-    invitations: "Einladungen",
+    people: "Leute",
     profile: "Profil",
     language: "Sprache",
   },
@@ -34,7 +34,7 @@ const layoutTexts = defineTexts(
     lobby: "Lobby",
     developer: "My games",
     admin: "Approvals",
-    invitations: "Invitations",
+    people: "People",
     profile: "Profile",
     language: "Language",
   },
@@ -146,9 +146,9 @@ export function Layout() {
                 <Icon name="approve" />
                 {texts.admin}
               </NavLink>
-              <NavLink to="/invitations">
-                <Icon name="link" />
-                {texts.invitations}
+              <NavLink to="/people">
+                <Icon name="addPerson" />
+                {texts.people}
               </NavLink>
             </>
           )}

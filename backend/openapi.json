@@ -16,6 +16,28 @@
         "required" : [ "code", "password", "username" ],
         "type" : "object"
       },
+      "AccountDetails" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "role" : {
+            "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          },
+          "you" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "role", "username", "you" ],
+        "type" : "object"
+      },
       "ActiveSession" : {
         "properties" : {
           "createdAt" : {
@@ -469,6 +491,16 @@
         "required" : [ "slug", "version" ],
         "type" : "object"
       },
+      "RoleChange" : {
+        "properties" : {
+          "role" : {
+            "enum" : [ "PLAYER", "DEVELOPER", "ADMIN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "role" ],
+        "type" : "object"
+      },
       "SessionDetails" : {
         "properties" : {
           "abortReason" : {
@@ -578,6 +610,56 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/accounts" : {
+      "get" : {
+        "operationId" : "findAccounts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountDetails"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/admin/accounts/{username}/role" : {
+      "put" : {
+        "operationId" : "changeRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/v1/admin/games" : {
       "get" : {
         "operationId" : "findAllGames",

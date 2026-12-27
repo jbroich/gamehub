@@ -244,9 +244,9 @@ If players only close the game without leaving the lobby, the game itself decide
 - [x] An admin sees how many have joined and can revoke it
 
 ### 6.9 Managing roles (S), after 6.7
-- [ ] Admins see all accounts with their roles
-- [ ] Admins change the role of an account in the hub, without Keycloak
-- [ ] Nobody can take their own admin role away by accident
+- [x] Admins see all accounts with their roles
+- [x] Admins change the role of an account in the hub, without Keycloak
+- [x] Nobody can take their own admin role away by accident
 
 ## Coverage of the MVP Steps
 

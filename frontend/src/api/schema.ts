@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{username}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/games": {
         parameters: {
             query?: never;
@@ -541,6 +573,14 @@ export interface components {
             password: string;
             username: string;
         };
+        AccountDetails: {
+            displayName?: string;
+            enabled: boolean;
+            /** @enum {string} */
+            role: "PLAYER" | "DEVELOPER" | "ADMIN";
+            username: string;
+            you: boolean;
+        };
         ActiveSession: {
             /** Format: date-time */
             createdAt: string;
@@ -708,6 +748,10 @@ export interface components {
             slug: string;
             version: components["schemas"]["VersionDetails"];
         };
+        RoleChange: {
+            /** @enum {string} */
+            role: "PLAYER" | "DEVELOPER" | "ADMIN";
+        };
         SessionDetails: {
             abortReason?: string;
             /** @enum {string} */
@@ -759,6 +803,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    findAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetails"][];
+                };
+            };
+        };
+    };
+    changeRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     findAllGames: {
         parameters: {
             query?: never;

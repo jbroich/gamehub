@@ -119,7 +119,7 @@ flowchart TD
 
 | Module | Responsibility | Knows nothing about |
 |---|---|---|
-| `user` | Profile, invitations, link to Keycloak, later friends | Games, lobbies |
+| `user` | Profile, invitations, accounts and their roles, link to Keycloak, later friends | Games, lobbies |
 | `registry` | Games, versions, manifest validation, digest resolution, approval | Running sessions |
 | `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
@@ -509,7 +509,7 @@ Argo CD manages the namespace and its rules, not the instances. Instances carry 
 
 ### 8.4 Roles
 
-`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (invite, approve, disable, abort sessions). An invitation says which role the new account gets, and admins get `DEVELOPER` as well. The hub needs no further rights in Keycloak for that. Later changes are made in Keycloak, where the roles come from. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
+`PLAYER` (default), `DEVELOPER` (submit own games), `ADMIN` (invite, approve, disable, abort sessions). An invitation says which role the new account gets, and admins get `DEVELOPER` as well. The hub needs no further rights in Keycloak for that. Admins see all accounts and change these roles in the hub, but never their own, so that there is always an admin left. The roles themselves are stored in Keycloak only. Changes there take effect within a minute, also for players who are logged in (ADR 018). In addition, each module checks whether access to the specific object is allowed.
 
 ## 9. Data Model
 
@@ -605,7 +605,9 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/versions/{id}/reject` | Reject with a reason | admin |
 | `POST /admin/versions/{id}/withdraw` | Withdraw an approved version | admin |
 | `PUT /admin/games/{slug}/status` | Enable or disable | admin |
-| `GET /admin/invitations` | Invitations that nobody has used yet | admin |
+| `GET /admin/accounts` | All accounts with username, display name and role | admin |
+| `PUT /admin/accounts/{username}/role` | Change the role of somebody else | admin |
+| `GET /admin/invitations` | Invitations that can still be used | admin |
 | `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
 | `DELETE /admin/invitations/{id}` | Revoke | admin |
 

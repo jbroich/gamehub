@@ -1,16 +1,20 @@
 package dev.gamehub.user.invitation;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.user.account.AccountRole;
+import dev.gamehub.user.account.KeycloakAccounts;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@EnableConfigurationProperties(InvitationProperties.class)
 class InvitationService {
 
     private final InvitationRepository invitationRepository;
@@ -40,8 +44,8 @@ class InvitationService {
      *     around easily.
      */
     @Transactional
-    CreatedInvitation createInvitation(InvitedRole role, boolean isForGroup) {
-        if (isForGroup && role == InvitedRole.ADMIN) {
+    CreatedInvitation createInvitation(AccountRole role, boolean isForGroup) {
+        if (isForGroup && role == AccountRole.ADMIN) {
             throw new ProblemException(
                     HttpStatus.BAD_REQUEST, "NO_ADMINS_IN_GROUPS", "An invitation for a group cannot create admins");
         }
@@ -84,7 +88,7 @@ class InvitationService {
                 .execute(transaction -> claimInvitation(codeHash))
                 .orElseThrow(InvitationService::createInvalidInvitation);
         try {
-            keycloakAccounts.createAccount(username, password, role.getAdditionalKeycloakRoles());
+            keycloakAccounts.createAccount(username, password, role);
         } catch (RuntimeException exception) {
             // Another username or password may work.
             transactionTemplate.executeWithoutResult(transaction -> invitationRepository.release(codeHash));
@@ -94,7 +98,7 @@ class InvitationService {
     }
 
     /** Returns nothing if the invitation is not open anymore. */
-    private Optional<InvitedRole> claimInvitation(String codeHash) {
+    private Optional<AccountRole> claimInvitation(String codeHash) {
         var claimed = invitationRepository.claim(codeHash, clock.instant());
         return claimed == 0 ? Optional.empty() : Optional.of(invitationRepository.getRole(codeHash));
     }

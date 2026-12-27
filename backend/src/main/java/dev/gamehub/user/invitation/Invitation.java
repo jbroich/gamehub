@@ -1,5 +1,6 @@
 package dev.gamehub.user.invitation;
 
+import dev.gamehub.user.account.AccountRole;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -22,7 +23,7 @@ class Invitation {
     private String codeHash;
 
     @Enumerated(EnumType.STRING)
-    private InvitedRole role;
+    private AccountRole role;
 
     private Instant createdAt;
     private Instant expiresAt;
@@ -31,7 +32,7 @@ class Invitation {
 
     protected Invitation() {}
 
-    Invitation(InvitationCode code, InvitedRole role, int maxUses, Instant createdAt, Instant expiresAt) {
+    Invitation(InvitationCode code, AccountRole role, int maxUses, Instant createdAt, Instant expiresAt) {
         this.id = UUID.randomUUID();
         this.codeHash = code.calculateHash();
         this.role = role;
@@ -44,7 +45,7 @@ class Invitation {
         return id;
     }
 
-    InvitedRole getRole() {
+    AccountRole getRole() {
         return role;
     }
 

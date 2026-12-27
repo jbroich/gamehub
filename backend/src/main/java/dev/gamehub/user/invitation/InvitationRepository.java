@@ -1,5 +1,6 @@
 package dev.gamehub.user.invitation;
 
+import dev.gamehub.user.account.AccountRole;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +25,7 @@ interface InvitationRepository extends Repository<Invitation, UUID> {
     boolean isOpen(String codeHash, Instant now);
 
     @Query("select invitation.role from Invitation invitation where invitation.codeHash = :codeHash")
-    InvitedRole getRole(String codeHash);
+    AccountRole getRole(String codeHash);
 
     /** Of several requests at the same time, only as many get a 1 as there are uses left. */
     @Modifying

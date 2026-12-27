@@ -13,6 +13,8 @@ interface AppUserRepository extends Repository<AppUser, UUID> {
 
     List<AppUser> findByIdIn(Collection<UUID> ids);
 
+    List<AppUser> findByKeycloakSubjectIn(Collection<String> keycloakSubjects);
+
     Optional<AppUser> findByKeycloakSubject(String keycloakSubject);
 
     /** Does nothing if the user exists, even if both logins happen at the same time. */
