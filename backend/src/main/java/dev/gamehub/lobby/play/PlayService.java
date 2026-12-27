@@ -45,6 +45,10 @@ class PlayService {
 
     /** If the game is already starting or running, for example after a double click, returns that session. */
     StartedSession startGame(String keycloakSubject, UUID lobbyId) {
+        // Between two transactions, because it may ask an image registry.
+        transactionTemplate
+                .execute(transaction -> findGameToStart(keycloakSubject, lobbyId))
+                .ifPresent(gameDirectory::updateGame);
         for (var attempt = 0; attempt < MAX_START_ATTEMPTS; attempt++) {
             // Each attempt is a transaction of its own, because only its end releases the locks.
             var startedSession =
@@ -52,6 +56,12 @@ class PlayService {
             if (startedSession.isPresent()) return startedSession.get();
         }
         throw LobbyProblems.createLobbyNotReady("Players are still joining.");
+    }
+
+    /** Returns nothing if the game is already starting or running. Only the host may make the hub look for an update. */
+    private Optional<UUID> findGameToStart(String keycloakSubject, UUID lobbyId) {
+        var lobby = lobbyLocks.lockLobbyOfHost(lobbyId, userDirectory.getUserId(keycloakSubject));
+        return lobby.isInGame() ? Optional.empty() : Optional.of(lobby.getGameId());
     }
 
     /** Returns nothing if somebody joined between the locks on the members and the one on the lobby. */

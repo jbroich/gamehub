@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 
 import {
+  changeAutomaticUpdates,
   changeGameStatus,
   withdrawVersion,
   type GameDetails,
@@ -19,6 +20,7 @@ import { adminTexts, type Done } from "./texts";
 /** What the admin still has to confirm, and for which game. */
 type Question =
   | { about: "DISABLE"; slug: string }
+  | { about: "UPDATES"; slug: string }
   | { about: "WITHDRAW"; slug: string; version: VersionDetails };
 
 const findActiveVersion = (game: GameDetails) =>
@@ -27,7 +29,7 @@ const findActiveVersion = (game: GameDetails) =>
 /** Another version may have become active since the question was asked. */
 const isStillAsked = (question: Question | undefined, game: GameDetails) =>
   question?.slug === game.slug &&
-  (question.about === "DISABLE" ||
+  (question.about !== "WITHDRAW" ||
     question.version.id === findActiveVersion(game)?.id);
 
 export function AllGames({
@@ -44,6 +46,14 @@ export function AllGames({
   async function changeStatus(slug: string, status: GameStatus) {
     await change((csrf) => changeGameStatus(csrf, slug, status), {
       what: status === "DISABLED" ? "disabled" : "enabled",
+      subject: slug,
+    });
+    setQuestion(undefined);
+  }
+
+  async function changeUpdates(slug: string, enabled: boolean) {
+    await change((csrf) => changeAutomaticUpdates(csrf, slug, enabled), {
+      what: enabled ? "updatesOn" : "updatesOff",
       subject: slug,
     });
     setQuestion(undefined);
@@ -93,10 +103,24 @@ export function AllGames({
               }
               onEnable={() => void changeStatus(game.slug, "ACTIVE")}
               onWithdraw={() => askToWithdraw(game)}
+              onUpdatesOn={() =>
+                setQuestion({ about: "UPDATES", slug: game.slug })
+              }
+              onUpdatesOff={() => void changeUpdates(game.slug, false)}
             />
             {question && isStillAsked(question, game) && (
               <WideRow columnCount={headings.length}>
-                {question.about === "DISABLE" ? (
+                {question.about === "UPDATES" && (
+                  <Confirmation
+                    confirmLabel={texts.updatesOn}
+                    isRunning={isRunning}
+                    onConfirm={() => void changeUpdates(game.slug, true)}
+                    onCancel={() => setQuestion(undefined)}
+                  >
+                    {texts.updatesWarning(game.slug)}
+                  </Confirmation>
+                )}
+                {question.about === "DISABLE" && (
                   <Confirmation
                     confirmLabel={texts.disable}
                     isRunning={isRunning}
@@ -105,7 +129,8 @@ export function AllGames({
                   >
                     {texts.disableWarning(game.slug)}
                   </Confirmation>
-                ) : (
+                )}
+                {question.about === "WITHDRAW" && (
                   <WithdrawalConfirmation
                     game={game}
                     version={question.version.version}
@@ -129,16 +154,23 @@ function GameRow({
   onDisable,
   onEnable,
   onWithdraw,
+  onUpdatesOn,
+  onUpdatesOff,
 }: {
   game: GameDetails;
   isDisabled: boolean;
   onDisable: () => void;
   onEnable: () => void;
   onWithdraw: () => void;
+  onUpdatesOn: () => void;
+  onUpdatesOff: () => void;
 }) {
   const texts = useTexts(adminTexts);
   const isGameDisabled = game.status === "DISABLED";
   const statusAction = isGameDisabled ? texts.enable : texts.disable;
+  const updatesAction = game.automaticUpdates
+    ? texts.updatesOff
+    : texts.updatesOn;
   return (
     <tr>
       <th scope="row">{game.slug}</th>
@@ -147,6 +179,12 @@ function GameRow({
         <span className={isGameDisabled ? "badge rejected" : "badge"}>
           {texts.gameStatus[game.status]}
         </span>
+        {game.automaticUpdates && (
+          <>
+            {" "}
+            <span className="badge">{texts.automaticUpdates}</span>
+          </>
+        )}
       </td>
       <td>{game.activeVersion || texts.noActiveVersion}</td>
       <td>
@@ -169,6 +207,14 @@ function GameRow({
               {texts.withdraw}
             </button>
           )}
+          <button
+            type="button"
+            aria-label={`${updatesAction}: ${game.slug}`}
+            disabled={isDisabled}
+            onClick={game.automaticUpdates ? onUpdatesOff : onUpdatesOn}
+          >
+            {updatesAction}
+          </button>
         </div>
       </td>
     </tr>

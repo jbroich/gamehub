@@ -36,6 +36,8 @@ class ReviewController {
 
     record GameStatusChange(GameStatus status) {}
 
+    record AutomaticUpdatesChange(boolean enabled) {}
+
     @GetMapping(path = "/games", produces = MediaType.APPLICATION_JSON_VALUE)
     List<GameDetails> findAllGames() {
         return reviewService.findAllGames();
@@ -68,5 +70,11 @@ class ReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeGameStatus(@PathVariable String slug, @RequestBody GameStatusChange statusChange) {
         reviewService.changeGameStatus(slug, statusChange.status());
+    }
+
+    @PutMapping("/games/{slug}/automatic-updates")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeAutomaticUpdates(@PathVariable String slug, @RequestBody AutomaticUpdatesChange updatesChange) {
+        reviewService.changeAutomaticUpdates(slug, updatesChange.enabled());
     }
 }

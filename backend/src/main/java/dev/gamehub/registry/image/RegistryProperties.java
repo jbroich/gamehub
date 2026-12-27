@@ -33,6 +33,13 @@ public record RegistryProperties(
     public record ImageRegistry(
             @NotBlank String name, @NotNull URI apiUrl, URI tokenUrl) {}
 
+    /** Empty if the image can run everywhere it has to. */
+    public List<String> findMissingPlatforms(ResolvedImage image) {
+        return platforms.stream()
+                .filter(platform -> !image.platforms().contains(platform))
+                .toList();
+    }
+
     public Optional<ImageRegistry> findImageRegistry(String name) {
         return imageRegistries.stream()
                 .filter(imageRegistry -> imageRegistry.name().equals(name))

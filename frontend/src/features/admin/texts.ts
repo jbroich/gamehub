@@ -38,6 +38,11 @@ export const adminTexts = defineTexts(
       `${slug} verschwindet aus dem Katalog, und niemand kann neue Partien starten. Laufende Partien enden ganz normal. Du kannst das Spiel jederzeit wieder entsperren.`,
     enable: "Entsperren",
     withdraw: "Version zurückziehen",
+    automaticUpdates: "Automatische Updates",
+    updatesOn: "Updates automatisch übernehmen",
+    updatesOff: "Updates wieder freigeben müssen",
+    updatesWarning: (slug: string) =>
+      `Jede neue Runde von ${slug} nimmt dann das neueste Image, und niemand schaut es vorher an. Neue Versionen gelten sofort. Schalte das nur ein, wenn du dem Entwickler vertraust. Laufende Runden bleiben, wie sie sind.`,
 
     /** What has been done with a game or one of its versions. */
     done: {
@@ -46,6 +51,10 @@ export const adminTexts = defineTexts(
       withdrawn: (subject: string) => `${subject} ist zurückgezogen.`,
       disabled: (subject: string) => `${subject} ist gesperrt.`,
       enabled: (subject: string) => `${subject} ist entsperrt.`,
+      updatesOn: (subject: string) =>
+        `${subject} übernimmt Updates jetzt automatisch.`,
+      updatesOff: (subject: string) =>
+        `Updates von ${subject} brauchen wieder eine Freigabe.`,
     },
   },
   {
@@ -85,6 +94,11 @@ export const adminTexts = defineTexts(
       `${slug} leaves the catalog and nobody can start new sessions. Running sessions end normally. You can enable the game again at any time.`,
     enable: "Enable",
     withdraw: "Withdraw version",
+    automaticUpdates: "Automatic updates",
+    updatesOn: "Use updates automatically",
+    updatesOff: "Approve updates again",
+    updatesWarning: (slug: string) =>
+      `Every new session of ${slug} then uses the latest image, and nobody looks at it before. New versions apply right away. Only turn this on if you trust the developer. Running sessions stay as they are.`,
 
     done: {
       approved: (subject: string) => `${subject} is approved.`,
@@ -92,6 +106,10 @@ export const adminTexts = defineTexts(
       withdrawn: (subject: string) => `${subject} is withdrawn.`,
       disabled: (subject: string) => `${subject} is disabled.`,
       enabled: (subject: string) => `${subject} is enabled.`,
+      updatesOn: (subject: string) =>
+        `${subject} now uses updates automatically.`,
+      updatesOff: (subject: string) =>
+        `Updates of ${subject} need an approval again.`,
     },
   },
 );

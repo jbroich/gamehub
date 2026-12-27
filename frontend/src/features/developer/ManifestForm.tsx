@@ -9,9 +9,11 @@ import { developerTexts } from "./texts";
 
 export function ManifestForm({
   slug,
+  isApprovalNeeded,
   reload,
 }: {
   slug: string;
+  isApprovalNeeded: boolean;
   reload: () => Promise<void>;
 }) {
   const texts = useTexts(developerTexts);
@@ -95,7 +97,11 @@ export function ManifestForm({
         </button>
       </div>
       {isRunning && <p role="status">{texts.submitting}</p>}
-      {isSubmitted && <p role="status">{texts.submitted}</p>}
+      {isSubmitted && (
+        <p role="status">
+          {isApprovalNeeded ? texts.submitted : texts.submittedAndActive}
+        </p>
+      )}
     </form>
   );
 }

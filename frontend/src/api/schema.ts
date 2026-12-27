@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/games/{slug}/automatic-updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeAutomaticUpdates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/games/{slug}/status": {
         parameters: {
             query?: never;
@@ -509,6 +525,9 @@ export interface components {
             password: string;
             username: string;
         };
+        AutomaticUpdatesChange: {
+            enabled: boolean;
+        };
         CatalogGame: {
             description: string;
             developerName?: string;
@@ -537,12 +556,15 @@ export interface components {
         };
         GameDetails: {
             activeVersion: string;
+            automaticUpdates: boolean;
             description: string;
             developerName?: string;
             hasImage: boolean;
             slug: string;
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
+            /** @enum {string} */
+            updateProblem?: "IMAGE_MISSING" | "PLATFORM_MISSING";
             versions: components["schemas"]["VersionDetails"][];
         };
         GameEntry: {
@@ -714,6 +736,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GameDetails"][];
                 };
+            };
+        };
+    };
+    changeAutomaticUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomaticUpdatesChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

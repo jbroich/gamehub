@@ -245,6 +245,20 @@ describe("the page of a game", () => {
     ).toBeInTheDocument();
   });
 
+  test("automatic updates explain what they do and what is wrong", async () => {
+    startHubWith(
+      createGameDetails({
+        automaticUpdates: true,
+        updateProblem: "PLATFORM_MISSING",
+      }),
+    );
+    openPage(gamePath);
+    expect(
+      await screen.findByText(/the next session uses it/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/does not run everywhere/)).toBeInTheDocument();
+  });
+
   test("a disabled game explains what that means", async () => {
     startHubWith(createGameDetails({ status: "DISABLED" }));
     openPage(gamePath);
@@ -398,6 +412,19 @@ describe("submitting a version", () => {
     expect(screen.getByLabelText("Manifest (JSON)")).toHaveValue("");
     const row = screen.getByRole("row", { name: /1\.0\.0/ });
     expect(row).toHaveTextContent("Waiting for approval");
+  });
+
+  test("with automatic updates, it applies right away", async () => {
+    const hub = startHubWith(createGameDetails({ automaticUpdates: true }));
+    hub.answers[submitCall] = () =>
+      Response.json(createVersion({ status: "APPROVED" }), { status: 201 });
+    openPage(gamePath);
+    await findButton("Submit");
+    enter("Manifest (JSON)", JSON.stringify(manifest));
+    fireEvent.click(getButton("Submit"));
+    expect(
+      await screen.findByText(/The next session uses this version/),
+    ).toBeInTheDocument();
   });
 
   test("a file fills the form", async () => {

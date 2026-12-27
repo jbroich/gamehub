@@ -34,6 +34,9 @@ export function GameState({ game }: { game: GameDetails }) {
           {texts.latestSubmitted(latestVersion.version)}
         </p>
       )}
+      {game.updateProblem && (
+        <p className="error">{texts.updateProblems[game.updateProblem]}</p>
+      )}
     </>
   );
 }

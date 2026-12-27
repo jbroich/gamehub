@@ -28,6 +28,8 @@ public interface GameVersionRepository extends Repository<GameVersion, UUID> {
     /** The version approved last comes first. */
     List<GameVersion> findByGameIdAndStatusOrderByReviewedAtDesc(UUID gameId, VersionStatus status);
 
+    List<GameVersion> findByGameIdAndImageDigest(UUID gameId, String imageDigest);
+
     @Modifying
     @Query("update GameVersion version set version.submittedBy = null where version.submittedBy = :userId")
     void removeSubmitter(UUID userId);

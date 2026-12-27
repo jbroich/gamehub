@@ -109,7 +109,10 @@ class DeveloperGameService {
         imageRepository.save(new GameImage(game.getId(), previewImage, clock.instant()));
     }
 
-    /** Asks the image registry between two transactions, because it may take a while to answer. */
+    /**
+     * Asks the image registry between two transactions, because it may take a while to answer. With automatic updates,
+     * the version is approved right away.
+     */
     VersionDetails submitVersion(String keycloakSubject, String slug, JsonNode manifestContent) {
         var userId = userDirectory.getUserId(keycloakSubject);
         var game = requireOwner(gameRepository.findBySlug(slug).orElseThrow(GameProblems::createGameNotFound), userId);
@@ -122,7 +125,14 @@ class DeveloperGameService {
                 throw createVersionExists();
             }
             var version = new GameVersion(lockedGame.getId(), manifest, imageDigest, userId, clock.instant());
-            return VersionDetails.describe(versionRepository.saveAndFlush(version));
+            if (!lockedGame.hasAutomaticUpdates()) {
+                return VersionDetails.describe(versionRepository.saveAndFlush(version));
+            }
+            version.approveAutomatically(clock.instant());
+            versionRepository.saveAndFlush(version);
+            lockedGame.setUpdateProblem(null);
+            lockedGame.activateVersion(version.getId());
+            return VersionDetails.describe(version);
         });
     }
 
@@ -151,9 +161,7 @@ class DeveloperGameService {
         var image = imageRegistryClient
                 .resolveImage(manifest.parseImageReference())
                 .orElseThrow(() -> GameProblems.createManifestInvalid("image", "does not exist or is not public"));
-        var missingPlatforms = registryProperties.platforms().stream()
-                .filter(platform -> !image.platforms().contains(platform))
-                .toList();
+        var missingPlatforms = registryProperties.findMissingPlatforms(image);
         if (!missingPlatforms.isEmpty()) {
             throw GameProblems.createManifestInvalid(
                     "image", "does not support " + String.join(", ", missingPlatforms));

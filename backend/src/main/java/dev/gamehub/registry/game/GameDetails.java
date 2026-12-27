@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param developerName null once the developer deleted their account
  * @param activeVersion the version that is played, or empty if there is none
+ * @param automaticUpdates whether new images and new versions need no approval
+ * @param updateProblem why the latest image is not used, or null if there is nothing wrong with it
  * @param versions the version submitted last comes first
  */
 public record GameDetails(
@@ -17,4 +19,6 @@ public record GameDetails(
         boolean hasImage,
         GameStatus status,
         String activeVersion,
+        boolean automaticUpdates,
+        @Nullable UpdateProblem updateProblem,
         List<VersionDetails> versions) {}

@@ -219,6 +219,23 @@ A very small game in a third language, in its own repository.
 - [ ] Failure cases checked: pod deleted, hub restarted, heartbeat missing, quota exhausted
 - [ ] After ten sessions there are no orphaned resources
 
+### 6.5 Automatic updates (S), after 6.2
+Friends improve their games while the group plays them. Requested by the project owner after the first evening with a second game.
+- [x] An admin can turn on automatic updates for a single game
+- [x] The next session then uses the latest image behind the tag, without a submission or approval
+- [x] Running sessions keep their image
+- [x] An image that cannot be used does not stop anybody from playing, and the developer sees why
+- [ ] A developer updated their game this way on the VPS
+
+### 6.6 Ending sessions (S), after 6.2
+- [ ] A running session ends when the last player leaves the lobby
+- [ ] Admins see all running sessions and can cancel each of them
+
+### 6.7 Roles for invitations (S), after 6.2
+- [ ] An admin chooses whether an invitation is for a player, a developer or an admin
+- [ ] The new account has this role right away
+- [ ] The hub cannot give more rights in Keycloak than that
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |

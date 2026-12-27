@@ -49,10 +49,19 @@ The manifest describes one version of your game. You submit it to the hub, and a
 
 - All fields are required, unknown fields are rejected.
 - `id` never changes. Every submission needs a new `version`.
-- `image` contains the registry and a tag. Allowed are `ghcr.io`, `docker.io` and `quay.io`. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version.
+- `image` contains the registry and a tag. Allowed are `ghcr.io`, `docker.io` and `quay.io`. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version, unless an admin has turned on [automatic updates](#automatic-updates) for your game.
 - Use a new tag for every version and do not delete old images. If a version has to be withdrawn, the one before it takes over, but only if its image still exists.
 - `cpu` is given in thousandths of a core, `memory` in mebibytes. Both are hard limits. A game may currently use at most `1000m` and `512Mi`.
 - A session that exceeds `maxSessionDurationMinutes` is aborted without a result. The maximum is 240.
+
+### Automatic Updates
+
+An admin who trusts you can turn on automatic updates for your game. Your page in the hub tells you whether they are on. Then you do not need an approval anymore:
+
+- Push a new image under **the same tag** as in your manifest, for example `latest`. The next session uses it, sessions that are already running keep their image.
+- The new image has to be public and support both platforms, like every other one. Otherwise the game continues with the previous image, and your page in the hub tells you why.
+- If something in the manifest changes, such as the number of players or the tag, submit a new version. It applies right away.
+- If an image turns out to be broken, withdraw its version. The one before it takes over, until you push the next image.
 
 ## Environment Variables
 
