@@ -86,7 +86,7 @@ flowchart LR
 | `auth.example.com` | Keycloak, shared by all projects, realm `gamehub`. Only the pages for players, the administration needs an SSH tunnel |
 | `gs-<sessionId>.play.example.com` | One game instance per session |
 
-`example.com` is a placeholder, all addresses are configurable. `*.play.example.com` needs a wildcard DNS record and a wildcard certificate. cert-manager issues it through DNS-01. It is Traefik's default certificate, so games never get access to the private key.
+`example.com` is a placeholder, all addresses are configurable. `*.play.example.com` needs a wildcard DNS record and a wildcard certificate. cert-manager issues it through DNS-01. It is Traefik's default certificate, so games never get access to the private key. Whoever opens the hub without HTTPS is sent to the encrypted address.
 
 ### Versions
 
@@ -710,18 +710,18 @@ Platform and games share one server. If it fails, all running sessions end. This
 
 The VPS has 4 vCPUs (x86_64), 8 GB of RAM and 125 GB of disk space. It also runs other small projects.
 
-**Memory requirements**, measured in work package 0.3 without load:
+**Memory requirements**, measured on the VPS in work package 6.2, with everything running but without a game:
 
 | Component | RAM |
 |---|---|
-| In use before the GameHub: operating system, K3s, Traefik, Argo CD, other projects | 2.6 GB |
+| Operating system, K3s, Traefik, Argo CD, other projects | 3.5 GB |
 | cert-manager | 0.1 GB |
-| Keycloak | 1.0 GB, at most 1.25 GB |
-| Hub | 0.45 GB |
-| PostgreSQL, one database | 0.06 GB |
-| **Total without games** | **about 4.2 GB** |
+| Keycloak | 0.7 GB, at most 1.25 GB |
+| Hub | 0.5 GB, at most 0.75 GB |
+| PostgreSQL, two databases | 0.1 GB, at most 0.5 GB |
+| **Total without games** | **4.9 GB** |
 
-This leaves room for a 2 GB quota for games, at most eight sessions of 256 MB each, and a reserve of 1.5 GB for load. 6.1 and 6.2 measure Keycloak and the hub again on the VPS.
+This leaves 2.9 GB: 2 GB for games, which is at most eight sessions of 256 MB each, and a reserve of 0.9 GB. The platform alone may still grow by about 1.2 GB. So with eight sessions and a platform at its limit, memory runs out and games end early. A bigger server or a smaller quota helps if that ever happens.
 
 - **Platform priority:** Keycloak, the databases and the hub get the `PriorityClass` `platform` and never use more memory than they have reserved. So games go first if the server runs out of it. The quota limits what games may use in total.
 - **Firewall:** Only ports 80 and 443 are public. SSH with keys only. The Kubernetes API (6443) and Argo CD are only reachable through a VPN, an SSH tunnel or fixed IP addresses.
