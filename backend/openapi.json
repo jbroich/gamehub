@@ -275,6 +275,61 @@
         "type" : "object"
       },
       "JsonNode" : { },
+      "Leaderboard" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LeaderboardEntry"
+            },
+            "type" : "array"
+          },
+          "games" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RankedGame"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "entries", "games" ],
+        "type" : "object"
+      },
+      "LeaderboardEntry" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "points" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rank" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "wins" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "you" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "displayName", "points", "rank", "sessions", "wins", "you" ],
+        "type" : "object"
+      },
+      "LeaderboardVisibility" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ],
+        "type" : "object"
+      },
       "LobbyCreation" : {
         "properties" : {
           "gameSlug" : {
@@ -490,6 +545,18 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "RankedGame" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ],
         "type" : "object"
       },
       "ReadyChange" : {
@@ -1294,6 +1361,77 @@
           }
         },
         "tags" : [ "invitation-controller" ]
+      }
+    },
+    "/api/v1/leaderboard" : {
+      "get" : {
+        "operationId" : "getLeaderboard",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "MONTH", "ALL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "gameSlug",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Leaderboard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "leaderboard-controller" ]
+      }
+    },
+    "/api/v1/leaderboard/me" : {
+      "get" : {
+        "operationId" : "getVisibility",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardVisibility"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "leaderboard-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeVisibility",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeaderboardVisibility"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "leaderboard-controller" ]
       }
     },
     "/api/v1/lobbies" : {

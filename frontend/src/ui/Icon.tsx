@@ -36,6 +36,9 @@ const symbols = {
       <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 4 5" />
     </>
   ),
+  trophy: (
+    <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 5 4.5 5.500M17 5h4q0 5-4.500 5.500M12 14v4m-4 3h8m-6-3h4" />
+  ),
   addPerson: (
     <>
       <circle cx="9" cy="8" r="3.5" />

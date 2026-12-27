@@ -509,6 +509,12 @@ textarea {
   }
 }
 
+/* Admins who are developers see the most links. Otherwise their name would slip into a second line. */
+@media (width < 90rem) {
+  .header nav:has(a:nth-child(7)) svg {
+    display: none;
+  }
+}
 @media (width < 69rem) {
   .header {
     gap: var(--space-3) var(--space-4);
@@ -699,6 +705,46 @@ textarea.code {
 /* Only gets the focus so that keyboard and screen readers continue there. */
 .result:focus {
   outline: none;
+}
+
+.leaderboard {
+  max-width: var(--text-width);
+}
+
+.periods button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.leaderboard table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leaderboard th,
+.leaderboard td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+}
+
+/* A long name must not push the numbers off a narrow screen. */
+.leaderboard tbody th {
+  overflow-wrap: anywhere;
+}
+
+.leaderboard thead th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.leaderboard .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard .you {
+  background: var(--color-surface-raised);
 }
 
 .wide-table {

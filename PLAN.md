@@ -215,9 +215,11 @@ A very small game in a third language, in its own repository.
 - [ ] Findings have been incorporated, after which contract v1 is frozen
 
 ### 6.4 MVP acceptance (M), after 6.3
-- [ ] All eleven steps below run in the cluster
-- [ ] Failure cases checked: pod deleted, hub restarted, heartbeat missing, quota exhausted
-- [ ] After ten sessions there are no orphaned resources
+- [x] All eleven steps below run in the cluster
+- [x] Failure cases checked: pod deleted, hub restarted, heartbeat missing, quota exhausted
+- [x] After ten sessions there are no orphaned resources
+
+The project owner went through the steps on the VPS. The failure cases run in a K3s with the same manifests, see `scripts/test-failures.sh` in `gitops`, which every change there repeats. What is left of the acceptance is the feedback from 6.3.
 
 ### 6.5 Automatic updates (S), after 6.2
 Friends improve their games while the group plays them. Requested by the project owner after the first evening with a second game.
@@ -225,7 +227,7 @@ Friends improve their games while the group plays them. Requested by the project
 - [x] The next session then uses the latest image behind the tag, without a submission or approval
 - [x] Running sessions keep their image
 - [x] An image that cannot be used does not stop anybody from playing, and the developer sees why
-- [ ] A developer updated their game this way on the VPS
+- [x] A developer updated their game this way on the VPS
 
 ### 6.6 Ending sessions (S), after 6.2
 - [x] A running session ends when the last player leaves the lobby
@@ -253,6 +255,24 @@ If players only close the game without leaving the lobby, the game itself decide
 - [x] The admin never learns the new password
 - [x] All logins of the account end, and a lock after too many wrong passwords is lifted
 
+## Phase 7: Comparing and Collecting
+
+Requested by the project owner after the first evenings.
+
+### 7.1 Leaderboards (M), after 6.2
+- [x] One leaderboard for all games and one for each game, for this month and all time
+- [x] A point for each beaten opponent, sessions from before count as well
+- [x] Only visible with an account, and everybody can hide themselves
+
+### 7.2 Achievements of the hub (M), after 7.1
+- [ ] Players get achievements that work for every game, such as the first win
+- [ ] They see them after a session and in their profile
+
+### 7.3 Achievements of games (M), after 7.2
+An optional addition to contract v1, approved by the project owner.
+- [ ] A game lists its achievements in the manifest and reports them together with the result
+- [ ] Games without achievements need no change
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |
@@ -276,12 +296,10 @@ In the suggested order, to be broken down after acceptance:
 1. Developer Portal: overview of own sessions and access to logs
 2. Public lobbies
 3. Friends list and direct invitations
-4. Statistics and leaderboards
-5. Starter repository, followed by an optional Java SDK
-6. Achievements, which require an extension of the contract
-7. Copying images to our own registry and preloading them on the nodes
-8. Multiple hub replicas
-9. A more playful user interface, for example a 3D lobby or a 3D game selection
+4. Starter repository, followed by an optional Java SDK
+5. Copying images to our own registry and preloading them on the nodes
+6. Multiple hub replicas
+7. A more playful user interface, for example a 3D lobby or a 3D game selection
 
 ## Progress
 
@@ -294,4 +312,5 @@ In the suggested order, to be broken down after acceptance:
 | 3 | Done |
 | 4 | Done |
 | 5 | Done |
-| 6 | In progress: 6.1 and 6.2 done |
+| 6 | In progress: everything done except for 6.3 |
+| 7 | In progress: 7.1 done |

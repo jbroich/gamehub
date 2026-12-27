@@ -17,7 +17,8 @@ class ModuleBoundariesTest {
         var modules = ApplicationModules.of(GameHubApplication.class);
 
         assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
-                .containsExactlyInAnyOrder("user", "registry", "lobby", "session", "orchestrator", "platform");
+                .containsExactlyInAnyOrder(
+                        "user", "registry", "lobby", "session", "orchestrator", "statistics", "platform");
         modules.verify();
     }
 

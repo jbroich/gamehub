@@ -13,6 +13,8 @@ export type VersionDetails = Schemas["VersionDetails"];
 export type ReviewedVersion = Schemas["ReviewedVersion"];
 export type ActiveSession = Schemas["ActiveSession"];
 export type AccountDetails = Schemas["AccountDetails"];
+export type Leaderboard = Schemas["Leaderboard"];
+export type LeaderboardPeriod = "MONTH" | "ALL";
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
@@ -314,6 +316,30 @@ export async function redeemInvitation(
   creation: Schemas["AccountCreation"],
 ): Promise<void> {
   await callHub("POST", "/invitations/redeem", undefined, creation);
+}
+
+/** @param gameSlug empty for all games together */
+export function getLeaderboard(
+  period: LeaderboardPeriod,
+  gameSlug: string,
+): Promise<Leaderboard> {
+  const query = new URLSearchParams({ period });
+  if (gameSlug) query.set("gameSlug", gameSlug);
+  return readFromHub(`/leaderboard?${query.toString()}`);
+}
+
+export async function isHiddenFromLeaderboards(): Promise<boolean> {
+  const visibility: Schemas["LeaderboardVisibility"] =
+    await readFromHub("/leaderboard/me");
+  return visibility.hidden;
+}
+
+export async function changeVisibility(
+  csrf: Csrf,
+  hidden: boolean,
+): Promise<void> {
+  const visibility: Schemas["LeaderboardVisibility"] = { hidden };
+  await callHub("PUT", "/leaderboard/me", csrf, visibility);
 }
 
 const createLobbyPath = (lobbyId: string) => `/lobbies/${lobbyId}`;

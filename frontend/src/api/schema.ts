@@ -372,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboard/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVisibility"];
+        put: operations["changeVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lobbies": {
         parameters: {
             query?: never;
@@ -718,6 +750,25 @@ export interface components {
             role: "PLAYER" | "DEVELOPER" | "ADMIN";
         };
         JsonNode: unknown;
+        Leaderboard: {
+            entries: components["schemas"]["LeaderboardEntry"][];
+            games: components["schemas"]["RankedGame"][];
+        };
+        LeaderboardEntry: {
+            displayName: string;
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            rank: number;
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int32 */
+            wins: number;
+            you: boolean;
+        };
+        LeaderboardVisibility: {
+            hidden: boolean;
+        };
         LobbyCreation: {
             gameSlug: string;
             leaveCurrentLobby?: boolean;
@@ -796,6 +847,10 @@ export interface components {
             displayName?: string;
             /** @enum {string} */
             language?: "DE" | "EN";
+        };
+        RankedGame: {
+            name: string;
+            slug: string;
         };
         ReadyChange: {
             ready: boolean;
@@ -1407,6 +1462,71 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccountCreation"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLeaderboard: {
+        parameters: {
+            query: {
+                period: "MONTH" | "ALL";
+                gameSlug?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Leaderboard"];
+                };
+            };
+        };
+    };
+    getVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardVisibility"];
+                };
+            };
+        };
+    };
+    changeVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaderboardVisibility"];
             };
         };
         responses: {

@@ -19,6 +19,7 @@ const layoutTexts = defineTexts(
     games: "Spiele",
     favorites: "Favoriten",
     lobby: "Lobby",
+    leaderboard: "Rangliste",
     developer: "Meine Spiele",
     admin: "Freigaben",
     people: "Leute",
@@ -32,6 +33,7 @@ const layoutTexts = defineTexts(
     games: "Games",
     favorites: "Favorites",
     lobby: "Lobby",
+    leaderboard: "Leaderboard",
     developer: "My games",
     admin: "Approvals",
     people: "People",
@@ -129,10 +131,16 @@ export function Layout() {
             {texts.favorites}
           </Link>
           {login.state === "LOGGED_IN" && (
-            <NavLink to="/lobby">
-              <Icon name="people" />
-              {texts.lobby}
-            </NavLink>
+            <>
+              <NavLink to="/lobby">
+                <Icon name="people" />
+                {texts.lobby}
+              </NavLink>
+              <NavLink to="/leaderboard">
+                <Icon name="trophy" />
+                {texts.leaderboard}
+              </NavLink>
+            </>
           )}
           {roles.includes("DEVELOPER") && (
             <NavLink to="/developer">
