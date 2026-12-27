@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 
+import { AchievementsPage } from "./features/achievements/AchievementsPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { CatalogPage } from "./features/catalog/CatalogPage";
 import { GamePage } from "./features/catalog/GamePage";
@@ -33,6 +34,7 @@ export function App({
               <Route path="games/:slug" element={<GamePage />} />
               <Route path="join/:inviteCode" element={<JoinPage />} />
               <Route path="lobby" element={<LobbyPage leaveTo={leaveTo} />} />
+              <Route path="achievements" element={<AchievementsPage />} />
               <Route path="leaderboard" element={<LeaderboardPage />} />
               <Route path="developer" element={<DeveloperPage />} />
               <Route

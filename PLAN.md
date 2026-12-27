@@ -265,13 +265,21 @@ Requested by the project owner after the first evenings.
 - [x] Only visible with an account, and everybody can hide themselves
 
 ### 7.2 Achievements of the hub (M), after 7.1
-- [ ] Players get achievements that work for every game, such as the first win
-- [ ] They see them after a session and in their profile
+- [x] Players get achievements that work for every game, such as the first win
+- [x] They see them after a session and on a page of their own, also what is still missing
+- [x] Sessions and achievements bring volts, the currency for the shop
+- [x] Sessions from before count as well
 
 ### 7.3 Achievements of games (M), after 7.2
 An optional addition to contract v1, approved by the project owner.
 - [ ] A game lists its achievements in the manifest and reports them together with the result
 - [ ] Games without achievements need no change
+
+### 7.4 Shop (L), after 7.2
+Everything is only decoration, nobody gets an advantage in a game. Never for real money.
+- [ ] Players buy pictures of the robot, frames, colors for their name and titles with volts
+- [ ] Some things only come with an achievement
+- [ ] Others see them in the lobby, the leaderboards and after a session
 
 ## Coverage of the MVP Steps
 
@@ -313,4 +321,4 @@ In the suggested order, to be broken down after acceptance:
 | 4 | Done |
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
-| 7 | In progress: 7.1 done |
+| 7 | In progress: 7.1 and 7.2 done |

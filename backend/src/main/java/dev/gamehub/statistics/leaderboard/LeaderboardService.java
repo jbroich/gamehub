@@ -5,17 +5,15 @@ import dev.gamehub.registry.GameSummary;
 import dev.gamehub.session.CompletedSession;
 import dev.gamehub.session.SessionHistory;
 import dev.gamehub.statistics.leaderboard.Standings.Standing;
+import dev.gamehub.statistics.result.PlayerCalendar;
 import dev.gamehub.user.AccountDeleted;
 import dev.gamehub.user.UserDirectory;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,29 +23,25 @@ import org.springframework.transaction.annotation.Transactional;
  * milliseconds, and there is no second copy that could be wrong. See ADR 025.
  */
 @Service
-@EnableConfigurationProperties(LeaderboardProperties.class)
 class LeaderboardService {
 
     private final SessionHistory sessionHistory;
     private final HiddenPlayerRepository hiddenPlayerRepository;
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
-    private final LeaderboardProperties properties;
-    private final Clock clock;
+    private final PlayerCalendar calendar;
 
     LeaderboardService(
             SessionHistory sessionHistory,
             HiddenPlayerRepository hiddenPlayerRepository,
             GameDirectory gameDirectory,
             UserDirectory userDirectory,
-            LeaderboardProperties properties,
-            Clock clock) {
+            PlayerCalendar calendar) {
         this.sessionHistory = sessionHistory;
         this.hiddenPlayerRepository = hiddenPlayerRepository;
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
-        this.properties = properties;
-        this.clock = clock;
+        this.calendar = calendar;
     }
 
     enum Period {
@@ -91,11 +85,7 @@ class LeaderboardService {
     private Instant findStart(Period period) {
         return switch (period) {
             case ALL -> Instant.EPOCH;
-            case MONTH ->
-                LocalDate.ofInstant(clock.instant(), properties.timeZone())
-                        .withDayOfMonth(1)
-                        .atStartOfDay(properties.timeZone())
-                        .toInstant();
+            case MONTH -> calendar.getStartOfMonth();
         };
     }
 

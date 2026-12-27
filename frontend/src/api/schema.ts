@@ -564,6 +564,22 @@ export interface paths {
         patch: operations["changeProfile"];
         trace?: never;
     };
+    "/api/v1/me/achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAchievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/lobby": {
         parameters: {
             query?: never;
@@ -572,6 +588,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getCurrentLobby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReward"];
         put?: never;
         post?: never;
         delete?: never;
@@ -660,6 +692,23 @@ export interface components {
             role: "PLAYER" | "DEVELOPER" | "ADMIN";
             username: string;
             you: boolean;
+        };
+        AchievementDetails: {
+            /** Format: date-time */
+            achievedAt?: string;
+            /** @enum {string} */
+            achievement: "FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS";
+            /** Format: int32 */
+            progress: number;
+            /** Format: int32 */
+            target: number;
+            /** Format: int32 */
+            volts: number;
+        };
+        Achievements: {
+            achievements: components["schemas"]["AchievementDetails"][];
+            /** Format: int32 */
+            volts: number;
         };
         ActiveSession: {
             /** Format: date-time */
@@ -879,6 +928,11 @@ export interface components {
             results: components["schemas"]["ParticipantResult"][];
             /** @enum {string} */
             status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
+        };
+        SessionReward: {
+            newAchievements: ("FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS")[];
+            /** Format: int32 */
+            volts: number;
         };
         StartedSession: {
             /** Format: uuid */
@@ -1804,6 +1858,26 @@ export interface operations {
             };
         };
     };
+    getAchievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Achievements"];
+                };
+            };
+        };
+    };
     getCurrentLobby: {
         parameters: {
             query?: never;
@@ -1820,6 +1894,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LobbyDetails"];
+                };
+            };
+        };
+    };
+    getReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionReward"];
                 };
             };
         };

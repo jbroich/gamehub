@@ -24,6 +24,7 @@ const layoutTexts = defineTexts(
     admin: "Freigaben",
     people: "Leute",
     profile: "Profil",
+    achievements: "Erfolge",
     language: "Sprache",
   },
   {
@@ -38,6 +39,7 @@ const layoutTexts = defineTexts(
     admin: "Approvals",
     people: "People",
     profile: "Profile",
+    achievements: "Achievements",
     language: "Language",
   },
 );
@@ -201,6 +203,16 @@ export function Layout() {
                     {[...login.profile.displayName][0]}
                   </span>
                   <span>{texts.profile}</span>
+                </NavLink>
+                <NavLink
+                  className="profile-link"
+                  to="/achievements"
+                  onClick={() => {
+                    if (account.current) account.current.open = false;
+                  }}
+                >
+                  <Icon name="bolt" />
+                  <span>{texts.achievements}</span>
                 </NavLink>
                 <button
                   className="logout"

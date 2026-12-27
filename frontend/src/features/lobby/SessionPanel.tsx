@@ -1,6 +1,7 @@
 import type { LobbyDetails, SessionDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { ErrorMessage } from "../../ui/states";
+import { SessionReward } from "../achievements/SessionReward";
 import { CancelGame } from "./CancelGame";
 import { playTexts } from "./playTexts";
 import { SessionResults } from "./SessionResults";
@@ -23,6 +24,9 @@ export function SessionPanel({
   const texts = useTexts(playTexts);
   const you = lobby.members.find((member) => member.you);
   const { canEnter, isEntering, error, enter } = gameEntry;
+  const tookPart = session.results.some(
+    ({ userId }) => userId !== undefined && userId === you?.userId,
+  );
   const isActive =
     session.status === "STARTING" || session.status === "RUNNING";
 
@@ -36,6 +40,9 @@ export function SessionPanel({
       />
       {session.status === "COMPLETED" && (
         <SessionResults results={session.results} yourUserId={you?.userId} />
+      )}
+      {session.status === "COMPLETED" && tookPart && (
+        <SessionReward key={session.id} sessionId={session.id} />
       )}
       {error && <ErrorMessage error={error} />}
       {isActive && (

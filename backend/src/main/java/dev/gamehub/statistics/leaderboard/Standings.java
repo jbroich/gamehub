@@ -1,6 +1,7 @@
 package dev.gamehub.statistics.leaderboard;
 
 import dev.gamehub.session.CompletedSession;
+import dev.gamehub.statistics.result.PlayerResult;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -36,23 +37,14 @@ class Standings {
     static List<Standing> calculate(List<CompletedSession> sessions) {
         Map<UUID, Standing> standingsByUserId = new HashMap<>();
         for (var session : sessions) {
-            // Nobody to compare with.
-            if (session.players().size() < 2) continue;
+            if (!PlayerResult.isCounted(session)) continue;
             for (var player : session.players()) {
                 if (player.userId() == null) continue;
-                var standing = describeSession(session, player);
+                var result = PlayerResult.describe(session, player);
+                var standing = new Standing(player.userId(), result.beatenPlayers(), result.isWin() ? 1 : 0, 1);
                 standingsByUserId.merge(player.userId(), standing, Standing::add);
             }
         }
         return standingsByUserId.values().stream().sorted(Standing.BEST_FIRST).toList();
-    }
-
-    /** Opponents without an account count as well, because they were beaten all the same. */
-    private static Standing describeSession(CompletedSession session, CompletedSession.PlacedPlayer player) {
-        var beatenPlayers = (int) session.players().stream()
-                .filter(opponent -> opponent.placement() > player.placement())
-                .count();
-        var hasWon = player.placement() == 1 && beatenPlayers > 0;
-        return new Standing(player.userId(), beatenPlayers, hasWon ? 1 : 0, 1);
     }
 }

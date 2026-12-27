@@ -16,6 +16,7 @@ import { playTexts } from "./playTexts";
 const startCall = "POST /lobbies/lobby-1/start";
 const entryCall = "POST /sessions/session-1/ticket";
 const cancelCall = "POST /sessions/session-1/cancel";
+const rewardCall = "GET /me/rewards/session-1";
 const gameAddress = "http://gs-1.play.localhost:8088/#gamehub_ticket=code";
 
 type Participation = LobbyMember["participation"];
@@ -61,6 +62,8 @@ async function openLobby(
   hub.answers[startCall] = () =>
     Response.json({ id: "session-1", status: "STARTING" }, { status: 202 });
   hub.answers[cancelCall] = createEmptyAnswer;
+  hub.answers[rewardCall] = () =>
+    Response.json({ volts: 65, newAchievements: ["FIRST_WIN"] });
   const lobbySocket = startLobbySocket(lobby);
   const { leaveTo } = openPage("/lobby", { isStrict });
   await screen.findByRole("heading", { name: /^Members/ });
@@ -313,6 +316,34 @@ describe("after a game", () => {
     ]);
     // The next game can start right away.
     expect(getButton("Start game")).toBeEnabled();
+  });
+
+  const createResult = (name: string) => ({
+    userId: `id-of-${name}`,
+    displayName: name,
+    placement: 1,
+    finished: true,
+  });
+
+  test("players see what it brought them", async () => {
+    await openLobby({
+      session: createSession({
+        status: "COMPLETED",
+        results: [createResult("mia"), createResult("jonas")],
+      }),
+    });
+    expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
+    expect(screen.getByText("First win")).toBeInTheDocument();
+  });
+
+  test("whoever only watched the lobby gets nothing", async () => {
+    const { hub } = await openLobby({
+      session: createSession({
+        status: "COMPLETED",
+        results: [createResult("jonas"), createResult("lea")],
+      }),
+    });
+    expect(hub.calls).not.toContain(rewardCall);
   });
 
   test.each(Object.entries(playTexts.EN.endReasons))(
