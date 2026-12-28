@@ -32,6 +32,9 @@ class MembershipController {
     /** @param leaveCurrentLobby null is the same as false */
     record LobbyEntry(String inviteCode, @Nullable Boolean leaveCurrentLobby) {}
 
+    /** @param leaveCurrentLobby null is the same as false */
+    record PublicLobbyEntry(@Nullable Boolean leaveCurrentLobby) {}
+
     record ReadyChange(boolean ready) {}
 
     @PostMapping(path = "/lobbies", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -45,6 +48,13 @@ class MembershipController {
     LobbyDetails joinLobby(Authentication authentication, @RequestBody LobbyEntry lobbyEntry) {
         var mayLeaveCurrentLobby = Boolean.TRUE.equals(lobbyEntry.leaveCurrentLobby());
         return membershipService.joinLobby(authentication.getName(), lobbyEntry.inviteCode(), mayLeaveCurrentLobby);
+    }
+
+    @PostMapping(path = "/lobbies/{lobbyId}/join", produces = MediaType.APPLICATION_JSON_VALUE)
+    LobbyDetails joinPublicLobby(
+            Authentication authentication, @PathVariable UUID lobbyId, @RequestBody PublicLobbyEntry lobbyEntry) {
+        var mayLeaveCurrentLobby = Boolean.TRUE.equals(lobbyEntry.leaveCurrentLobby());
+        return membershipService.joinPublicLobby(authentication.getName(), lobbyId, mayLeaveCurrentLobby);
     }
 
     @GetMapping(path = "/me/lobby", produces = MediaType.APPLICATION_JSON_VALUE)

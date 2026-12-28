@@ -32,6 +32,15 @@ public interface LobbyRepository extends Repository<Lobby, UUID> {
             "select key(member) from Lobby lobby join lobby.members member where lobby.id = :lobbyId order by key(member)")
     List<UUID> findMemberIds(UUID lobbyId);
 
+    /** The latest one first, without those that removed this player. */
+    @Query("""
+            select lobby from Lobby lobby
+            where lobby.visibility = dev.gamehub.lobby.state.LobbyVisibility.PUBLIC
+                and lobby.status <> dev.gamehub.lobby.state.LobbyStatus.CLOSED
+                and :userId not member of lobby.removedUserIds
+            order by lobby.createdAt desc""")
+    List<Lobby> findPublicLobbies(UUID userId);
+
     @Query("""
             select lobby.id from Lobby lobby
             where lobby.gameId = :gameId and lobby.status <> dev.gamehub.lobby.state.LobbyStatus.CLOSED""")

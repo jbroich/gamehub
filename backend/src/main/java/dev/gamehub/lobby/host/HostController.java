@@ -1,5 +1,6 @@
 package dev.gamehub.lobby.host;
 
+import dev.gamehub.lobby.state.LobbyVisibility;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -26,6 +27,9 @@ class HostController {
 
     record GameChoice(String gameSlug) {}
 
+    /** @param visibleToAll otherwise, only the invite code leads into the lobby */
+    record VisibilityChoice(boolean visibleToAll) {}
+
     @DeleteMapping("/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void removeMember(Authentication authentication, @PathVariable UUID lobbyId, @PathVariable UUID userId) {
@@ -42,5 +46,13 @@ class HostController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeGame(Authentication authentication, @PathVariable UUID lobbyId, @RequestBody GameChoice gameChoice) {
         hostService.changeGame(authentication.getName(), lobbyId, gameChoice.gameSlug());
+    }
+
+    @PutMapping("/visibility")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeVisibility(
+            Authentication authentication, @PathVariable UUID lobbyId, @RequestBody VisibilityChoice visibilityChoice) {
+        var visibility = visibilityChoice.visibleToAll() ? LobbyVisibility.PUBLIC : LobbyVisibility.PRIVATE;
+        hostService.changeVisibility(authentication.getName(), lobbyId, visibility);
     }
 }

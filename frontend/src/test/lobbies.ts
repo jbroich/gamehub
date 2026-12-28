@@ -24,6 +24,7 @@ export function createLobbyDetails(
   return {
     id: "lobby-1",
     inviteCode: "ABCD2345",
+    visibility: "PUBLIC",
     status: "OPEN",
     revision: 1,
     game: {

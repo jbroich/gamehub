@@ -28,6 +28,7 @@ export type ShopItemKind = ShopItemDetails["kind"];
 export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
+export type PublicLobby = Schemas["PublicLobby"];
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
 
@@ -413,6 +414,33 @@ export async function joinLobby(
     leaveCurrentLobby: mayLeaveCurrentLobby,
   };
   await callHub("POST", "/lobbies/join", csrf, entry);
+}
+
+/** Where players can join without an invite code. */
+export function findPublicLobbies(): Promise<PublicLobby[]> {
+  return readFromHub("/lobbies");
+}
+
+/** @param mayLeaveCurrentLobby whether the player confirmed that they leave it */
+export async function joinPublicLobby(
+  csrf: Csrf,
+  lobbyId: string,
+  mayLeaveCurrentLobby: boolean,
+): Promise<void> {
+  const entry: Schemas["PublicLobbyEntry"] = {
+    leaveCurrentLobby: mayLeaveCurrentLobby,
+  };
+  await callHub("POST", `${createLobbyPath(lobbyId)}/join`, csrf, entry);
+}
+
+/** Only the host can do it. */
+export async function changeLobbyVisibility(
+  csrf: Csrf,
+  lobbyId: string,
+  isVisibleToAll: boolean,
+): Promise<void> {
+  const choice: Schemas["VisibilityChoice"] = { visibleToAll: isVisibleToAll };
+  await callHub("PUT", `${createLobbyPath(lobbyId)}/visibility`, csrf, choice);
 }
 
 /** Returns nothing if the player is not in a lobby. */

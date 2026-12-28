@@ -65,6 +65,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     ACCOUNT_NOT_FOUND:
       "Dieses Konto gibt es nicht mehr. Vielleicht wurde es gerade gelöscht.",
     LOBBY_FULL: "Diese Lobby ist voll.",
+    LOBBY_NOT_PUBLIC:
+      "Diese Lobby ist nicht mehr offen. Sie wurde geschlossen oder ist jetzt privat.",
     REMOVED_FROM_LOBBY:
       "Der Host hat dich aus dieser Lobby entfernt. Du kannst ihr nicht mehr beitreten.",
     ALREADY_IN_LOBBY: "Du bist schon in einer anderen Lobby.",
@@ -130,6 +132,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     ACCOUNT_NOT_FOUND:
       "This account no longer exists. Maybe it has just been deleted.",
     LOBBY_FULL: "This lobby is full.",
+    LOBBY_NOT_PUBLIC:
+      "This lobby is no longer open. It was closed or is private now.",
     REMOVED_FROM_LOBBY:
       "The host removed you from this lobby. You cannot join it anymore.",
     ALREADY_IN_LOBBY: "You are already in another lobby.",

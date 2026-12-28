@@ -282,6 +282,20 @@ Everything is only decoration, nobody gets an advantage in a game. Never for rea
 - [x] Some things only come with an achievement
 - [x] Others see them in the lobby, the leaderboards and after a session
 
+## Phase 8: Finding Each Other
+
+Requested by the project owner: getting together without sending a link through another app.
+
+### 8.1 Public lobbies (M), after 7.4
+- [x] The start page shows who is waiting in which game, and one click leads into the lobby
+- [x] The host can make the lobby private, and everybody in it sees which of the two it is
+- [x] Lobbies without anybody in them are not shown
+
+### 8.2 Invitations within the hub (L), after 8.1
+- [ ] Members of a lobby see who is online and invite them with one click
+- [ ] The invitation appears right away on every page of the hub
+- [ ] Everybody can hide that they are online
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |
@@ -303,12 +317,11 @@ Everything is only decoration, nobody gets an advantage in a game. Never for rea
 In the suggested order, to be broken down after acceptance:
 
 1. Developer Portal: overview of own sessions and access to logs
-2. Public lobbies
-3. Friends list and direct invitations
-4. Starter repository, followed by an optional Java SDK
-5. Copying images to our own registry and preloading them on the nodes
-6. Multiple hub replicas
-7. A more playful user interface, for example a 3D lobby or a 3D game selection
+2. Friends list, once not everybody knows each other anymore
+3. Starter repository, followed by an optional Java SDK
+4. Copying images to our own registry and preloading them on the nodes
+5. Multiple hub replicas
+6. A more playful user interface, for example a 3D lobby or a 3D game selection
 
 ## Progress
 
@@ -323,3 +336,4 @@ In the suggested order, to be broken down after acceptance:
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
+| 8 | In progress: 8.1 done |

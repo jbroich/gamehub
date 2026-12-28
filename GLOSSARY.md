@@ -44,6 +44,10 @@ _Avoid_: Participant (that is the **Session**), user
 Eight characters that lead into a **Lobby** as long as it exists.
 _Avoid_: Password, link, **Invitation** (that leads to an account), one-time code (that leads into an **Instance**)
 
+**Public Lobby**:
+**Lobby** that everybody with an account finds and can join. A private one only opens with its **Invite Code**.
+_Avoid_: Open lobby (outside of the interface, because a lobby is also open between two games)
+
 **Ready**:
 What a **Member** sets to confirm that the next **Session** can start. The **Host** always counts as ready.
 _Avoid_: Active, online

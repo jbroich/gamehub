@@ -15,6 +15,8 @@ import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -78,14 +80,42 @@ class MembershipService {
         return inviteCode;
     }
 
-    /** If anything fails, the transaction also takes back that the player left their current lobby. */
     @Transactional
     LobbyDetails joinLobby(String keycloakSubject, String enteredInviteCode, boolean mayLeaveCurrentLobby) {
         var userId = lobbyLocks.lockPlayer(keycloakSubject);
         // While the player is locked, so that codes tried at the same time all count.
         wrongInviteCodes.requireAttemptLeft(keycloakSubject);
-        var lobbyIdToJoin = InviteCode.parse(enteredInviteCode)
+        var lobbyId = InviteCode.parse(enteredInviteCode)
                 .flatMap(inviteCode -> lobbyRepository.findIdByInviteCode(inviteCode.value()));
+        return enterLobby(
+                userId, lobbyId, lobby -> true, () -> refuseInviteCode(keycloakSubject), mayLeaveCurrentLobby);
+    }
+
+    /** Without an invite code. The host may have closed the lobby or made it private since the player saw it. */
+    @Transactional
+    LobbyDetails joinPublicLobby(String keycloakSubject, UUID lobbyId, boolean mayLeaveCurrentLobby) {
+        var userId = lobbyLocks.lockPlayer(keycloakSubject);
+        return enterLobby(
+                userId,
+                Optional.of(lobbyId),
+                lobby -> lobby.isPublic() || lobby.hasMember(userId),
+                LobbyProblems::createLobbyNotPublic,
+                mayLeaveCurrentLobby);
+    }
+
+    /**
+     * If anything fails, the transaction also takes back that the player left their current lobby.
+     *
+     * @param mayEnter asked once nobody else can change the lobby anymore
+     * @param createRefusal for a lobby that does not exist, is closed or must not be entered. The answer is always the
+     *     same, so that nobody learns which lobbies exist.
+     */
+    private LobbyDetails enterLobby(
+            UUID userId,
+            Optional<UUID> lobbyIdToJoin,
+            Predicate<Lobby> mayEnter,
+            Supplier<ProblemException> createRefusal,
+            boolean mayLeaveCurrentLobby) {
         var currentLobbyId = lobbyRepository.findIdByMember(userId);
         currentLobbyId.ifPresent(gameSessions::lockActiveSession);
         var lockedLobbies = lobbyRepository.findByIdsForUpdate(Stream.of(lobbyIdToJoin, currentLobbyId)
@@ -95,8 +125,9 @@ class MembershipService {
         var lobbyToJoin = lockedLobbies.stream()
                 .filter(lobby -> lobbyIdToJoin.filter(lobby.getId()::equals).isPresent())
                 .filter(lobby -> !lobby.isClosed())
+                .filter(mayEnter)
                 .findFirst()
-                .orElseThrow(() -> refuseInviteCode(keycloakSubject));
+                .orElseThrow(createRefusal);
         if (!lobbyToJoin.hasMember(userId)) {
             var maxPlayers = gameDirectory.getGame(lobbyToJoin.getGameId()).maxPlayers();
             // First, so that nobody is asked to give up their current lobby for nothing.

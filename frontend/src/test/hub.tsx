@@ -52,6 +52,7 @@ export function startHub({
       hub.profile = { ...hub.profile, ...(change as object) } as Profile;
       return createEmptyAnswer();
     },
+    "GET /lobbies": () => Response.json([]),
     "GET /me/look": () => Response.json({}),
     "GET /leaderboard/me": () => Response.json({ hidden: false }),
     "DELETE /me": () => {
