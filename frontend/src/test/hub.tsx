@@ -85,7 +85,7 @@ export function startHub({
       hub.answers[call] ??
       standardAnswers[call] ??
       // For any players and lobbies: nobody bought anything or is online.
-      (/^GET (\/looks\?|\/lobbies\/[^/]+\/online-players$)/.test(call)
+      (/^GET (\/looks\?|\/lobbies\/[^/]+\/callable-players$)/.test(call)
         ? () => Response.json([])
         : undefined);
     if (!answer) throw new Error(`The test has no answer for ${call}`);

@@ -30,14 +30,21 @@ class GameCalls {
         this.clock = clock;
     }
 
-    /** Whether there was no call into this lobby yet, not even a declined one. */
+    /** Whether it is a new one. Whoever declined has peace from the same caller, also in another lobby. */
     synchronized boolean addCall(UUID userId, UUID lobbyId, UUID callerUserId) {
         forgetExpiredCalls();
+        if (hasDeclined(userId, callerUserId)) return false;
         var expiresAt = clock.instant().plus(properties.gameCallLifetime());
         return callsByUserId
                         .computeIfAbsent(userId, id -> new HashMap<>())
                         .putIfAbsent(lobbyId, new GameCall(lobbyId, callerUserId, expiresAt, false))
                 == null;
+    }
+
+    synchronized boolean hasDeclined(UUID userId, UUID callerUserId) {
+        forgetExpiredCalls();
+        return callsByUserId.getOrDefault(userId, Map.of()).values().stream()
+                .anyMatch(call -> call.declined() && call.callerUserId().equals(callerUserId));
     }
 
     synchronized void declineCall(UUID userId, UUID lobbyId) {

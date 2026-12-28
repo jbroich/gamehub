@@ -1,6 +1,9 @@
 package dev.gamehub.lobby.call;
 
 import dev.gamehub.lobby.call.GameCalls.GameCall;
+import dev.gamehub.lobby.push.PushMessage;
+import dev.gamehub.lobby.push.PushSender;
+import dev.gamehub.lobby.push.PushService;
 import dev.gamehub.lobby.state.Lobby;
 import dev.gamehub.lobby.state.LobbyProblems;
 import dev.gamehub.lobby.state.LobbyProperties;
@@ -29,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class GameCallService {
 
     private final GameCalls gameCalls;
+    private final PushService pushService;
+    private final PushSender pushSender;
     private final OnlinePlayers onlinePlayers;
     private final InvisiblePlayerRepository invisiblePlayerRepository;
     private final LobbyRepository lobbyRepository;
@@ -40,6 +45,8 @@ public class GameCallService {
 
     GameCallService(
             GameCalls gameCalls,
+            PushService pushService,
+            PushSender pushSender,
             OnlinePlayers onlinePlayers,
             InvisiblePlayerRepository invisiblePlayerRepository,
             LobbyRepository lobbyRepository,
@@ -49,6 +56,8 @@ public class GameCallService {
             ApplicationEventPublisher eventPublisher,
             TaskScheduler taskScheduler) {
         this.gameCalls = gameCalls;
+        this.pushService = pushService;
+        this.pushSender = pushSender;
         this.onlinePlayers = onlinePlayers;
         this.invisiblePlayerRepository = invisiblePlayerRepository;
         this.lobbyRepository = lobbyRepository;
@@ -59,9 +68,15 @@ public class GameCallService {
         this.taskScheduler = taskScheduler;
     }
 
-    /** @param call null as long as nobody called this player into the lobby */
-    record OnlinePlayer(
-            UUID userId, String displayName, @Nullable CallStatus call) {}
+    /**
+     * @param online whether they have a page of the hub open. Otherwise, a message reaches them on one of their devices.
+     * @param call null as long as nobody called this player into the lobby
+     */
+    record CallablePlayer(
+            UUID userId,
+            String displayName,
+            boolean online,
+            @Nullable CallStatus call) {}
 
     enum CallStatus {
         WAITING,
@@ -70,16 +85,22 @@ public class GameCallService {
 
     /** Everybody whom the members of this lobby could call. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    List<OnlinePlayer> findOnlinePlayers(String keycloakSubject, UUID lobbyId) {
-        var lobby = getLobbyOfMember(userDirectory.getUserId(keycloakSubject), lobbyId);
+    List<CallablePlayer> findCallablePlayers(String keycloakSubject, UUID lobbyId) {
+        var callerUserId = userDirectory.getUserId(keycloakSubject);
+        var lobby = getLobbyOfMember(callerUserId, lobbyId);
+        var onlineUserIds = onlinePlayers.findUserIds();
         return userDirectory.findDisplayNames(findCallableUserIds(lobby)).entrySet().stream()
-                .map(player ->
-                        new OnlinePlayer(player.getKey(), player.getValue(), findCallStatus(player.getKey(), lobbyId)))
-                .sorted(Comparator.comparing(OnlinePlayer::displayName, String.CASE_INSENSITIVE_ORDER))
+                .map(player -> new CallablePlayer(
+                        player.getKey(),
+                        player.getValue(),
+                        onlineUserIds.contains(player.getKey()),
+                        findCallStatus(player.getKey(), lobbyId, callerUserId)))
+                .sorted(Comparator.comparing(CallablePlayer::displayName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
-    private @Nullable CallStatus findCallStatus(UUID userId, UUID lobbyId) {
+    private @Nullable CallStatus findCallStatus(UUID userId, UUID lobbyId, UUID callerUserId) {
+        if (gameCalls.hasDeclined(userId, callerUserId)) return CallStatus.DECLINED;
         return gameCalls
                 .findCall(userId, lobbyId)
                 .map(call -> call.declined() ? CallStatus.DECLINED : CallStatus.WAITING)
@@ -87,7 +108,10 @@ public class GameCallService {
     }
 
     private Set<UUID> findCallableUserIds(Lobby lobby) {
-        var userIds = new HashSet<>(onlinePlayers.findUserIds());
+        // Whoever is in a game right now should not be disturbed by a message.
+        var userIds = new HashSet<>(pushService.findReachableUserIds());
+        userIds.removeAll(lobbyRepository.findMemberIdsInGame());
+        userIds.addAll(onlinePlayers.findUserIds());
         lobby.getUserIdsByJoining().forEach(userIds::remove);
         userIds.removeAll(lobby.getRemovedUserIds());
         userIds.removeAll(invisiblePlayerRepository.findInvisible(userIds));
@@ -106,6 +130,12 @@ public class GameCallService {
                 calledUserId, gameDirectory.getGame(lobby.getGameId()).maxPlayers());
         if (!gameCalls.addCall(calledUserId, lobbyId, callerUserId)) return;
         eventPublisher.publishEvent(new GameCallsChanged(calledUserId));
+        findCalls(calledUserId).stream()
+                .filter(call -> call.lobbyId().equals(lobbyId))
+                .forEach(call -> pushSender.sendLater(
+                        calledUserId,
+                        new PushMessage(lobbyId, call.callerName(), call.gameName()),
+                        properties.gameCallLifetime()));
         // Then it disappears from their pages.
         taskScheduler.schedule(
                 () -> eventPublisher.publishEvent(new GameCallsChanged(calledUserId)),

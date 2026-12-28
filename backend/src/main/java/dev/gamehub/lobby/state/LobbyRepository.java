@@ -42,6 +42,11 @@ public interface LobbyRepository extends Repository<Lobby, UUID> {
     List<Lobby> findPublicLobbies(UUID userId);
 
     @Query("""
+            select key(member) from Lobby lobby join lobby.members member
+            where lobby.status = dev.gamehub.lobby.state.LobbyStatus.IN_GAME""")
+    List<UUID> findMemberIdsInGame();
+
+    @Query("""
             select lobby.id from Lobby lobby
             where lobby.gameId = :gameId and lobby.status <> dev.gamehub.lobby.state.LobbyStatus.CLOSED""")
     List<UUID> findIdsByGame(UUID gameId);

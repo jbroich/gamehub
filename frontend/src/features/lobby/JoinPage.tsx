@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { joinLobby } from "../../api/hub";
+import { joinLobby, joinLobbyWithoutCode, type Csrf } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
@@ -18,19 +18,41 @@ export function JoinPage() {
   return (
     <>
       <h1>{texts.join}</h1>
-      <JoinByLink key={inviteCode} inviteCode={inviteCode} />
+      <JoinRightAway
+        key={inviteCode}
+        sendEntry={(csrf, mayLeaveCurrentLobby) =>
+          joinLobby(csrf, inviteCode, mayLeaveCurrentLobby)
+        }
+      />
     </>
   );
 }
 
-function JoinByLink({ inviteCode }: { inviteCode: string }) {
+/** Where a notification about a call leads. */
+export function CallPage() {
+  const { lobbyId = "" } = useParams();
+  const texts = useTexts(lobbyTexts);
+  return (
+    <>
+      <h1>{texts.join}</h1>
+      <JoinRightAway
+        key={lobbyId}
+        sendEntry={(csrf, mayLeaveCurrentLobby) =>
+          joinLobbyWithoutCode(csrf, lobbyId, mayLeaveCurrentLobby)
+        }
+      />
+    </>
+  );
+}
+
+function JoinRightAway({
+  sendEntry,
+}: {
+  sendEntry: (csrf: Csrf, mayLeaveCurrentLobby: boolean) => Promise<void>;
+}) {
   const texts = useTexts(lobbyTexts);
   const { login } = useLogin();
-  const lobbyEntry = useLobbyEntry(
-    (csrf, mayLeaveCurrentLobby) =>
-      joinLobby(csrf, inviteCode, mayLeaveCurrentLobby),
-    { isPageReplaced: true },
-  );
+  const lobbyEntry = useLobbyEntry(sendEntry, { isPageReplaced: true });
   const [hasAnswer, setHasAnswer] = useState(false);
 
   // Opening the link is enough, but it only counts once.
@@ -71,6 +93,7 @@ function JoinAnswer({ lobbyEntry }: { lobbyEntry: LobbyEntry }) {
   }
   const isFinal =
     error?.code === "INVITE_CODE_INVALID" ||
+    error?.code === "LOBBY_NOT_PUBLIC" ||
     error?.code === "REMOVED_FROM_LOBBY";
   return (
     <>

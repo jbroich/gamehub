@@ -15,6 +15,7 @@ import {
   type Language,
   type Profile,
 } from "../api/hub";
+import { disablePush } from "../features/calls/push";
 import { useLanguage } from "../i18n/language";
 
 export type Login =
@@ -111,6 +112,8 @@ export function LoginProvider({ children }: { children: ReactNode }) {
   async function logOut() {
     if (login.state !== "LOGGED_IN") return;
     setNotice(undefined);
+    // The next one on this device should not get the calls of this player.
+    await disablePush(login.profile.csrf).catch(() => undefined);
     try {
       await logout(login.profile.csrf);
     } catch (error) {

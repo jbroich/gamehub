@@ -14,6 +14,7 @@ import { useAction } from "../../login/useAction";
 import { Confirmation } from "../../ui/Confirmation";
 import { ErrorMessage } from "../../ui/states";
 import { commonTexts } from "../../ui/texts";
+import { PushChoice } from "../calls/PushChoice";
 import { OnlineVisibility } from "../calls/OnlineVisibility";
 import { VisibilityChoice } from "../leaderboard/VisibilityChoice";
 import { profileTexts } from "./texts";
@@ -32,6 +33,7 @@ export function ProfilePage({
           <div className="narrow">
             <DisplayNameForm profile={profile} />
             <LanguageChoice />
+            <PushChoice />
             <OnlineVisibility />
             <VisibilityChoice />
             <DeleteAccount leaveTo={leaveTo} />

@@ -82,7 +82,7 @@ describe("codes of the hub", () => {
     const { hub, lobbySocket } = await openLobby();
     // Who else is online has nothing to do with the connection.
     const countCalls = () =>
-      hub.calls.filter((call) => !call.endsWith("/online-players")).length;
+      hub.calls.filter((call) => !call.endsWith("/callable-players")).length;
     const callsBefore = countCalls();
     await lobbySocket.close(4000);
     await passTime(0);

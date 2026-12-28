@@ -743,21 +743,21 @@ textarea.code {
   --picture-size: 3.5rem;
 }
 
-.online-players {
+.callable-players {
   margin-top: var(--space-4);
 }
 
-.online-players h3 {
+.callable-players h3 {
   margin: 0 0 var(--space-2);
 }
 
-.online-players ul {
+.callable-players ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.online-players li {
+.callable-players li {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -765,7 +765,7 @@ textarea.code {
   padding: var(--space-2) 0;
 }
 
-.online-players .player-name {
+.callable-players .player-name {
   margin-right: auto;
   min-width: 0;
   overflow-wrap: anywhere;

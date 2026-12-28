@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 class LoginRequests implements OAuth2AuthorizationRequestResolver {
 
     private static final Set<String> LANGUAGES = Set.of("de", "en");
-    private static final Pattern RETURN_PATHS = Pattern.compile("/(join|games)/[A-Za-z0-9-]{1,100}");
+    private static final Pattern RETURN_PATHS = Pattern.compile("/(join|calls|games)/[A-Za-z0-9-]{1,100}");
     private static final String RETURN_PATH = LoginRequests.class.getName() + ".returnPath";
 
     private final DefaultOAuth2AuthorizationRequestResolver standardResolver;

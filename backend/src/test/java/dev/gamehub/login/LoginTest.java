@@ -57,6 +57,7 @@ class LoginTest extends HubTest {
     @CsvSource({
         "/join/ABCD2345, /join/ABCD2345",
         "/games/quiz-battle, /games/quiz-battle",
+        "/calls/6f1c0b0e-3b0a-4a53-9f3f-0d6a4f2f7a11, /calls/6f1c0b0e-3b0a-4a53-9f3f-0d6a4f2f7a11",
         "//evil.example/join/ABCD2345, /",
         "https://evil.example, /",
         "/join/..%2F..%2Fapi, /",
