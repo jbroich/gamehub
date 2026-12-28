@@ -3,6 +3,7 @@ package dev.gamehub.lobby.host;
 import dev.gamehub.lobby.state.Lobby;
 import dev.gamehub.lobby.state.LobbyExit;
 import dev.gamehub.lobby.state.LobbyLocks;
+import dev.gamehub.lobby.state.LobbyVisibility;
 import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.GameSessions;
 import dev.gamehub.user.UserDirectory;
@@ -63,6 +64,12 @@ class HostService {
         var lobby = lockLobbyOfHost(keycloakSubject, lobbyId);
         var game = gameDirectory.getPlayableGame(gameSlug);
         lobby.changeGame(game.id(), game.maxPlayers(), clock.instant());
+    }
+
+    /** Whoever is in the lobby stays there, and the invite code keeps working. */
+    @Transactional
+    void changeVisibility(String keycloakSubject, UUID lobbyId, LobbyVisibility visibility) {
+        lockLobbyOfHost(keycloakSubject, lobbyId).changeVisibility(visibility, clock.instant());
     }
 
     private Lobby lockLobbyOfHost(String keycloakSubject, UUID lobbyId) {

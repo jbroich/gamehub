@@ -42,6 +42,9 @@ public class Lobby {
     private String inviteCode;
 
     @Enumerated(EnumType.STRING)
+    private LobbyVisibility visibility;
+
+    @Enumerated(EnumType.STRING)
     private LobbyStatus status;
 
     /** Grows with every change, so that a browser recognizes which of two states is newer. */
@@ -71,6 +74,7 @@ public class Lobby {
         this.gameId = gameId;
         this.hostUserId = hostUserId;
         this.inviteCode = inviteCode.value();
+        this.visibility = LobbyVisibility.PUBLIC;
         this.status = LobbyStatus.OPEN;
         this.createdAt = now;
         this.members.put(hostUserId, new Membership(false, now));
@@ -120,6 +124,12 @@ public class Lobby {
     public void handOverHost(UUID newHostUserId, Instant now) {
         requireMember(newHostUserId);
         hostUserId = newHostUserId;
+        recordChange(now);
+    }
+
+    /** Whoever is in the lobby stays there. */
+    public void changeVisibility(LobbyVisibility newVisibility, Instant now) {
+        visibility = newVisibility;
         recordChange(now);
     }
 
@@ -201,6 +211,10 @@ public class Lobby {
         return isHost(userId) || members.get(userId).ready();
     }
 
+    public boolean isPublic() {
+        return visibility == LobbyVisibility.PUBLIC;
+    }
+
     public boolean isInGame() {
         return status == LobbyStatus.IN_GAME;
     }
@@ -241,6 +255,10 @@ public class Lobby {
 
     public String getInviteCode() {
         return inviteCode;
+    }
+
+    public LobbyVisibility getVisibility() {
+        return visibility;
     }
 
     public LobbyStatus getStatus() {

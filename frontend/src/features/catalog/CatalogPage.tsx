@@ -10,6 +10,7 @@ import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { useCatalogLobby } from "./useCatalogLobby";
 import { lobbyTexts } from "../lobby/texts";
+import { PublicLobbies } from "../lobby/PublicLobbies";
 import { InviteCodeForm } from "../lobby/InviteCodeForm";
 import { Playroom } from "./Playroom";
 import { Cartridges } from "./Cartridges";
@@ -159,6 +160,7 @@ export function CatalogPage() {
         </div>
       </section>
       {feedback}
+      {login.state === "LOGGED_IN" && <PublicLobbies key={generation} />}
       <div className="catalog-tools">
         <h1>{favoritesOnly ? texts.favorites : texts.back}</h1>
         {loading.state === "LOADED" && !games.length && (

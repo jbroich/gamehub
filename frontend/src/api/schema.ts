@@ -396,7 +396,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getVisibility"];
-        put: operations["changeVisibility"];
+        put: operations["changeVisibility_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -411,7 +411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["findPublicLobbies"];
         put?: never;
         post: operations["createLobby"];
         delete?: never;
@@ -484,6 +484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lobbies/{lobbyId}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["joinPublicLobby"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lobbies/{lobbyId}/members/me": {
         parameters: {
             query?: never;
@@ -542,6 +558,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["startGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lobbies/{lobbyId}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeVisibility"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -919,6 +951,8 @@ export interface components {
             session?: components["schemas"]["SessionDetails"];
             /** @enum {string} */
             status: "OPEN" | "IN_GAME" | "CLOSED";
+            /** @enum {string} */
+            visibility: "PRIVATE" | "PUBLIC";
         };
         LobbyEntry: {
             inviteCode: string;
@@ -1012,6 +1046,31 @@ export interface components {
             /** @enum {string} */
             language?: "DE" | "EN";
         };
+        PublicGame: {
+            hasImage: boolean;
+            /** Format: int32 */
+            maxPlayers: number;
+            name: string;
+            slug: string;
+        };
+        PublicLobby: {
+            game: components["schemas"]["PublicGame"];
+            /** Format: uuid */
+            id: string;
+            members: components["schemas"]["PublicMember"][];
+            /** @enum {string} */
+            status: "OPEN" | "IN_GAME" | "CLOSED";
+            yours: boolean;
+        };
+        PublicLobbyEntry: {
+            leaveCurrentLobby?: boolean;
+        };
+        PublicMember: {
+            displayName: string;
+            host: boolean;
+            /** Format: uuid */
+            userId: string;
+        };
         RankedGame: {
             name: string;
             slug: string;
@@ -1088,6 +1147,9 @@ export interface components {
             /** Format: date-time */
             submittedAt: string;
             version: string;
+        };
+        VisibilityChoice: {
+            visibleToAll: boolean;
         };
     };
     responses: never;
@@ -1694,7 +1756,7 @@ export interface operations {
             };
         };
     };
-    changeVisibility: {
+    changeVisibility_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1713,6 +1775,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    findPublicLobbies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLobby"][];
+                };
             };
         };
     };
@@ -1834,6 +1916,32 @@ export interface operations {
             };
         };
     };
+    joinPublicLobby: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicLobbyEntry"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LobbyDetails"];
+                };
+            };
+        };
+    };
     leaveLobby: {
         parameters: {
             query?: never;
@@ -1918,6 +2026,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StartedSession"];
                 };
+            };
+        };
+    };
+    changeVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityChoice"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

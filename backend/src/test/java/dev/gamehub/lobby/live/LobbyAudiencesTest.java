@@ -14,6 +14,7 @@ import dev.gamehub.lobby.state.LobbyDetails.LobbyMember;
 import dev.gamehub.lobby.state.LobbyPresence;
 import dev.gamehub.lobby.state.LobbyProperties;
 import dev.gamehub.lobby.state.LobbyStatus;
+import dev.gamehub.lobby.state.LobbyVisibility;
 import dev.gamehub.session.Participation;
 import java.io.IOException;
 import java.time.Clock;
@@ -58,7 +59,9 @@ class LobbyAudiencesTest {
                 .map(userId -> new LobbyMember(userId, "name", false, false, false, true, Participation.NONE))
                 .toList();
         return new LobbySnapshot(
-                new LobbyDetails(lobbyId, "ABCD2345", LobbyStatus.OPEN, 1, null, members, null), Set.of(), false);
+                new LobbyDetails(lobbyId, "ABCD2345", LobbyVisibility.PUBLIC, LobbyStatus.OPEN, 1, null, members, null),
+                Set.of(),
+                false);
     }
 
     private WebSocketSession createPage() {

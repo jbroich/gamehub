@@ -707,6 +707,52 @@ textarea.code {
   outline: none;
 }
 
+.public-lobbies {
+  margin-block: var(--space-6) var(--space-8);
+}
+
+.public-lobbies ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-lobbies li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+}
+
+.public-lobbies li > div:nth-child(2) {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-lobbies h3,
+.public-lobbies p {
+  margin: 0;
+}
+
+.pictures {
+  display: flex;
+}
+
+/* Like a stack of cards, so that many players need little room. */
+.pictures .player-picture + .player-picture {
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.pictures .player-picture {
+  --picture-size: var(--space-10);
+}
+
 .amount {
   display: flex;
   align-items: center;

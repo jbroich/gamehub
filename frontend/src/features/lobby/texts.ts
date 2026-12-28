@@ -25,6 +25,23 @@ export const lobbyTexts = defineTexts(
     noLobbyHint:
       "Wähle ein Spiel für deine eigene Lobby oder öffne eine Einladung.",
 
+    close: "Schließen",
+
+    // Lobbies that everybody finds
+    publicLobbies: "Gerade offen",
+    playerCount: (count: number, max: number) => `${count} von ${max} Spielern`,
+    alreadyPlaying: "spielen gerade, du bist ab der nächsten Runde dabei",
+    joinPublic: "Mitspielen",
+    joinName: (host: string) => `Mitspielen bei ${host}`,
+    toYourLobby: "Zu deiner Lobby",
+    full: "Voll",
+    visibleToAll: "Offene Lobby",
+    visibleToAllHint:
+      "Alle mit einem Konto sehen eure Lobby auf der Startseite und können mitspielen. Ohne Haken kommt man nur mit dem Link hinein.",
+    publicForMembers:
+      "Offene Lobby: Alle mit einem Konto sehen sie auf der Startseite und können mitspielen.",
+    privateForMembers: "Private Lobby: Hinein kommt man nur mit dem Link.",
+
     // What happened
     interrupted: "Die Verbindung ist weg. Wir versuchen es weiter…",
     news: {
@@ -134,6 +151,22 @@ export const lobbyTexts = defineTexts(
       "You are not in a lobby at the moment. A lobby is where your group meets before the game starts.",
     noLobbyHint:
       "Choose a game to create your own lobby or open an invitation.",
+
+    close: "Close",
+
+    publicLobbies: "Open right now",
+    playerCount: (count: number, max: number) => `${count} of ${max} players`,
+    alreadyPlaying: "playing right now, you can join the next session",
+    joinPublic: "Join",
+    joinName: (host: string) => `Join ${host}`,
+    toYourLobby: "To your lobby",
+    full: "Full",
+    visibleToAll: "Open lobby",
+    visibleToAllHint:
+      "Everybody with an account sees your lobby on the start page and can join. Without the check mark, only the link leads into it.",
+    publicForMembers:
+      "Open lobby: everybody with an account sees it on the start page and can join.",
+    privateForMembers: "Private lobby: only the link leads into it.",
 
     interrupted: "The connection is lost. Trying again…",
     news: {

@@ -49,6 +49,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 026 | Achievements and volts are calculated as well | Storing them at the end of a session: the past would not count |
 | 027 | The shop only stores purchases and what players wear, lobbies and sessions know nothing about it | Looks in the profile: a cycle between modules |
 | 028 | Games may list achievements in the manifest and report them with the result, each brings 50 volts | A call of its own: more effort for games |
+| 029 | Lobbies are public for everybody with an account, unless the host decides otherwise | A friends list: everybody here knows somebody already |
 
 ## 2. Overview
 
@@ -550,7 +551,7 @@ Unique: (`game_id`, `version`)
 `game_id`, `content_type`, `data`, `updated_at`. Preview image, at most 1 MB. Object storage is not worth it for the MVP.
 
 **`lobby.lobby`**
-`id`, `game_id`, `host_user_id` (empty once the lobby is closed), `invite_code` (unique), `visibility` (always `PRIVATE` until there are public lobbies), `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
+`id`, `game_id`, `host_user_id` (empty once the lobby is closed), `invite_code` (unique), `visibility` (`PUBLIC` or `PRIVATE`, ADR 029), `status` (`OPEN`, `IN_GAME`, `CLOSED`), `revision`, `created_at`, `last_activity_at`
 
 **`lobby.lobby_member`**
 `user_id` (primary key, so one lobby per player), `lobby_id`, `ready`, `joined_at`
@@ -617,6 +618,8 @@ The user interface is available in German and English. It translates errors by t
 | `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
 | `POST /lobbies` | Create a lobby | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
+| `GET /lobbies` | Public lobbies in which somebody is there, without invite codes | logged in |
+| `POST /lobbies/{id}/join` | Join a public lobby | logged in |
 | `GET /me/lobby` | The lobby the player is in | logged in |
 | `GET /lobbies/{id}` | View a lobby | member |
 | `PUT /lobbies/{id}/members/me/ready` | Set ready status | member |
@@ -624,6 +627,7 @@ The user interface is available in German and English. It translates errors by t
 | `DELETE /lobbies/{id}/members/{userId}` | Remove a player for good | host |
 | `PUT /lobbies/{id}/host` | Hand over the host role | host |
 | `PUT /lobbies/{id}/game` | Choose another game | host |
+| `PUT /lobbies/{id}/visibility` | Make the lobby public or private | host |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
 | `POST /sessions/{id}/cancel` | Cancel a session | current host, admin |

@@ -1,10 +1,17 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { useTexts } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
 import { lobbyTexts } from "./texts";
 
-export function InvitePanel({ inviteCode }: { inviteCode: string }) {
+export function InvitePanel({
+  inviteCode,
+  children,
+}: {
+  inviteCode: string;
+  /** Who can come in without the link. */
+  children: ReactNode;
+}) {
   const texts = useTexts(lobbyTexts);
   const [copyResult, setCopyResult] = useState<
     "codeCopied" | "linkCopied" | "notCopied"
@@ -36,6 +43,7 @@ export function InvitePanel({ inviteCode }: { inviteCode: string }) {
   return (
     <section className="panel invite-panel">
       <h2>{texts.invite}</h2>
+      {children}
       <div className="row">
         <input
           aria-label={texts.inviteLink}

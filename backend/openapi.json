@@ -469,9 +469,13 @@
           "status" : {
             "enum" : [ "OPEN", "IN_GAME", "CLOSED" ],
             "type" : "string"
+          },
+          "visibility" : {
+            "enum" : [ "PRIVATE", "PUBLIC" ],
+            "type" : "string"
           }
         },
-        "required" : [ "game", "id", "inviteCode", "members", "revision", "status" ],
+        "required" : [ "game", "id", "inviteCode", "members", "revision", "status", "visibility" ],
         "type" : "object"
       },
       "LobbyEntry" : {
@@ -725,6 +729,75 @@
         },
         "type" : "object"
       },
+      "PublicGame" : {
+        "properties" : {
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "maxPlayers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hasImage", "maxPlayers", "name", "slug" ],
+        "type" : "object"
+      },
+      "PublicLobby" : {
+        "properties" : {
+          "game" : {
+            "$ref" : "#/components/schemas/PublicGame"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublicMember"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "OPEN", "IN_GAME", "CLOSED" ],
+            "type" : "string"
+          },
+          "yours" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "game", "id", "members", "status", "yours" ],
+        "type" : "object"
+      },
+      "PublicLobbyEntry" : {
+        "properties" : {
+          "leaveCurrentLobby" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicMember" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "host" : {
+            "type" : "boolean"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "host", "userId" ],
+        "type" : "object"
+      },
       "RankedGame" : {
         "properties" : {
           "name" : {
@@ -936,6 +1009,15 @@
           }
         },
         "required" : [ "achievements", "cpuMillis", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
+        "type" : "object"
+      },
+      "VisibilityChoice" : {
+        "properties" : {
+          "visibleToAll" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "visibleToAll" ],
         "type" : "object"
       }
     }
@@ -1641,7 +1723,7 @@
         "tags" : [ "leaderboard-controller" ]
       },
       "put" : {
-        "operationId" : "changeVisibility",
+        "operationId" : "changeVisibility_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1661,6 +1743,25 @@
       }
     },
     "/api/v1/lobbies" : {
+      "get" : {
+        "operationId" : "findPublicLobbies",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicLobby"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-lobby-controller" ]
+      },
       "post" : {
         "operationId" : "createLobby",
         "requestBody" : {
@@ -1803,6 +1904,43 @@
         "tags" : [ "host-controller" ]
       }
     },
+    "/api/v1/lobbies/{lobbyId}/join" : {
+      "post" : {
+        "operationId" : "joinPublicLobby",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicLobbyEntry"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LobbyDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "membership-controller" ]
+      }
+    },
     "/api/v1/lobbies/{lobbyId}/members/me" : {
       "delete" : {
         "operationId" : "leaveLobby",
@@ -1906,6 +2044,36 @@
           }
         },
         "tags" : [ "play-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/visibility" : {
+      "put" : {
+        "operationId" : "changeVisibility",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityChoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "host-controller" ]
       }
     },
     "/api/v1/looks" : {

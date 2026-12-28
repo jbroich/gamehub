@@ -35,6 +35,7 @@ public class LobbyDescriber {
         return new LobbyDetails(
                 lobby.getId(),
                 lobby.getInviteCode(),
+                lobby.getVisibility(),
                 lobby.getStatus(),
                 lobby.getRevision(),
                 describeGame(lobby.getGameId()),

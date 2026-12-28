@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 public record LobbyDetails(
         UUID id,
         String inviteCode,
+        LobbyVisibility visibility,
         LobbyStatus status,
         long revision,
         LobbyGame game,
@@ -26,7 +27,7 @@ public record LobbyDetails(
     public LobbyDetails showTo(UUID viewerUserId) {
         var membersForViewer =
                 members.stream().map(member -> member.showTo(viewerUserId)).toList();
-        return new LobbyDetails(id, inviteCode, status, revision, game, membersForViewer, session);
+        return new LobbyDetails(id, inviteCode, visibility, status, revision, game, membersForViewer, session);
     }
 
     /**

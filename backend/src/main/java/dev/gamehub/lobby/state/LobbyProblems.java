@@ -13,6 +13,11 @@ public final class LobbyProblems {
         return new ProblemException(HttpStatus.NOT_FOUND, "LOBBY_NOT_FOUND", "You are not in this lobby");
     }
 
+    /** The same for a lobby that was closed, became private or never existed. */
+    public static ProblemException createLobbyNotPublic() {
+        return new ProblemException(HttpStatus.NOT_FOUND, "LOBBY_NOT_PUBLIC", "There is no public lobby with this ID");
+    }
+
     public static ProblemException createNotTheHost() {
         return new ProblemException(HttpStatus.FORBIDDEN, "NOT_THE_HOST", "Only the host can do this");
     }

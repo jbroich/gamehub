@@ -13,7 +13,9 @@ import { InvitePanel } from "./InvitePanel";
 import { LeaveLobby } from "./LeaveLobby";
 import { LobbyEnded } from "./LobbyEnded";
 import { LobbyStatus } from "./LobbyStatus";
+import { LobbyVisibility } from "./LobbyVisibility";
 import { MemberList } from "./MemberList";
+import { PublicLobbies } from "./PublicLobbies";
 import { ReadyButton } from "./ReadyButton";
 import { SessionPanel } from "./SessionPanel";
 import { StartGame } from "./StartGame";
@@ -59,16 +61,19 @@ function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
             leaveTo={leaveTo}
           />
         ) : (
-          <EmptyMessage>
-            <p>{texts.noLobby}</p>
-            <p>{texts.noLobbyHint}</p>
-            <div className="row">
-              <Link className="button primary" to="/">
-                {texts.toGames}
-              </Link>
-              <InviteCodeForm onJoined={loadAgain} />
-            </div>
-          </EmptyMessage>
+          <>
+            <EmptyMessage>
+              <p>{texts.noLobby}</p>
+              <p>{texts.noLobbyHint}</p>
+              <div className="row">
+                <Link className="button primary" to="/">
+                  {texts.toGames}
+                </Link>
+                <InviteCodeForm onJoined={loadAgain} />
+              </div>
+            </EmptyMessage>
+            <PublicLobbies onJoined={loadAgain} />
+          </>
         )
       }
     </LoadedContent>
@@ -179,7 +184,13 @@ function LobbyContent({
             )}
             {children}
           </section>
-          <InvitePanel inviteCode={lobby.inviteCode} />
+          <InvitePanel inviteCode={lobby.inviteCode}>
+            <LobbyVisibility
+              lobby={lobby}
+              isHost={isHost}
+              isInterrupted={isInterrupted}
+            />
+          </InvitePanel>
         </div>
         <GamePanel
           lobby={lobby}
