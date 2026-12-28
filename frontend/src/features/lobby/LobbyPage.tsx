@@ -7,7 +7,7 @@ import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
-import { OnlinePlayers } from "../calls/OnlinePlayers";
+import { CallablePlayers } from "../calls/CallablePlayers";
 import { GamePanel } from "./GamePanel";
 import { InviteCodeForm } from "./InviteCodeForm";
 import { InvitePanel } from "./InvitePanel";
@@ -192,8 +192,11 @@ function LobbyContent({
           </section>
           <InvitePanel
             inviteCode={lobby.inviteCode}
-            onlinePlayers={
-              <OnlinePlayers lobbyId={lobby.id} isInterrupted={isInterrupted} />
+            callablePlayers={
+              <CallablePlayers
+                lobbyId={lobby.id}
+                isInterrupted={isInterrupted}
+              />
             }
           >
             <LobbyVisibility

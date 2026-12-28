@@ -51,6 +51,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 028 | Games may list achievements in the manifest and report them with the result, each brings 50 volts | A call of its own: more effort for games |
 | 029 | Lobbies are public for everybody with an account, unless the host decides otherwise | A friends list: everybody here knows somebody already |
 | 030 | Members call players who are online into their lobby, calls and presence are only in memory | Storing them: they are over after ten minutes anyway |
+| 031 | Calls also reach players without an open page, through the push services of their browsers | An app in the stores: a lot more work for the same message |
 
 ## 2. Overview
 
@@ -563,6 +564,12 @@ Unique: (`game_id`, `version`)
 **`lobby.invisible_player`**
 `user_id` of everybody who does not want to be seen online. Who is online and who calls whom is only in memory (ADR 030).
 
+**`lobby.push_subscription`**
+`id`, `user_id`, `endpoint` (unique), `public_key`, `auth_secret`, `created_at`: a browser that receives calls without an open page (ADR 031). Whoever knows an endpoint could send something there, so it never appears in a log.
+
+**`lobby.push_key`**
+`public_key`, `private_key`: exactly one row, created by the hub itself. With it, the hub proves to push services who it is.
+
 A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 
 **`session.game_session`**
@@ -632,10 +639,13 @@ The user interface is available in German and English. It translates errors by t
 | `PUT /lobbies/{id}/host` | Hand over the host role | host |
 | `PUT /lobbies/{id}/game` | Choose another game | host |
 | `PUT /lobbies/{id}/visibility` | Make the lobby public or private | host |
-| `GET /lobbies/{id}/online-players` | Who is online and could be called into this lobby | member |
+| `GET /lobbies/{id}/callable-players` | Who is online or receives messages, and could be called into this lobby | member |
 | `PUT /lobbies/{id}/calls/{userId}` | Call a player who is online into the lobby | member |
 | `GET /me/calls` | Who calls the player into a lobby right now | logged in |
 | `DELETE /me/calls/{lobbyId}` | Decline a call | logged in |
+| `GET /me/push-subscriptions/settings` | Key with which a browser recognizes messages of the hub | logged in |
+| `PUT /me/push-subscriptions` | Receive calls in this browser without an open page | logged in |
+| `POST /me/push-subscriptions/removal` | Stop that | logged in |
 | `GET, PUT /me/online-visibility` | Whether others see that the player is online | logged in |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |

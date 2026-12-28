@@ -83,6 +83,10 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SESSION_NOT_FOUND: "Bei diesem Spiel bist du nicht dabei.",
     SESSION_NOT_RUNNING: "Dieses Spiel läuft gerade nicht.",
     PLAYER_NOT_AVAILABLE: "Diese Person ist gerade nicht mehr erreichbar.",
+    PUSH_DENIED:
+      "Dein Browser erlaubt dem GameHub keine Benachrichtigungen. Du kannst das in den Einstellungen des Browsers für diese Seite ändern.",
+    PUSH_FAILED:
+      "Dieser Browser kann gerade keine Benachrichtigungen empfangen. Im privaten Modus geht es zum Beispiel nicht.",
     NOT_ENOUGH_VOLTS: "Dein Akku ist zu schwach dafür.",
     NOT_FOR_SALE: "Das bekommst du nur mit einem Erfolg.",
     ITEM_NOT_OWNED: "Das gehört dir noch nicht.",
@@ -151,6 +155,10 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SESSION_NOT_FOUND: "You do not take part in this game.",
     SESSION_NOT_RUNNING: "This game is not running at the moment.",
     PLAYER_NOT_AVAILABLE: "This person is not available anymore.",
+    PUSH_DENIED:
+      "Your browser does not allow notifications of the GameHub. You can change that in the settings of the browser for this page.",
+    PUSH_FAILED:
+      "This browser cannot receive notifications at the moment. It does not work in private mode, for example.",
     NOT_ENOUGH_VOLTS: "Your battery is too low for this.",
     NOT_FOR_SALE: "This only comes with an achievement.",
     ITEM_NOT_OWNED: "This is not yours yet.",

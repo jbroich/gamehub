@@ -74,7 +74,7 @@ class GameCallTest extends LobbyTest {
 
     /** Jonas in the list, because players of other tests may be online as well. */
     private Optional<JsonNode> findJonasInList() {
-        var answer = mia.callApi(getPath(lobby) + "/online-players");
+        var answer = mia.callApi(getPath(lobby) + "/callable-players");
         assertThat(answer.status()).as(answer.body()).isEqualTo(200);
         return answer.parseJson()
                 .valueStream()
@@ -150,7 +150,7 @@ class GameCallTest extends LobbyTest {
     void onlyMembersSeeWhoIsOnlineAndCall() {
         var lea = registerPlayer("lea");
 
-        assertThat(lea.callApi(getPath(lobby) + "/online-players").getCode()).isEqualTo("LOBBY_NOT_FOUND");
+        assertThat(lea.callApi(getPath(lobby) + "/callable-players").getCode()).isEqualTo("LOBBY_NOT_FOUND");
         assertThat(call(lea, jonasUserId).getCode()).isEqualTo("LOBBY_NOT_FOUND");
 
         joinLobby(lea, lobby);
@@ -217,7 +217,7 @@ class GameCallTest extends LobbyTest {
         assertThat(jonas.openWebSocket("/ws/me", "http://evil.example").getRefusalStatus())
                 .isEqualTo(403);
         for (var path :
-                List.of("/api/v1/me/calls", "/api/v1/me/online-visibility", getPath(lobby) + "/online-players")) {
+                List.of("/api/v1/me/calls", "/api/v1/me/online-visibility", getPath(lobby) + "/callable-players")) {
             assertThat(openBrowser().callApi(path).status()).as(path).isEqualTo(401);
         }
     }

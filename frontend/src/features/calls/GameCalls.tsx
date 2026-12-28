@@ -6,18 +6,21 @@ import {
   type GameCall,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
+import { useLogin } from "../../login/LoginProvider";
 import { useAction } from "../../login/useAction";
 import { ErrorMessage } from "../../ui/states";
 import { LobbyEntryDialog } from "../lobby/LobbyEntryDialog";
 import { useLobbyEntry } from "../lobby/useLobbyEntry";
 import { PlayerName, PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
+import { renewPush } from "./push";
 import { callTexts } from "./texts";
 import { useGameCalls } from "./useGameCalls";
 
 /** Above every page, as long as somebody waits for an answer. */
 export function GameCalls() {
   const texts = useTexts(callTexts);
+  const { login } = useLogin();
   const calls = useGameCalls();
   const looks = useLooks(calls.map(({ callerUserId }) => callerUserId));
   const declining = useAction();
@@ -26,6 +29,13 @@ export function GameCalls() {
     joinLobbyWithoutCode(csrf, lobbyId.current, mayLeaveCurrentLobby),
   );
   const isDisabled = declining.isRunning || entry.isRunning || entry.isAsking;
+
+  const renewing = useRef(false);
+  useEffect(() => {
+    if (login.state !== "LOGGED_IN" || renewing.current) return;
+    renewing.current = true;
+    void renewPush(login.profile.csrf).catch(() => undefined);
+  }, [login]);
 
   // The only thing to see of a page in the background.
   useEffect(() => {

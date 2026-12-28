@@ -1,6 +1,6 @@
 package dev.gamehub.lobby.call;
 
-import dev.gamehub.lobby.call.GameCallService.OnlinePlayer;
+import dev.gamehub.lobby.call.GameCallService.CallablePlayer;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -28,9 +28,9 @@ class GameCallController {
     /** @param visible whether members of a lobby see that this player is online */
     record OnlineVisibility(boolean visible) {}
 
-    @GetMapping(path = "/lobbies/{lobbyId}/online-players", produces = MediaType.APPLICATION_JSON_VALUE)
-    List<OnlinePlayer> findOnlinePlayers(Authentication authentication, @PathVariable UUID lobbyId) {
-        return gameCallService.findOnlinePlayers(authentication.getName(), lobbyId);
+    @GetMapping(path = "/lobbies/{lobbyId}/callable-players", produces = MediaType.APPLICATION_JSON_VALUE)
+    List<CallablePlayer> findCallablePlayers(Authentication authentication, @PathVariable UUID lobbyId) {
+        return gameCallService.findCallablePlayers(authentication.getName(), lobbyId);
     }
 
     @PutMapping("/lobbies/{lobbyId}/calls/{userId}")

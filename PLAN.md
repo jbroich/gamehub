@@ -297,6 +297,12 @@ Requested by the project owner: getting together without sending a link through 
 - [x] Everybody can hide that they are online
 - [x] Whoever declines is not asked again for ten minutes
 
+### 8.3 Invitations on the phone (M), after 8.2
+- [x] Players who turn it on get invitations without an open page, and one tap leads into the lobby
+- [x] The hub can be put on the home screen like an app
+- [x] Nobody is disturbed during a game, and only the browser can read the message
+- [ ] It works on a real Android phone and a real iPhone
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |
@@ -337,4 +343,4 @@ In the suggested order, to be broken down after acceptance:
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
-| 8 | Done |
+| 8 | In progress: everything done except for the test of 8.3 on real phones |

@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lobbies/{lobbyId}/callable-players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findCallablePlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lobbies/{lobbyId}/calls/{userId}": {
         parameters: {
             query?: never;
@@ -559,22 +575,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["removeMember"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/lobbies/{lobbyId}/online-players": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["findOnlinePlayers"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -733,6 +733,54 @@ export interface paths {
         };
         get: operations["getVisibility"];
         put: operations["changeVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["subscribe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-subscriptions/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-subscriptions/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSettings"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -904,6 +952,14 @@ export interface components {
         };
         AutomaticUpdatesChange: {
             enabled: boolean;
+        };
+        CallablePlayer: {
+            /** @enum {string} */
+            call?: "WAITING" | "DECLINED";
+            displayName: string;
+            online: boolean;
+            /** Format: uuid */
+            userId: string;
         };
         CatalogGame: {
             description: string;
@@ -1094,12 +1150,10 @@ export interface components {
             code: string;
             password: string;
         };
-        OnlinePlayer: {
-            /** @enum {string} */
-            call?: "WAITING" | "DECLINED";
-            displayName: string;
-            /** Format: uuid */
-            userId: string;
+        NewPushSubscription: {
+            authSecret: string;
+            endpoint: string;
+            publicKey: string;
         };
         OnlineVisibility: {
             visible: boolean;
@@ -1171,6 +1225,12 @@ export interface components {
             host: boolean;
             /** Format: uuid */
             userId: string;
+        };
+        PushSettings: {
+            publicKey: string;
+        };
+        PushSubscriptionRemoval: {
+            endpoint: string;
         };
         RankedGame: {
             name: string;
@@ -1969,6 +2029,28 @@ export interface operations {
             };
         };
     };
+    findCallablePlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallablePlayer"][];
+                };
+            };
+        };
+    };
     callPlayer: {
         parameters: {
             query?: never;
@@ -2126,28 +2208,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    findOnlinePlayers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                lobbyId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OnlinePlayer"][];
-                };
             };
         };
     };
@@ -2440,6 +2500,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPushSubscription"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRemoval"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSettings"];
+                };
             };
         };
     };

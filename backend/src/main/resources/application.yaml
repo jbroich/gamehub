@@ -102,6 +102,11 @@ gamehub:
     game-call-lifetime: 10m
     # Usually a connection lasts as long as the token from Keycloak. See ADR 020.
     outage-connection-lifetime: 10s
+  push:
+    # Of Chrome, Edge, Firefox and Safari. The hub calls no other address that a browser names.
+    allowed-hosts: [fcm.googleapis.com, push.services.mozilla.com, push.apple.com, notify.windows.com]
+    max-devices: 10
+    timeout: 10s
   session:
     # From the start until the game is ready, including the download of the image.
     start-limit: 180s

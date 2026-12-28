@@ -27,6 +27,7 @@ class FrontendTest extends HubTest {
                 "/lobby",
                 "/join/ABCD2345",
                 "/games/some-game",
+                "/calls/6f1c0b0e-3b0a-4a53-9f3f-0d6a4f2f7a11",
                 "/developer/games/some-game",
                 "/invitation",
                 "/?login=failed",
@@ -54,6 +55,16 @@ class FrontendTest extends HubTest {
         assertThat(file.body()).doesNotContain(ENTRY_PAGE);
         assertThat(getHeader(file, "Cache-Control")).isEqualTo(expectedCacheControl);
         assertThat(getHeader(file, "Last-Modified")).isEmpty();
+    }
+
+    /** Browsers refuse a service worker with another type, and it may only control what is below its own path. */
+    @ParameterizedTest
+    @CsvSource({"/test-worker.js, text/javascript", "/test-manifest.json, application/json"})
+    void filesOfTheAppHaveTheirType(String path, String expectedType) {
+        var file = openBrowser().callApi(path);
+
+        assertThat(file.status()).isEqualTo(200);
+        assertThat(getHeader(file, "Content-Type")).startsWith(expectedType);
     }
 
     /** A script of an older version. A page in its place would only cause confusing errors. */

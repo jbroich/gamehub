@@ -133,6 +133,26 @@
         "required" : [ "enabled" ],
         "type" : "object"
       },
+      "CallablePlayer" : {
+        "properties" : {
+          "call" : {
+            "enum" : [ "WAITING", "DECLINED" ],
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "online" : {
+            "type" : "boolean"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "online", "userId" ],
+        "type" : "object"
+      },
       "CatalogGame" : {
         "properties" : {
           "description" : {
@@ -637,21 +657,19 @@
         "required" : [ "code", "password" ],
         "type" : "object"
       },
-      "OnlinePlayer" : {
+      "NewPushSubscription" : {
         "properties" : {
-          "call" : {
-            "enum" : [ "WAITING", "DECLINED" ],
+          "authSecret" : {
             "type" : "string"
           },
-          "displayName" : {
+          "endpoint" : {
             "type" : "string"
           },
-          "userId" : {
-            "format" : "uuid",
+          "publicKey" : {
             "type" : "string"
           }
         },
-        "required" : [ "displayName", "userId" ],
+        "required" : [ "authSecret", "endpoint", "publicKey" ],
         "type" : "object"
       },
       "OnlineVisibility" : {
@@ -854,6 +872,24 @@
           }
         },
         "required" : [ "displayName", "host", "userId" ],
+        "type" : "object"
+      },
+      "PushSettings" : {
+        "properties" : {
+          "publicKey" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "publicKey" ],
+        "type" : "object"
+      },
+      "PushSubscriptionRemoval" : {
+        "properties" : {
+          "endpoint" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "endpoint" ],
         "type" : "object"
       },
       "RankedGame" : {
@@ -1902,6 +1938,36 @@
         "tags" : [ "membership-controller" ]
       }
     },
+    "/api/v1/lobbies/{lobbyId}/callable-players" : {
+      "get" : {
+        "operationId" : "findCallablePlayers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CallablePlayer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
+      }
+    },
     "/api/v1/lobbies/{lobbyId}/calls/{userId}" : {
       "put" : {
         "operationId" : "callPlayer",
@@ -2103,36 +2169,6 @@
           }
         },
         "tags" : [ "host-controller" ]
-      }
-    },
-    "/api/v1/lobbies/{lobbyId}/online-players" : {
-      "get" : {
-        "operationId" : "findOnlinePlayers",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "lobbyId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/OnlinePlayer"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "game-call-controller" ]
       }
     },
     "/api/v1/lobbies/{lobbyId}/start" : {
@@ -2417,6 +2453,66 @@
           }
         },
         "tags" : [ "game-call-controller" ]
+      }
+    },
+    "/api/v1/me/push-subscriptions" : {
+      "put" : {
+        "operationId" : "subscribe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPushSubscription"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/removal" : {
+      "post" : {
+        "operationId" : "unsubscribe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushSubscriptionRemoval"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      }
+    },
+    "/api/v1/me/push-subscriptions/settings" : {
+      "get" : {
+        "operationId" : "getSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-controller" ]
       }
     },
     "/api/v1/me/rewards/{sessionId}" : {

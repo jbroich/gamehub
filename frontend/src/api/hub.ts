@@ -31,7 +31,8 @@ export type SessionDetails = NonNullable<LobbyDetails["session"]>;
 export type PublicLobby = Schemas["PublicLobby"];
 export type PlayerNews = Schemas["PlayerNews"];
 export type GameCall = PlayerNews["calls"][number];
-export type OnlinePlayer = Schemas["OnlinePlayer"];
+export type CallablePlayer = Schemas["CallablePlayer"];
+export type PushSettings = Schemas["PushSettings"];
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
 
@@ -470,8 +471,30 @@ function createSocketUrl(path: string): string {
   return `${protocol === "https:" ? "wss:" : "ws:"}//${host}${path}`;
 }
 
-export function findOnlinePlayers(lobbyId: string): Promise<OnlinePlayer[]> {
-  return readFromHub(`${createLobbyPath(lobbyId)}/online-players`);
+/** Everybody who is online or receives calls on one of their devices. */
+export function findCallablePlayers(
+  lobbyId: string,
+): Promise<CallablePlayer[]> {
+  return readFromHub(`${createLobbyPath(lobbyId)}/callable-players`);
+}
+
+export function getPushSettings(): Promise<PushSettings> {
+  return readFromHub("/me/push-subscriptions/settings");
+}
+
+export async function addPushSubscription(
+  csrf: Csrf,
+  subscription: Schemas["NewPushSubscription"],
+): Promise<void> {
+  await callHub("PUT", "/me/push-subscriptions", csrf, subscription);
+}
+
+export async function removePushSubscription(
+  csrf: Csrf,
+  endpoint: string,
+): Promise<void> {
+  const removal: Schemas["PushSubscriptionRemoval"] = { endpoint };
+  await callHub("POST", "/me/push-subscriptions/removal", csrf, removal);
 }
 
 /** Does nothing if somebody has already called the player into this lobby. */

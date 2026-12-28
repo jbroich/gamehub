@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import type { GameCall, OnlinePlayer } from "../../api/hub";
+import type { GameCall, CallablePlayer } from "../../api/hub";
 import {
   createEmptyAnswer,
   createProblem,
@@ -21,7 +21,7 @@ import { startLobbySocket, startPlayerSocket } from "../../test/lobbySocket";
 
 const joinCall = "POST /lobbies/lobby-1/join";
 const declineCall = "DELETE /me/calls/lobby-1";
-const onlineCall = "GET /lobbies/lobby-1/online-players";
+const onlineCall = "GET /lobbies/lobby-1/callable-players";
 
 const callOfJonas: GameCall = {
   lobbyId: "lobby-1",
@@ -122,7 +122,7 @@ describe("a call", () => {
 });
 
 describe("the lobby", () => {
-  async function openLobby(...players: OnlinePlayer[]) {
+  async function openLobby(...players: CallablePlayer[]) {
     const lobby = createLobbyDetails({
       members: [createMember("mia", { host: true, you: true })],
     });
@@ -135,12 +135,17 @@ describe("the lobby", () => {
     return hub;
   }
 
-  const jonas: OnlinePlayer = { userId: "id-of-jonas", displayName: "jonas" };
+  const jonas: CallablePlayer = {
+    userId: "id-of-jonas",
+    displayName: "jonas",
+    online: true,
+  };
 
   test("shows who is online and calls them with one click", async () => {
     const hub = await openLobby(jonas, {
       userId: "id-of-lea",
       displayName: "lea",
+      online: true,
       call: "DECLINED",
     });
     expect(screen.getByText("Has no time right now")).toBeInTheDocument();
@@ -156,6 +161,17 @@ describe("the lobby", () => {
 
     expect(await screen.findByText("Invited")).toBeInTheDocument();
     expect(hub.calls).toContain(callJonas);
+  });
+
+  test("tells apart who only gets a message", async () => {
+    await openLobby({ ...jonas, online: false });
+    expect(
+      screen.getByText("Nobody else is online right now."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Reachable by message" }),
+    ).toBeInTheDocument();
+    expect(getButton("Invite jonas")).toBeEnabled();
   });
 
   test("says if the player has left in the meantime", async () => {
