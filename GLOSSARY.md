@@ -48,6 +48,10 @@ _Avoid_: Password, link, **Invitation** (that leads to an account), one-time cod
 **Lobby** that everybody with an account finds and can join. A private one only opens with its **Invite Code**.
 _Avoid_: Open lobby (outside of the interface, because a lobby is also open between two games)
 
+**Call**:
+What a **Member** sends to a player who is online, so that they join the **Lobby** with one click. It ends after a few minutes. The interface says invitation.
+_Avoid_: Invitation (that leads to an account), notification
+
 **Ready**:
 What a **Member** sets to confirm that the next **Session** can start. The **Host** always counts as ready.
 _Avoid_: Active, online

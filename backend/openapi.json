@@ -196,6 +196,26 @@
         "required" : [ "description", "id", "name" ],
         "type" : "object"
       },
+      "GameCallDetails" : {
+        "properties" : {
+          "callerName" : {
+            "type" : "string"
+          },
+          "callerUserId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "gameName" : {
+            "type" : "string"
+          },
+          "lobbyId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "callerName", "callerUserId", "gameName", "lobbyId" ],
+        "type" : "object"
+      },
       "GameChange" : {
         "properties" : {
           "description" : {
@@ -617,6 +637,32 @@
         "required" : [ "code", "password" ],
         "type" : "object"
       },
+      "OnlinePlayer" : {
+        "properties" : {
+          "call" : {
+            "enum" : [ "WAITING", "DECLINED" ],
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "userId" ],
+        "type" : "object"
+      },
+      "OnlineVisibility" : {
+        "properties" : {
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "visible" ],
+        "type" : "object"
+      },
       "ParticipantResult" : {
         "properties" : {
           "displayName" : {
@@ -692,6 +738,18 @@
           }
         },
         "required" : [ "look", "userId" ],
+        "type" : "object"
+      },
+      "PlayerNews" : {
+        "properties" : {
+          "calls" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GameCallDetails"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "calls" ],
         "type" : "object"
       },
       "Profile" : {
@@ -1707,7 +1765,7 @@
     },
     "/api/v1/leaderboard/me" : {
       "get" : {
-        "operationId" : "getVisibility",
+        "operationId" : "getVisibility_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -1723,7 +1781,7 @@
         "tags" : [ "leaderboard-controller" ]
       },
       "put" : {
-        "operationId" : "changeVisibility_1",
+        "operationId" : "changeVisibility_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1842,6 +1900,34 @@
           }
         },
         "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/calls/{userId}" : {
+      "put" : {
+        "operationId" : "callPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
       }
     },
     "/api/v1/lobbies/{lobbyId}/game" : {
@@ -2019,6 +2105,36 @@
         "tags" : [ "host-controller" ]
       }
     },
+    "/api/v1/lobbies/{lobbyId}/online-players" : {
+      "get" : {
+        "operationId" : "findOnlinePlayers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OnlinePlayer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
+      }
+    },
     "/api/v1/lobbies/{lobbyId}/start" : {
       "post" : {
         "operationId" : "startGame",
@@ -2048,7 +2164,7 @@
     },
     "/api/v1/lobbies/{lobbyId}/visibility" : {
       "put" : {
-        "operationId" : "changeVisibility",
+        "operationId" : "changeVisibility_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "lobbyId",
@@ -2173,6 +2289,44 @@
         "tags" : [ "achievement-controller" ]
       }
     },
+    "/api/v1/me/calls" : {
+      "get" : {
+        "operationId" : "getNews",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerNews"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
+      }
+    },
+    "/api/v1/me/calls/{lobbyId}" : {
+      "delete" : {
+        "operationId" : "declineCall",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
+      }
+    },
     "/api/v1/me/lobby" : {
       "get" : {
         "operationId" : "getCurrentLobby",
@@ -2226,6 +2380,43 @@
           }
         },
         "tags" : [ "shop-controller" ]
+      }
+    },
+    "/api/v1/me/online-visibility" : {
+      "get" : {
+        "operationId" : "getVisibility",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OnlineVisibility"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeVisibility",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OnlineVisibility"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "game-call-controller" ]
       }
     },
     "/api/v1/me/rewards/{sessionId}" : {

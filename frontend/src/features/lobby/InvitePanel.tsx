@@ -7,10 +7,13 @@ import { lobbyTexts } from "./texts";
 export function InvitePanel({
   inviteCode,
   children,
+  onlinePlayers,
 }: {
   inviteCode: string;
   /** Who can come in without the link. */
   children: ReactNode;
+  /** Who could come right now. */
+  onlinePlayers: ReactNode;
 }) {
   const texts = useTexts(lobbyTexts);
   const [copyResult, setCopyResult] = useState<
@@ -78,6 +81,7 @@ export function InvitePanel({
           </button>
         </div>
       </details>
+      {onlinePlayers}
       <p role="status">{copyResult && texts[copyResult]}</p>
     </section>
   );

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { HubError, type Language, type Role } from "./api/hub";
 import { defineTexts, useLanguage, useTexts } from "./i18n/language";
+import { GameCalls } from "./features/calls/GameCalls";
 import { useOwnLook } from "./features/shop/OwnLookProvider";
 import { PlayerPicture } from "./features/shop/PlayerLook";
 import { useLogin } from "./login/LoginProvider";
@@ -77,7 +78,7 @@ function LanguageSwitch() {
 }
 
 export function Layout() {
-  const { login, notice, logOut, refreshLogin } = useLogin();
+  const { login, generation, notice, logOut, refreshLogin } = useLogin();
   const { ownLook } = useOwnLook();
   const loginUrl = useLoginUrl();
   const texts = useTexts(layoutTexts);
@@ -270,6 +271,7 @@ export function Layout() {
         )}
         <Outlet />
       </main>
+      {login.state === "LOGGED_IN" && <GameCalls key={generation} />}
     </>
   );
 }

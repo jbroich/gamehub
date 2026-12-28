@@ -1,10 +1,6 @@
 package dev.gamehub.lobby.live;
 
-import dev.gamehub.lobby.state.LobbyProperties;
-import dev.gamehub.platform.LoginTokens;
 import dev.gamehub.platform.ProblemException;
-import java.time.Clock;
-import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -23,22 +19,15 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 @Component
 class LobbyHandshake implements HandshakeInterceptor {
 
-    /** @param lifetime how long the login is certain, see ADR 020 */
-    record Admission(UUID lobbyId, UUID userId, Duration lifetime) {}
-
-    static final String ADMISSION = Admission.class.getName();
+    /** Under which name the connection remembers its lobby. */
+    static final String LOBBY_ID = "lobbyId";
 
     private final LobbySnapshotService snapshotService;
-    private final LoginTokens loginTokens;
-    private final LobbyProperties properties;
-    private final Clock clock;
+    private final ConnectionLifetime connectionLifetime;
 
-    LobbyHandshake(
-            LobbySnapshotService snapshotService, LoginTokens loginTokens, LobbyProperties properties, Clock clock) {
+    LobbyHandshake(LobbySnapshotService snapshotService, ConnectionLifetime connectionLifetime) {
         this.snapshotService = snapshotService;
-        this.loginTokens = loginTokens;
-        this.properties = properties;
-        this.clock = clock;
+        this.connectionLifetime = connectionLifetime;
     }
 
     @Override
@@ -52,7 +41,10 @@ class LobbyHandshake implements HandshakeInterceptor {
             var userId =
                     snapshotService.findMember(lobbyId, request.getPrincipal().getName());
             if (userId.isPresent()) {
-                attributes.put(ADMISSION, new Admission(lobbyId, userId.get(), calculateLifetime(request)));
+                attributes.put(LOBBY_ID, lobbyId);
+                attributes.put(
+                        Admission.ATTRIBUTE,
+                        new Admission(userId.get(), connectionLifetime.calculateLifetime(request)));
                 return true;
             }
             response.setStatusCode(HttpStatus.NOT_FOUND);
@@ -68,15 +60,6 @@ class LobbyHandshake implements HandshakeInterceptor {
         var servletRequest = ((ServletServerHttpRequest) request).getServletRequest();
         var pathVariables = (Map<?, ?>) servletRequest.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         return String.valueOf(pathVariables.get(name));
-    }
-
-    /** The token has only expired already if Keycloak did not answer. */
-    private Duration calculateLifetime(ServerHttpRequest request) {
-        return loginTokens
-                .findExpiry(((ServletServerHttpRequest) request).getServletRequest())
-                .map(expiry -> Duration.between(clock.instant(), expiry))
-                .filter(Duration::isPositive)
-                .orElse(properties.outageConnectionLifetime());
     }
 
     @Override

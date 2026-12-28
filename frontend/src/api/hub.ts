@@ -29,6 +29,9 @@ export type InvitationDetails = Schemas["InvitationDetails"];
 export type LobbyDetails = Schemas["LobbyDetails"];
 export type SessionDetails = NonNullable<LobbyDetails["session"]>;
 export type PublicLobby = Schemas["PublicLobby"];
+export type PlayerNews = Schemas["PlayerNews"];
+export type GameCall = PlayerNews["calls"][number];
+export type OnlinePlayer = Schemas["OnlinePlayer"];
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
 
@@ -339,17 +342,17 @@ export function getLeaderboard(
   return readFromHub(`/leaderboard?${query.toString()}`);
 }
 
-export async function isHiddenFromLeaderboards(): Promise<boolean> {
+export async function isShownInLeaderboards(): Promise<boolean> {
   const visibility: Schemas["LeaderboardVisibility"] =
     await readFromHub("/leaderboard/me");
-  return visibility.hidden;
+  return !visibility.hidden;
 }
 
 export async function changeVisibility(
   csrf: Csrf,
-  hidden: boolean,
+  isShown: boolean,
 ): Promise<void> {
-  const visibility: Schemas["LeaderboardVisibility"] = { hidden };
+  const visibility: Schemas["LeaderboardVisibility"] = { hidden: !isShown };
   await callHub("PUT", "/leaderboard/me", csrf, visibility);
 }
 
@@ -421,8 +424,12 @@ export function findPublicLobbies(): Promise<PublicLobby[]> {
   return readFromHub("/lobbies");
 }
 
-/** @param mayLeaveCurrentLobby whether the player confirmed that they leave it */
-export async function joinPublicLobby(
+/**
+ * Into a public lobby, or into any one that a member called the player into.
+ *
+ * @param mayLeaveCurrentLobby whether the player confirmed that they leave it
+ */
+export async function joinLobbyWithoutCode(
   csrf: Csrf,
   lobbyId: string,
   mayLeaveCurrentLobby: boolean,
@@ -453,10 +460,51 @@ export async function findCurrentLobby(): Promise<LobbyDetails | undefined> {
   }
 }
 
+/** Sends who calls the player into a lobby, see docs/adr/030. */
+export function createPlayerSocketUrl(): string {
+  return createSocketUrl("/ws/me");
+}
+
+function createSocketUrl(path: string): string {
+  const { protocol, host } = window.location;
+  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}${path}`;
+}
+
+export function findOnlinePlayers(lobbyId: string): Promise<OnlinePlayer[]> {
+  return readFromHub(`${createLobbyPath(lobbyId)}/online-players`);
+}
+
+/** Does nothing if somebody has already called the player into this lobby. */
+export async function callPlayer(
+  csrf: Csrf,
+  lobbyId: string,
+  userId: string,
+): Promise<void> {
+  await callHub("PUT", `${createLobbyPath(lobbyId)}/calls/${userId}`, csrf);
+}
+
+export async function declineCall(csrf: Csrf, lobbyId: string): Promise<void> {
+  await callHub("DELETE", `/me/calls/${lobbyId}`, csrf);
+}
+
+export async function isShownAsOnline(): Promise<boolean> {
+  const visibility: Schemas["OnlineVisibility"] = await readFromHub(
+    "/me/online-visibility",
+  );
+  return visibility.visible;
+}
+
+export async function changeOnlineVisibility(
+  csrf: Csrf,
+  isShown: boolean,
+): Promise<void> {
+  const visibility: Schemas["OnlineVisibility"] = { visible: isShown };
+  await callHub("PUT", "/me/online-visibility", csrf, visibility);
+}
+
 /** Sends the complete lobby after every change, see docs/adr/006. */
 export function createLobbySocketUrl(lobbyId: string): string {
-  const { protocol, host } = window.location;
-  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}/ws/lobbies/${lobbyId}`;
+  return createSocketUrl(`/ws/lobbies/${lobbyId}`);
 }
 
 export async function changeReady(

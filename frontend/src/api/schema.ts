@@ -395,8 +395,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getVisibility"];
-        put: operations["changeVisibility_1"];
+        get: operations["getVisibility_1"];
+        put: operations["changeVisibility_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -445,6 +445,22 @@ export interface paths {
         };
         get: operations["getLobby"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lobbies/{lobbyId}/calls/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["callPlayer"];
         post?: never;
         delete?: never;
         options?: never;
@@ -548,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lobbies/{lobbyId}/online-players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findOnlinePlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lobbies/{lobbyId}/start": {
         parameters: {
             query?: never;
@@ -572,7 +604,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeVisibility"];
+        put: operations["changeVisibility_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -628,6 +660,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/calls/{lobbyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["declineCall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/lobby": {
         parameters: {
             query?: never;
@@ -653,6 +717,22 @@ export interface paths {
         };
         get: operations["getLook"];
         put: operations["wear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/online-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVisibility"];
+        put: operations["changeVisibility"];
         post?: never;
         delete?: never;
         options?: never;
@@ -848,6 +928,14 @@ export interface components {
             id: string;
             name: string;
         };
+        GameCallDetails: {
+            callerName: string;
+            /** Format: uuid */
+            callerUserId: string;
+            gameName: string;
+            /** Format: uuid */
+            lobbyId: string;
+        };
         GameChange: {
             description: string;
         };
@@ -1006,6 +1094,16 @@ export interface components {
             code: string;
             password: string;
         };
+        OnlinePlayer: {
+            /** @enum {string} */
+            call?: "WAITING" | "DECLINED";
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
+        };
+        OnlineVisibility: {
+            visible: boolean;
+        };
         ParticipantResult: {
             displayName?: string;
             finished: boolean;
@@ -1033,6 +1131,9 @@ export interface components {
             look: components["schemas"]["Look"];
             /** Format: uuid */
             userId: string;
+        };
+        PlayerNews: {
+            calls: components["schemas"]["GameCallDetails"][];
         };
         Profile: {
             csrf: components["schemas"]["Csrf"];
@@ -1736,7 +1837,7 @@ export interface operations {
             };
         };
     };
-    getVisibility: {
+    getVisibility_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1756,7 +1857,7 @@ export interface operations {
             };
         };
     };
-    changeVisibility_1: {
+    changeVisibility_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1865,6 +1966,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LobbyDetails"];
                 };
+            };
+        };
+    };
+    callPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2007,6 +2129,28 @@ export interface operations {
             };
         };
     };
+    findOnlinePlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlinePlayer"][];
+                };
+            };
+        };
+    };
     startGame: {
         parameters: {
             query?: never;
@@ -2029,7 +2173,7 @@ export interface operations {
             };
         };
     };
-    changeVisibility: {
+    changeVisibility_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2155,6 +2299,46 @@ export interface operations {
             };
         };
     };
+    getNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerNews"];
+                };
+            };
+        };
+    };
+    declineCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getCurrentLobby: {
         parameters: {
             query?: never;
@@ -2205,6 +2389,48 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Look"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineVisibility"];
+                };
+            };
+        };
+    };
+    changeVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnlineVisibility"];
             };
         };
         responses: {

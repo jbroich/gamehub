@@ -52,6 +52,7 @@ export function startHub({
       hub.profile = { ...hub.profile, ...(change as object) } as Profile;
       return createEmptyAnswer();
     },
+    "GET /me/online-visibility": () => Response.json({ visible: true }),
     "GET /lobbies": () => Response.json([]),
     "GET /me/look": () => Response.json({}),
     "GET /leaderboard/me": () => Response.json({ hidden: false }),
@@ -83,8 +84,10 @@ export function startHub({
     const answer =
       hub.answers[call] ??
       standardAnswers[call] ??
-      // For any players: they all look plain unless a test says otherwise.
-      (call.startsWith("GET /looks?") ? () => Response.json([]) : undefined);
+      // For any players and lobbies: nobody bought anything or is online.
+      (/^GET (\/looks\?|\/lobbies\/[^/]+\/online-players$)/.test(call)
+        ? () => Response.json([])
+        : undefined);
     if (!answer) throw new Error(`The test has no answer for ${call}`);
     return answer(body);
   });

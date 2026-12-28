@@ -98,6 +98,8 @@ gamehub:
     reconnect-period: 5s
     # A network that disappears does not end a connection. Whoever does not answer until the next ping is gone.
     ping-interval: 5s
+    # Nobody can call the same player into the same lobby again before that.
+    game-call-lifetime: 10m
     # Usually a connection lasts as long as the token from Keycloak. See ADR 020.
     outage-connection-lifetime: 10s
   session:

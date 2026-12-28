@@ -1,5 +1,6 @@
 package dev.gamehub.lobby.member;
 
+import dev.gamehub.lobby.call.GameCallService;
 import dev.gamehub.lobby.state.InviteCode;
 import dev.gamehub.lobby.state.Lobby;
 import dev.gamehub.lobby.state.LobbyDescriber;
@@ -33,6 +34,7 @@ class MembershipService {
     private final GameSessions gameSessions;
     private final LobbyDescriber lobbyDescriber;
     private final WrongInviteCodes wrongInviteCodes;
+    private final GameCallService gameCallService;
     private final GameDirectory gameDirectory;
     private final UserDirectory userDirectory;
     private final Clock clock;
@@ -44,6 +46,7 @@ class MembershipService {
             GameSessions gameSessions,
             LobbyDescriber lobbyDescriber,
             WrongInviteCodes wrongInviteCodes,
+            GameCallService gameCallService,
             GameDirectory gameDirectory,
             UserDirectory userDirectory,
             Clock clock) {
@@ -53,6 +56,7 @@ class MembershipService {
         this.gameSessions = gameSessions;
         this.lobbyDescriber = lobbyDescriber;
         this.wrongInviteCodes = wrongInviteCodes;
+        this.gameCallService = gameCallService;
         this.gameDirectory = gameDirectory;
         this.userDirectory = userDirectory;
         this.clock = clock;
@@ -91,14 +95,14 @@ class MembershipService {
                 userId, lobbyId, lobby -> true, () -> refuseInviteCode(keycloakSubject), mayLeaveCurrentLobby);
     }
 
-    /** Without an invite code. The host may have closed the lobby or made it private since the player saw it. */
+    /** Without an invite code, because the lobby is public or a member called the player. The host may have closed the lobby or made it private since the player saw it. */
     @Transactional
     LobbyDetails joinPublicLobby(String keycloakSubject, UUID lobbyId, boolean mayLeaveCurrentLobby) {
         var userId = lobbyLocks.lockPlayer(keycloakSubject);
         return enterLobby(
                 userId,
                 Optional.of(lobbyId),
-                lobby -> lobby.isPublic() || lobby.hasMember(userId),
+                lobby -> lobby.isPublic() || lobby.hasMember(userId) || gameCallService.isCalled(userId, lobbyId),
                 LobbyProblems::createLobbyNotPublic,
                 mayLeaveCurrentLobby);
     }
@@ -136,6 +140,7 @@ class MembershipService {
                     .filter(lobby -> lobby != lobbyToJoin)
                     .forEach(currentLobby -> leaveForAnotherLobby(currentLobby, userId, mayLeaveCurrentLobby));
             lobbyToJoin.join(userId, maxPlayers, clock.instant());
+            gameCallService.endCall(userId, lobbyToJoin.getId());
         }
         return lobbyDescriber.describeLobby(lobbyToJoin, userId);
     }

@@ -37,10 +37,11 @@ export const lobbyTexts = defineTexts(
     full: "Voll",
     visibleToAll: "Offene Lobby",
     visibleToAllHint:
-      "Alle mit einem Konto sehen eure Lobby auf der Startseite und können mitspielen. Ohne Haken kommt man nur mit dem Link hinein.",
+      "Alle mit einem Konto sehen eure Lobby auf der Startseite und können mitspielen. Ohne Haken kommt man nur mit dem Link oder einer Einladung hinein.",
     publicForMembers:
       "Offene Lobby: Alle mit einem Konto sehen sie auf der Startseite und können mitspielen.",
-    privateForMembers: "Private Lobby: Hinein kommt man nur mit dem Link.",
+    privateForMembers:
+      "Private Lobby: Hinein kommt man nur mit dem Link oder einer Einladung.",
 
     // What happened
     interrupted: "Die Verbindung ist weg. Wir versuchen es weiter…",
@@ -163,10 +164,11 @@ export const lobbyTexts = defineTexts(
     full: "Full",
     visibleToAll: "Open lobby",
     visibleToAllHint:
-      "Everybody with an account sees your lobby on the start page and can join. Without the check mark, only the link leads into it.",
+      "Everybody with an account sees your lobby on the start page and can join. Without the check mark, only the link or an invitation leads into it.",
     publicForMembers:
       "Open lobby: everybody with an account sees it on the start page and can join.",
-    privateForMembers: "Private lobby: only the link leads into it.",
+    privateForMembers:
+      "Private lobby: only the link or an invitation leads into it.",
 
     interrupted: "The connection is lost. Trying again…",
     news: {

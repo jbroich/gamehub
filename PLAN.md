@@ -292,9 +292,10 @@ Requested by the project owner: getting together without sending a link through 
 - [x] Lobbies without anybody in them are not shown
 
 ### 8.2 Invitations within the hub (L), after 8.1
-- [ ] Members of a lobby see who is online and invite them with one click
-- [ ] The invitation appears right away on every page of the hub
-- [ ] Everybody can hide that they are online
+- [x] Members of a lobby see who is online and invite them with one click
+- [x] The invitation appears right away on every page of the hub
+- [x] Everybody can hide that they are online
+- [x] Whoever declines is not asked again for ten minutes
 
 ## Coverage of the MVP Steps
 
@@ -336,4 +337,4 @@ In the suggested order, to be broken down after acceptance:
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
-| 8 | In progress: 8.1 done |
+| 8 | Done |

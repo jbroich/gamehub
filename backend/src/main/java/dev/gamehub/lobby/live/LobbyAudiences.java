@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class LobbyAudiences {
 
     /** @param refreshing sends the newest state of the lobby to all of its connections */
-    private record Audience(Set<LobbyConnection> connections, RepeatableTask refreshing) {}
+    private record Audience(Set<LiveConnection> connections, RepeatableTask refreshing) {}
 
     private static final Logger log = LoggerFactory.getLogger(LobbyAudiences.class);
 
@@ -64,7 +64,7 @@ class LobbyAudiences {
         return executor;
     }
 
-    void addConnection(UUID lobbyId, LobbyConnection connection) {
+    void addConnection(UUID lobbyId, LiveConnection connection) {
         lobbyPresence.addConnection(connection.getUserId());
         audiencesByLobbyId.compute(lobbyId, (id, existingAudience) -> {
             var audience = existingAudience != null ? existingAudience : createAudience(lobbyId);
@@ -79,7 +79,7 @@ class LobbyAudiences {
                 ConcurrentHashMap.newKeySet(), new RepeatableTask(executor, () -> sendNewestState(lobbyId)));
     }
 
-    void removeConnection(UUID lobbyId, LobbyConnection connection) {
+    void removeConnection(UUID lobbyId, LiveConnection connection) {
         lobbyPresence.removeConnection(connection.getUserId());
         audiencesByLobbyId.computeIfPresent(lobbyId, (id, audience) -> {
             audience.connections().remove(connection);
@@ -117,7 +117,7 @@ class LobbyAudiences {
         }
     }
 
-    private void showSnapshot(LobbySnapshot snapshot, LobbyConnection connection) {
+    private void showSnapshot(LobbySnapshot snapshot, LiveConnection connection) {
         var userId = connection.getUserId();
         if (snapshot.hasMember(userId)) {
             connection.sendText(jsonMapper.writeValueAsString(snapshot.details().showTo(userId)));

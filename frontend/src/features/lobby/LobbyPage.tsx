@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { findCurrentLobby, leaveLobby, type LobbyDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
@@ -7,6 +7,7 @@ import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { OnlinePlayers } from "../calls/OnlinePlayers";
 import { GamePanel } from "./GamePanel";
 import { InviteCodeForm } from "./InviteCodeForm";
 import { InvitePanel } from "./InvitePanel";
@@ -31,10 +32,15 @@ export function LobbyPage({
   leaveTo: (address: string) => void;
 }) {
   const texts = useTexts(lobbyTexts);
+  // Another one with every navigation, also from this page to itself: somebody
+  // may have called the player into another lobby while they were in this one.
+  const { key } = useLocation();
   return (
     <>
       <h1>{texts.title}</h1>
-      <RequireLogin>{() => <CurrentLobby leaveTo={leaveTo} />}</RequireLogin>
+      <RequireLogin>
+        {() => <CurrentLobby key={key} leaveTo={leaveTo} />}
+      </RequireLogin>
     </>
   );
 }
@@ -184,7 +190,12 @@ function LobbyContent({
             )}
             {children}
           </section>
-          <InvitePanel inviteCode={lobby.inviteCode}>
+          <InvitePanel
+            inviteCode={lobby.inviteCode}
+            onlinePlayers={
+              <OnlinePlayers lobbyId={lobby.id} isInterrupted={isInterrupted} />
+            }
+          >
             <LobbyVisibility
               lobby={lobby}
               isHost={isHost}

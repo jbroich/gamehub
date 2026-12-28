@@ -80,14 +80,17 @@ describe("while the page is open", () => {
 describe("codes of the hub", () => {
   test("4000 connects again right away, and nobody notices", async () => {
     const { hub, lobbySocket } = await openLobby();
-    const callsBefore = hub.calls.length;
+    // Who else is online has nothing to do with the connection.
+    const countCalls = () =>
+      hub.calls.filter((call) => !call.endsWith("/online-players")).length;
+    const callsBefore = countCalls();
     await lobbySocket.close(4000);
     await passTime(0);
     expect(lobbySocket.countOpen()).toBe(1);
     expect(lobbySocket.connections).toHaveLength(2);
     await passTime(10_000);
     expect(isInterruptionShown()).toBe(false);
-    expect(hub.calls).toHaveLength(callsBefore);
+    expect(countCalls()).toBe(callsBefore);
   });
 
   test("4000 before the first lobby does not end in a hectic loop", async () => {
