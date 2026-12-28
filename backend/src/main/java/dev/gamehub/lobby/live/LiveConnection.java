@@ -76,6 +76,9 @@ class LiveConnection {
         } catch (IOException exception) {
             // The player is gone. Tomcat then reports the end of the connection.
             log.debug("Could not reach a player: {}", exception.getMessage());
+        } catch (IllegalStateException exception) {
+            // The player left between the question whether the connection is open and the message.
+            if (webSocketSession.isOpen()) throw exception;
         }
     }
 }
