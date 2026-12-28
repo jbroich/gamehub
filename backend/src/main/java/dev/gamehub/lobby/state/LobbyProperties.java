@@ -12,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
  * @param maxWrongInviteCodes how many wrong invite codes a player may enter within the period
  * @param reconnectPeriod how long a player still counts as connected after losing the connection
  * @param pingInterval how often the hub checks whether an open page is still there
+ * @param gameCallLifetime how long a player can answer when somebody calls them into a lobby
  * @param outageConnectionLifetime how long a connection lasts while the login cannot be renewed
  */
 @Validated
@@ -23,4 +24,5 @@ public record LobbyProperties(
         @NotNull Duration wrongInviteCodePeriod,
         @NotNull Duration reconnectPeriod,
         @NotNull Duration pingInterval,
+        @NotNull Duration gameCallLifetime,
         @NotNull Duration outageConnectionLifetime) {}

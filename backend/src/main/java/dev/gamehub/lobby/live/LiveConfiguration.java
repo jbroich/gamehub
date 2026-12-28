@@ -10,20 +10,33 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @EnableWebSocket
 class LiveConfiguration implements WebSocketConfigurer {
 
-    private final LobbyWebSocketHandler webSocketHandler;
-    private final LobbyHandshake handshake;
+    private final LobbyWebSocketHandler lobbyHandler;
+    private final LobbyHandshake lobbyHandshake;
+    private final PlayerWebSocketHandler playerHandler;
+    private final PlayerHandshake playerHandshake;
     private final HubProperties hubProperties;
 
-    LiveConfiguration(LobbyWebSocketHandler webSocketHandler, LobbyHandshake handshake, HubProperties hubProperties) {
-        this.webSocketHandler = webSocketHandler;
-        this.handshake = handshake;
+    LiveConfiguration(
+            LobbyWebSocketHandler lobbyHandler,
+            LobbyHandshake lobbyHandshake,
+            PlayerWebSocketHandler playerHandler,
+            PlayerHandshake playerHandshake,
+            HubProperties hubProperties) {
+        this.lobbyHandler = lobbyHandler;
+        this.lobbyHandshake = lobbyHandshake;
+        this.playerHandler = playerHandler;
+        this.playerHandshake = playerHandshake;
         this.hubProperties = hubProperties;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(webSocketHandler, "/ws/lobbies/{lobbyId}")
-                .addInterceptors(handshake)
-                .setAllowedOrigins(hubProperties.publicUrl().toString());
+        var hubAddress = hubProperties.publicUrl().toString();
+        registry.addHandler(lobbyHandler, "/ws/lobbies/{lobbyId}")
+                .addInterceptors(lobbyHandshake)
+                .setAllowedOrigins(hubAddress);
+        registry.addHandler(playerHandler, "/ws/me")
+                .addInterceptors(playerHandshake)
+                .setAllowedOrigins(hubAddress);
     }
 }

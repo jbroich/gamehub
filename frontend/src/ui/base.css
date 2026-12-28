@@ -707,6 +707,70 @@ textarea.code {
   outline: none;
 }
 
+.game-calls {
+  display: grid;
+  position: fixed;
+  z-index: 10;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  gap: var(--space-3);
+  width: min(26rem, calc(100vw - var(--space-8)));
+}
+
+.game-calls .panel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border-color: var(--color-accent);
+}
+
+.game-calls .panel > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.game-calls p {
+  margin: 0 0 var(--space-2);
+}
+
+.game-calls .row {
+  margin: 0;
+}
+
+.game-calls .player-picture {
+  --picture-size: 3.5rem;
+}
+
+.online-players {
+  margin-top: var(--space-4);
+}
+
+.online-players h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.online-players ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-players li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+
+.online-players .player-name {
+  margin-right: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .public-lobbies {
   margin-block: var(--space-6) var(--space-8);
 }

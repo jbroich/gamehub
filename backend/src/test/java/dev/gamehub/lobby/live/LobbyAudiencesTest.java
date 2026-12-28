@@ -8,7 +8,6 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.gamehub.lobby.live.LobbyHandshake.Admission;
 import dev.gamehub.lobby.state.LobbyDetails;
 import dev.gamehub.lobby.state.LobbyDetails.LobbyMember;
 import dev.gamehub.lobby.state.LobbyPresence;
@@ -72,7 +71,7 @@ class LobbyAudiencesTest {
     }
 
     private void openLobby(UUID userId, WebSocketSession page) {
-        lobbyAudiences.addConnection(lobbyId, new LobbyConnection(userId, page, lobbyAudiences.getExecutor()));
+        lobbyAudiences.addConnection(lobbyId, new LiveConnection(userId, page, lobbyAudiences.getExecutor()));
     }
 
     @Test
@@ -108,7 +107,8 @@ class LobbyAudiencesTest {
         var page = createPage();
         var handler = new LobbyWebSocketHandler(lobbyAudiences, taskScheduler);
         when(page.getAttributes())
-                .thenReturn(Map.of(LobbyHandshake.ADMISSION, new Admission(lobbyId, mia, Duration.ZERO)));
+                .thenReturn(Map.of(
+                        LobbyHandshake.LOBBY_ID, lobbyId, Admission.ATTRIBUTE, new Admission(mia, Duration.ZERO)));
         when(snapshotService.takeSnapshot(lobbyId)).thenReturn(createSnapshot(mia));
         when(taskScheduler.getClock()).thenReturn(Clock.systemUTC());
         when(taskScheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(invocation -> {

@@ -16,9 +16,9 @@ import org.springframework.web.socket.WebSocketSession;
  * One open page of a player. Sends in the background, so that a slow connection does not keep the others waiting. Every
  * message contains the whole lobby, so only the newest one matters and older ones may be skipped.
  */
-class LobbyConnection {
+class LiveConnection {
 
-    private static final Logger log = LoggerFactory.getLogger(LobbyConnection.class);
+    private static final Logger log = LoggerFactory.getLogger(LiveConnection.class);
 
     private final UUID userId;
     private final WebSocketSession webSocketSession;
@@ -28,7 +28,7 @@ class LobbyConnection {
     private final AtomicBoolean isWaitingForPong = new AtomicBoolean();
     private final RepeatableTask sending;
 
-    LobbyConnection(UUID userId, WebSocketSession webSocketSession, Executor executor) {
+    LiveConnection(UUID userId, WebSocketSession webSocketSession, Executor executor) {
         this.userId = userId;
         this.webSocketSession = webSocketSession;
         this.sending = new RepeatableTask(executor, this::sendNext);

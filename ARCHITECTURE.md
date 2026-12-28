@@ -50,6 +50,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 027 | The shop only stores purchases and what players wear, lobbies and sessions know nothing about it | Looks in the profile: a cycle between modules |
 | 028 | Games may list achievements in the manifest and report them with the result, each brings 50 volts | A call of its own: more effort for games |
 | 029 | Lobbies are public for everybody with an account, unless the host decides otherwise | A friends list: everybody here knows somebody already |
+| 030 | Members call players who are online into their lobby, calls and presence are only in memory | Storing them: they are over after ten minutes anyway |
 
 ## 2. Overview
 
@@ -559,6 +560,9 @@ Unique: (`game_id`, `version`)
 **`lobby.removed_player`**
 `lobby_id`, `user_id`. Players whom the host removed and who cannot come back. Whoever deletes their profile and logs in again is a new player for the hub and could come back, because nothing about them is kept.
 
+**`lobby.invisible_player`**
+`user_id` of everybody who does not want to be seen online. Who is online and who calls whom is only in memory (ADR 030).
+
 A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 
 **`session.game_session`**
@@ -619,7 +623,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /lobbies` | Create a lobby | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
 | `GET /lobbies` | Public lobbies in which somebody is there, without invite codes | logged in |
-| `POST /lobbies/{id}/join` | Join a public lobby | logged in |
+| `POST /lobbies/{id}/join` | Join a public lobby, or one that a member called the player into | logged in |
 | `GET /me/lobby` | The lobby the player is in | logged in |
 | `GET /lobbies/{id}` | View a lobby | member |
 | `PUT /lobbies/{id}/members/me/ready` | Set ready status | member |
@@ -628,6 +632,11 @@ The user interface is available in German and English. It translates errors by t
 | `PUT /lobbies/{id}/host` | Hand over the host role | host |
 | `PUT /lobbies/{id}/game` | Choose another game | host |
 | `PUT /lobbies/{id}/visibility` | Make the lobby public or private | host |
+| `GET /lobbies/{id}/online-players` | Who is online and could be called into this lobby | member |
+| `PUT /lobbies/{id}/calls/{userId}` | Call a player who is online into the lobby | member |
+| `GET /me/calls` | Who calls the player into a lobby right now | logged in |
+| `DELETE /me/calls/{lobbyId}` | Decline a call | logged in |
+| `GET, PUT /me/online-visibility` | Whether others see that the player is online | logged in |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
 | `POST /sessions/{id}/cancel` | Cancel a session | current host, admin |
@@ -652,7 +661,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
 | `DELETE /admin/invitations/{id}` | Revoke | admin |
 
-**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). The hub closes connections with these codes:
+**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). Besides that, every page of a player who is logged in keeps `GET /ws/me` open. It sends the same as `GET /me/calls` after every change and tells the hub who is online (ADR 030). The hub closes connections with these codes:
 
 | Code | Reason |
 |---|---|

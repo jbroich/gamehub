@@ -1,7 +1,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { LobbyDetails } from "../api/hub";
+import type { GameCall, LobbyDetails, PlayerNews } from "../api/hub";
 
 /** The close code of a browser if the connection just breaks. */
 const abnormalClosure = 1006;
@@ -24,9 +24,9 @@ class FakeWebSocket {
     queueMicrotask(() => this.end(abnormalClosure));
   }
 
-  receive(lobby: LobbyDetails) {
+  receive(content: LobbyDetails | PlayerNews) {
     if (this.readyState !== WebSocket.OPEN) return;
-    this.onmessage?.({ data: JSON.stringify(lobby) });
+    this.onmessage?.({ data: JSON.stringify(content) });
   }
 
   end(code: number) {
@@ -81,17 +81,60 @@ export function startLobbySocket(lobby: LobbyDetails) {
     }
   }
 
+  replaceWebSocket((connection) => {
+    // Every page has another one for calls, which nobody makes here.
+    if (connection.url.endsWith("/ws/me")) return;
+    lobbySocket.connections.push(connection);
+    queueMicrotask(() => answerConnection(connection));
+  });
+  return lobbySocket;
+}
+
+function replaceWebSocket(
+  handleConnection: (connection: FakeWebSocket) => void,
+) {
   vi.stubGlobal(
     "WebSocket",
     Object.assign(
       function openWebSocket(url: string) {
         const connection = new FakeWebSocket(url);
-        lobbySocket.connections.push(connection);
-        queueMicrotask(() => answerConnection(connection));
+        handleConnection(connection);
         return connection;
       },
       { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 },
     ),
   );
-  return lobbySocket;
+}
+
+/** The side of the hub for the connection that every page has. */
+export function startPlayerSocket(calls: GameCall[] = []) {
+  const playerSocket = {
+    calls,
+    connections: [] as FakeWebSocket[],
+
+    send: (newCalls: GameCall[]) =>
+      act(async () => {
+        playerSocket.calls = newCalls;
+        for (const connection of playerSocket.connections) {
+          connection.receive({ calls: newCalls });
+        }
+      }),
+
+    close: () =>
+      act(async () => {
+        for (const connection of playerSocket.connections) {
+          connection.end(abnormalClosure);
+        }
+      }),
+  };
+  replaceWebSocket((connection) => {
+    if (!connection.url.endsWith("/ws/me")) return;
+    playerSocket.connections.push(connection);
+    queueMicrotask(() => {
+      if (connection.readyState !== WebSocket.CONNECTING) return;
+      connection.readyState = WebSocket.OPEN;
+      connection.receive({ calls: playerSocket.calls });
+    });
+  });
+  return playerSocket;
 }

@@ -1,14 +1,19 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 
-import { joinPublicLobby, type Look, type PublicLobby } from "../../api/hub";
+import {
+  findPublicLobbies,
+  joinLobbyWithoutCode,
+  type Look,
+  type PublicLobby,
+} from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { PlayerName, PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import { LobbyEntryDialog } from "./LobbyEntryDialog";
 import { lobbyTexts } from "./texts";
 import { useLobbyEntry } from "./useLobbyEntry";
-import { usePublicLobbies } from "./usePublicLobbies";
+import { usePolling } from "../../ui/usePolling";
 
 /** Where players can join right away. Nothing if nobody is waiting. */
 export function PublicLobbies({
@@ -18,7 +23,7 @@ export function PublicLobbies({
   onJoined?: () => Promise<void>;
 }) {
   const texts = useTexts(lobbyTexts);
-  const { lobbies, refresh } = usePublicLobbies();
+  const { content: lobbies = [], refresh } = usePolling(findPublicLobbies);
   const looks = useLooks(
     lobbies.flatMap(({ members }) => members.map(({ userId }) => userId)),
   );
@@ -26,7 +31,7 @@ export function PublicLobbies({
   const entry = useLobbyEntry(
     async (csrf, mayLeaveCurrentLobby) => {
       try {
-        await joinPublicLobby(csrf, lobbyId.current, mayLeaveCurrentLobby);
+        await joinLobbyWithoutCode(csrf, lobbyId.current, mayLeaveCurrentLobby);
       } catch (error) {
         // It may be full or gone by now, and the list should say so as well.
         void refresh();
