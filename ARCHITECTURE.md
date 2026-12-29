@@ -602,7 +602,7 @@ Refers to the participant and not to the user, so that nothing in it is about a 
 `user_id` of everybody who does not want to be in the leaderboards. Leaderboards, achievements and volts are calculated from the results above and not stored (ADR 025, ADR 026).
 
 **`statistics.wardrobe`**
-`user_id`, `picture`, `frame`, `name_color`, `title`: what a player wears, all empty at the beginning. A purchase locks this row (ADR 027).
+`user_id`, `picture`, `frame`, `name_color`, `title`, `background`: what a player wears, all empty at the beginning. A purchase locks this row (ADR 027).
 
 **`statistics.purchase`**
 `user_id`, `item`, `price` (at that time)

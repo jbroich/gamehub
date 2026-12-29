@@ -23,7 +23,7 @@ class WardrobeTest {
     }
 
     private static Look createLookWithFrame(ShopItem frame) {
-        return new Look(null, frame, null, null);
+        return new Look(null, frame, null, null, null);
     }
 
     private static void assertRefused(ThrowingCallable change, String code) {
@@ -31,6 +31,28 @@ class WardrobeTest {
                 .isInstanceOfSatisfying(
                         ProblemException.class,
                         problem -> assertThat(problem.getCode()).isEqualTo(code));
+    }
+
+    @Test
+    void aPlayerCanBuyWearAndRemoveABackground() {
+        var earnings = createEarnings(300);
+        var space = new Look(null, null, null, null, ShopItem.BACKGROUND_SPACE);
+        assertRefused(() -> wardrobe.wear(space, earnings), "ITEM_NOT_OWNED");
+        wardrobe.buy(ShopItem.BACKGROUND_SPACE, earnings);
+        wardrobe.wear(space, earnings);
+        assertThat(wardrobe.getLook()).isEqualTo(space);
+        assertThat(wardrobe.getBalance(earnings)).isZero();
+        wardrobe.wear(Look.PLAIN, earnings);
+        assertThat(wardrobe.getLook()).isEqualTo(Look.PLAIN);
+        assertThat(wardrobe.isOwned(ShopItem.BACKGROUND_SPACE, earnings)).isTrue();
+    }
+
+    @Test
+    void trophyComesWithAnExistingBigWin() {
+        var trophy = new Look(null, null, null, null, ShopItem.BACKGROUND_TROPHY);
+        assertRefused(() -> wardrobe.buy(ShopItem.BACKGROUND_TROPHY, createEarnings(800)), "NOT_FOR_SALE");
+        wardrobe.wear(trophy, createEarnings(0, Achievement.BIG_WIN));
+        assertThat(wardrobe.getLook()).isEqualTo(trophy);
     }
 
     @Test
@@ -79,7 +101,8 @@ class WardrobeTest {
         var earnings = createEarnings(100);
         wardrobe.buy(ShopItem.FRAME_VIOLET, earnings);
 
-        assertRefused(() -> wardrobe.wear(new Look(ShopItem.FRAME_VIOLET, null, null, null), earnings), "LOOK_INVALID");
+        assertRefused(
+                () -> wardrobe.wear(new Look(ShopItem.FRAME_VIOLET, null, null, null, null), earnings), "LOOK_INVALID");
     }
 
     @Test

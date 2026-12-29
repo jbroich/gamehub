@@ -8,11 +8,28 @@ function createPictureUrl(picture: Look["picture"]): string {
   return `/robots/${name.toLowerCase().replace("_", "-")}.svg`;
 }
 
+export function getBackgroundUrl(background: Look["background"]) {
+  if (!background) return undefined;
+  const name = background
+    .replace("BACKGROUND_", "")
+    .toLowerCase()
+    .replaceAll("_", "-");
+  return "url(/backgrounds/" + name + ".svg)";
+}
+
 /** The name always stands next to it, so there is nothing to read out. */
 export function PlayerPicture({ look }: { look: Look | undefined }) {
   return (
     <span className="player-picture" data-frame={look?.frame}>
-      <img src={createPictureUrl(look?.picture)} alt="" />
+      <img
+        style={{
+          backgroundImage: getBackgroundUrl(look?.background),
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+        src={createPictureUrl(look?.picture)}
+        alt=""
+      />
     </span>
   );
 }

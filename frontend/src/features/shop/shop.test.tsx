@@ -180,3 +180,19 @@ test("a lost connection can be tried again", async () => {
   fireEvent.click(getButton("Try again"));
   expect(await screen.findByText("720 volts")).toBeInTheDocument();
 });
+
+test("wearing a background preserves the current title", async () => {
+  const hub = startHubWithShop({
+    items: [
+      { kind: "BACKGROUND", item: "BACKGROUND_SPACE", owned: true, price: 300 },
+    ],
+  });
+  openPage("/shop");
+  fireEvent.click(await findItem(/^Space/));
+  await waitFor(() =>
+    expect(hub.bodies[lookCall]).toEqual({
+      title: "TITLE_LUCKY",
+      background: "BACKGROUND_SPACE",
+    }),
+  );
+});

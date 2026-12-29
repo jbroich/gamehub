@@ -10,15 +10,17 @@ public record Look(
         @Nullable ShopItem picture,
         @Nullable ShopItem frame,
         @Nullable ShopItem nameColor,
-        @Nullable ShopItem title) {
+        @Nullable ShopItem title,
+        @Nullable ShopItem background) {
 
-    public static final Look PLAIN = new Look(null, null, null, null);
+    public static final Look PLAIN = new Look(null, null, null, null, null);
 
     boolean hasMatchingKinds() {
         return isOfKind(picture, Kind.PICTURE)
                 && isOfKind(frame, Kind.FRAME)
                 && isOfKind(nameColor, Kind.NAME_COLOR)
-                && isOfKind(title, Kind.TITLE);
+                && isOfKind(title, Kind.TITLE)
+                && isOfKind(background, Kind.BACKGROUND);
     }
 
     private static boolean isOfKind(@Nullable ShopItem item, Kind kind) {
@@ -26,6 +28,6 @@ public record Look(
     }
 
     Stream<ShopItem> findItems() {
-        return Stream.of(picture, frame, nameColor, title).filter(Objects::nonNull);
+        return Stream.of(picture, frame, nameColor, title, background).filter(Objects::nonNull);
     }
 }

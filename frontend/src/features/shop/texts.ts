@@ -2,6 +2,14 @@ import type { ShopItem, ShopItemKind } from "../../api/hub";
 import { defineTexts } from "../../i18n/language";
 
 const german: Record<ShopItem, string> = {
+  BACKGROUND_VOLCANO: "Vulkan",
+  BACKGROUND_SPACE: "Weltraum",
+  BACKGROUND_DEEP_SEA: "Tiefsee",
+  BACKGROUND_JUNGLE: "Dschungel",
+  BACKGROUND_CASTLE: "Schloss",
+  BACKGROUND_ARCADE: "Spielhalle",
+  BACKGROUND_AURORA: "Polarlicht",
+  BACKGROUND_TROPHY: "Pokal",
   PICTURE_PIRATE: "Pirat",
   PICTURE_ASTRONAUT: "Astronaut",
   PICTURE_DETECTIVE: "Detektiv",
@@ -38,6 +46,14 @@ const german: Record<ShopItem, string> = {
 };
 
 const english: Record<ShopItem, string> = {
+  BACKGROUND_VOLCANO: "Volcano",
+  BACKGROUND_SPACE: "Space",
+  BACKGROUND_DEEP_SEA: "Deep sea",
+  BACKGROUND_JUNGLE: "Jungle",
+  BACKGROUND_CASTLE: "Castle",
+  BACKGROUND_ARCADE: "Arcade",
+  BACKGROUND_AURORA: "Aurora",
+  BACKGROUND_TROPHY: "Trophy",
   PICTURE_PIRATE: "Pirate",
   PICTURE_ASTRONAUT: "Astronaut",
   PICTURE_DETECTIVE: "Detective",
@@ -74,6 +90,7 @@ const english: Record<ShopItem, string> = {
 };
 
 const germanKinds: Record<ShopItemKind, { name: string; without: string }> = {
+  BACKGROUND: { name: "Hintergründe", without: "Ohne Hintergrund" },
   PICTURE: { name: "Profilbilder", without: "Klassiker" },
   FRAME: { name: "Rahmen", without: "Ohne Rahmen" },
   NAME_COLOR: { name: "Namensfarben", without: "Normal" },
@@ -81,6 +98,7 @@ const germanKinds: Record<ShopItemKind, { name: string; without: string }> = {
 };
 
 const englishKinds: Record<ShopItemKind, { name: string; without: string }> = {
+  BACKGROUND: { name: "Backgrounds", without: "No background" },
   PICTURE: { name: "Pictures", without: "Classic" },
   FRAME: { name: "Frames", without: "No frame" },
   NAME_COLOR: { name: "Name colors", without: "Normal" },
