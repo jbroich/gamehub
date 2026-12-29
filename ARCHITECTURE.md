@@ -54,6 +54,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 031 | Calls also reach players without an open page, through the push services of their browsers | An app in the stores: a lot more work for the same message |
 | 032 | Games may submit rounds while the session goes on, and each counts like a session | A button "Again" in the lobby: players would still leave the game after every round |
 | 033 | Developers may let the account of the hub read their private image | Credentials of each developer: could read all their packages, and the hub would have to keep them |
+| 034 | Tests do not run again on `main` if the pull request has passed with exactly the same code | A merge queue: only exists for repositories of organizations |
 
 ## 2. Overview
 
@@ -786,7 +787,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 ## 12. Operations
 
 - **Repository:** Public, so that developers of games can read the contract and the guide. A ruleset protects `main`: changes only come in through pull requests with green checks. `gitops` stays private.
-- **Delivery:** After a merge to `main` and only if all checks are green, GitHub Actions publishes the image to GHCR and writes its digest to the `gitops` repository. Argo CD rolls it out. An older version never replaces a newer one. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use. Pull requests build and start the image as well, but have neither the key nor write access to GHCR.
+- **Delivery:** After a merge to `main` and only if all checks are green for exactly this code, in the pull request or on `main` (ADR 034), GitHub Actions publishes the image to GHCR and writes its digest to the `gitops` repository. Argo CD rolls it out. An older version never replaces a newer one. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use. Pull requests build and start the image as well, but have neither the key nor write access to GHCR.
 - **Login for private images:** An account at GitHub that belongs to the hub alone, with a classic token that has only the scope `read:packages`. The token is in two Sealed Secrets, one for the hub and one for the instances. Whoever renews it has to change both. If it expires, only games with a private image are affected.
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A job in the cluster looks every five minutes for problems and reports them to a channel in Discord: something does not run, a backup failed or did not start, a certificate or the disk needs attention.

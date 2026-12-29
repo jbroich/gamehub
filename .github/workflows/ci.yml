@@ -13,10 +13,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
+  # After a merge: whether the pull request has already passed with exactly the same code. Then the
+  # tests do not run a second time, see ADR 034. Without an answer, they run.
+  tested:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    # The tests start a whole Kubernetes and take about 13 minutes.
-    timeout-minutes: 25
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      is-tested: ${{ steps.check.outputs.is-tested }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        run: echo "is-tested=$(./scripts/was-tested.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # One after the other, these tests take more than ten minutes, so they share the work.
+  backend-tests:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.is-tested != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Starts a whole Kubernetes.
+          - group: kubernetes
+            tests: KubernetesOrchestratorTest
+          - group: session
+            tests: dev/gamehub/session/**
+          - group: lobby
+            tests: dev/gamehub/lobby/**,dev/gamehub/login/**
+          # Everything that is in none of the others, so that a new test always runs.
+          - group: rest
+            tests: "!KubernetesOrchestratorTest,!dev/gamehub/session/**,!dev/gamehub/lobby/**,!dev/gamehub/login/**"
+    name: backend (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -27,9 +62,25 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: ./mvnw -B verify
+      - run: ./mvnw -B verify "-Dtest=$TESTS"
+        env:
+          TESTS: ${{ matrix.tests }}
+
+  # The ruleset of main asks for this name. Without always(), it would be skipped after a failure,
+  # and GitHub accepts a skipped check.
+  backend:
+    if: ${{ always() && needs.tested.outputs.is-tested != 'true' }}
+    needs: [tested, backend-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.backend-tests.result }}
 
   frontend:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.is-tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -46,6 +97,8 @@ jobs:
       - run: npm run check
 
   contracts:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.is-tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -63,8 +116,10 @@ jobs:
       - run: npm run test:container
 
   publish-mock-hub:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: contracts
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() &&
+      (needs.tested.outputs.is-tested == 'true' || needs.contracts.result == 'success')
+    needs: [tested, contracts]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -86,6 +141,8 @@ jobs:
           --tag "$IMAGE:1" --tag "$IMAGE:sha-$GITHUB_SHA" --push
 
   local-environment:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.is-tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -97,6 +154,8 @@ jobs:
 
   # Two players play a published game in a real browser, see frontend/e2e.
   end-to-end:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.is-tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -157,9 +216,16 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Names every check, because GitHub would otherwise treat a skipped one like a failure.
   publish-hub:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend, contracts, local-environment, end-to-end, image]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() &&
+      needs.image.result == 'success' &&
+      (needs.tested.outputs.is-tested == 'true' ||
+      (needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.contracts.result == 'success' && needs.local-environment.result == 'success' &&
+      needs.end-to-end.result == 'success'))
+    needs: [tested, backend, frontend, contracts, local-environment, end-to-end, image]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -192,7 +258,9 @@ jobs:
   # Tells the cluster about the new version. Only this job sees the key, because it belongs to the
   # environment "gitops", which only main may use.
   deliver:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() &&
+      needs.publish-hub.result == 'success'
     needs: publish-hub
     runs-on: ubuntu-latest
     timeout-minutes: 5
