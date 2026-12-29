@@ -4,6 +4,22 @@
   font-display: swap;
   src: url("../brand/outfit.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../brand/fonts/barlow/files/barlow-condensed-latin-800-italic.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url("../brand/fonts/barlow/files/barlow-condensed-latin-900-italic.woff2")
+    format("woff2");
+}
 
 /* Keep Keycloak's own form markup, validation and language switch. */
 #keycloak-bg {
@@ -13,8 +29,8 @@
   --pf-v5-global--Color--200: var(--color-text-muted);
   --pf-v5-global--danger-color--100: var(--color-error);
   --pf-v5-global--success-color--100: var(--color-success);
-  --scene-height: min(100svh, 55vw, 64rem);
-  --pilot-center: 72%;
+  --edge-space: clamp(1rem, 5vw, 4rem);
+  --mascot-size: min(48vw, 78svh, 44rem);
   --form-width: min(27rem, 39vw);
   background: var(--color-bg);
   color: var(--color-text);
@@ -22,7 +38,8 @@
     1rem/1.5 Outfit,
     sans-serif;
   height: auto;
-  color-scheme: light dark;
+  /* Like the hub, which is dark unless the player wants it differently. */
+  color-scheme: dark;
 }
 
 #keycloak-bg .pf-v5-c-login {
@@ -34,45 +51,46 @@
   align-items: center;
   min-height: 100svh;
   padding: var(--space-10) var(--edge-space);
-  background: radial-gradient(
-    ellipse at 68% 48%,
-    var(--color-violet),
-    transparent 68%
-  );
   overflow: clip;
 }
 
-/* Both images share the same anchor, including when a long form scrolls. */
+/* The arcade at night, and the mascot of the hub in front of it */
 .pf-v5-c-login::before,
 .pf-v5-c-login::after {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  left: var(--pilot-center);
-  top: 50%;
 }
 .pf-v5-c-login::before {
-  height: var(--scene-height);
-  aspect-ratio: 1984 / 793;
-  transform: translate(-66%, -50%);
-  background: url("../brand/sky.webp") center / contain no-repeat;
-  mask-image: radial-gradient(
-    ellipse 21% 50% at 66% 50%,
-    black 46%,
-    transparent
-  );
-}
-@media (prefers-color-scheme: dark) {
-  .pf-v5-c-login::before {
-    background-image: url("../brand/sky-night.webp");
-  }
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--ink) 12%,
+      #100728e6 42%,
+      #1007284d 72%,
+      transparent
+    ),
+    linear-gradient(0deg, #100728b0, transparent 30%),
+    url("../brand/arcade-city.svg") center / cover no-repeat;
 }
 .pf-v5-c-login::after {
-  height: calc(var(--scene-height) * 0.79);
-  aspect-ratio: 1400 / 1039;
-  transform: translate(-50%, -50%);
-  background: url("../brand/pilot.webp") center / contain no-repeat;
+  right: 7%;
+  top: 50%;
+  width: var(--mascot-size);
+  aspect-ratio: 1;
+  transform: translateY(-48%);
+  background:
+    url("../brand/mascot.webp") center / contain no-repeat,
+    radial-gradient(
+        ellipse,
+        #c1a0ff88 5%,
+        transparent 55%,
+        #9522fe66 66%,
+        transparent 70%
+      )
+      center 96% / 72% 12% no-repeat;
 }
 
 #keycloak-bg .pf-v5-c-login__container {
@@ -128,11 +146,9 @@
   color: var(--color-text);
 }
 #kc-page-title {
-  font:
-    800 clamp(2rem, 3.2vw, 2.85rem)/1.1 Outfit,
-    sans-serif;
+  font: italic 900 clamp(2.2rem, 3.9vw, 3.5rem) / 1 var(--font-display);
   color: var(--color-text);
-  letter-spacing: -0.04em;
+  text-transform: uppercase;
   margin: 0 0 var(--space-8);
   overflow-wrap: anywhere;
 }
@@ -173,8 +189,8 @@
 #keycloak-bg .pf-v5-c-input-group {
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-glass);
+  border-radius: 0;
+  background: var(--color-field);
 }
 #keycloak-bg .pf-v5-c-form-control::before,
 #keycloak-bg .pf-v5-c-form-control::after,
@@ -196,28 +212,31 @@
   padding-inline: var(--space-4);
   color: var(--color-text);
   font-size: 1rem;
-  border-radius: var(--radius);
+  border-radius: 0;
 }
 #keycloak-bg .pf-v5-c-button.pf-m-control {
   height: 100%;
   color: var(--color-accent);
   background: transparent;
-  border-radius: var(--radius);
+  border-radius: 0;
 }
 #keycloak-bg .pf-v5-c-button.pf-m-primary {
   width: 100%;
   min-height: var(--space-12);
-  font-weight: 700;
-  font-size: 1.08rem;
-  background: var(--button-face);
-  color: var(--color-ink);
-  box-shadow:
-    var(--raised),
-    0 var(--space-2) var(--space-8) var(--color-violet);
-  border-radius: var(--round);
+  font: italic 900 1.5rem/1.1 var(--font-display);
+  text-transform: uppercase;
+  background: var(--yellow);
+  color: var(--ink);
+  border-radius: 0;
+  clip-path: var(--cut);
 }
 #keycloak-bg .pf-v5-c-button.pf-m-primary:enabled:hover {
-  background: var(--color-accent-deep);
+  background: var(--yellow-soft);
+}
+/* The cut corners would hide an outline around the button. */
+#keycloak-bg .pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary):focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: -6px;
 }
 #keycloak-bg :focus-visible {
   outline: 2px solid var(--color-accent);
@@ -233,7 +252,7 @@
 }
 #keycloak-bg .pf-v5-c-alert {
   background: var(--color-surface);
-  border-radius: var(--radius);
+  border-radius: 0;
   color: var(--color-text);
 }
 #keycloak-bg #kc-info-wrapper,
@@ -265,11 +284,15 @@
 }
 #keycloak-bg .pf-v5-c-button.pf-m-secondary {
   color: var(--color-text);
-  background: var(--color-surface-raised);
-  border-radius: var(--round);
+  font: italic 800 1.25rem/1.2 var(--font-display);
+  text-transform: uppercase;
+  background: var(--violet-deep);
+  border-radius: 0;
+  clip-path: var(--cut);
 }
 #kc-deleteaccount-form .pf-v5-c-button.pf-m-primary {
-  background: var(--color-error);
+  background: #bf1746;
+  color: white;
 }
 #keycloak-bg #kc-info {
   margin-top: var(--space-8);
@@ -287,8 +310,7 @@
 @media (width < 55rem) {
   #keycloak-bg {
     --form-width: min(100%, 27rem);
-    --scene-height: clamp(13rem, 61vw, 17rem);
-    --pilot-center: 50%;
+    --mascot-size: clamp(12rem, 54vw, 16rem);
   }
   #keycloak-bg .pf-v5-c-login {
     align-items: start;
@@ -298,10 +320,14 @@
     margin-inline: auto;
   }
   #kc-header {
-    margin-bottom: var(--scene-height);
+    margin-bottom: calc(var(--mascot-size) + var(--space-2));
   }
   #keycloak-bg:has(#kc-register-form) {
-    --scene-height: 0px;
+    --mascot-size: 0px;
+  }
+  /* The form is where the sun would be. */
+  #keycloak-bg:has(#kc-register-form) .pf-v5-c-login::before {
+    background: var(--ink);
   }
   #keycloak-bg #kc-header-wrapper {
     font-size: 1.35rem;
@@ -314,18 +340,33 @@
     top: var(--space-4);
     right: max(var(--edge-space), calc(50% - 13.5rem));
   }
-  .pf-v5-c-login::before,
+  .pf-v5-c-login::before {
+    background:
+      linear-gradient(
+        0deg,
+        var(--ink) calc(100% - 25rem),
+        transparent calc(100% - 9rem)
+      ),
+      url("../brand/arcade-city.svg") 56% 0 / auto 24rem no-repeat,
+      var(--ink);
+  }
   .pf-v5-c-login::after {
-    top: calc(var(--space-4) + var(--space-10) + var(--scene-height) / 2);
+    right: auto;
+    left: 50%;
+    top: calc(var(--space-4) + var(--space-10));
+    transform: translateX(-50%);
   }
   #kc-page-title {
-    font-size: 1.85rem;
+    font-size: 2.25rem;
     margin-bottom: var(--space-5);
   }
 }
 @media (width < 55rem) and (height < 44rem) {
   #keycloak-bg {
-    --scene-height: 0px;
+    --mascot-size: 0px;
+  }
+  .pf-v5-c-login::before {
+    background: var(--ink);
   }
   #kc-header {
     margin-bottom: var(--space-8);
