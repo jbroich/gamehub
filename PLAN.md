@@ -468,6 +468,11 @@ From the first feedback of players on the new design.
 - [x] The tab is called lobby instead of arena. Whoever is in none can join or create one there.
 - [x] Both Playwright flows pass.
 
+### 9.11 A robot for everybody (M), after 9.10
+
+- [x] The start page shows the robot that the player wears, as a model that can be turned. All eleven robots of the workshop have one, and a new robot without a model does not compile.
+- [x] The workshop shows whole robots instead of cutting them off below the eyes.
+
 ## Progress
 
 | Phase    | Status                                                                                                                                                                                                                                                       |

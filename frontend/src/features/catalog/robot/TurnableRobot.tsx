@@ -2,9 +2,11 @@ import { useEffect, useRef, type PointerEvent } from "react";
 
 import { useTexts } from "../../../i18n/language";
 import { Icon } from "../../../ui/Icon";
+import type { Look } from "../../../api/hub";
 import { catalogTexts } from "../texts";
-import { buildRobot, type RobotModel } from "./model";
+import { buildRobot } from "./model";
 import { paintRobot, type Pose } from "./paintRobot";
+import type { RobotModel } from "./shapes";
 
 const stillSize = 738;
 /** Enough while it moves, and fast enough for every frame. */
@@ -15,8 +17,13 @@ const maxPitch = 0.56;
 const wantsLessMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/** The mascot of the hub, to be turned with the mouse, a finger or buttons. */
-export function TurnableRobot() {
+/** A robot to be turned with the mouse, a finger or buttons. */
+export function TurnableRobot({
+  picture,
+}: {
+  /** From the workshop, nothing for the mascot of the hub. */
+  picture?: Look["picture"];
+}) {
   const texts = useTexts(catalogTexts);
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useRef<RobotModel>(undefined);
@@ -33,16 +40,19 @@ export function TurnableRobot() {
       canvas.current.width = size;
       canvas.current.height = size;
     }
-    model.current ??= buildRobot();
+    if (!model.current) return;
     const pixels = paintRobot(model.current, size, pose.current);
     context.putImageData(new ImageData(pixels, size), 0, 0);
   }
 
   useEffect(() => {
     // After the page itself is visible.
-    frame.current = requestAnimationFrame(() => paint(stillSize));
+    frame.current = requestAnimationFrame(() => {
+      model.current = buildRobot(picture);
+      paint(stillSize);
+    });
     return () => cancelAnimationFrame(frame.current);
-  }, []);
+  }, [picture]);
 
   function turn(angle: number) {
     cancelAnimationFrame(frame.current);

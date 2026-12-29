@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { InviteCodeForm } from "../lobby/InviteCodeForm";
+import { useOwnLook } from "../shop/OwnLookProvider";
 import { PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import { TurnableRobot } from "./robot/TurnableRobot";
@@ -20,10 +21,13 @@ export function HomeHero() {
   const texts = useTexts(catalogTexts);
   const { login, generation } = useLogin();
   const loginUrl = useLoginUrl();
+  const { ownLook } = useOwnLook();
   return (
     <section className="hero">
       <img className="vista" src="/arcade-city.svg" alt="" />
-      <TurnableRobot />
+      <TurnableRobot
+        picture={login.state === "LOGGED_IN" ? ownLook.picture : undefined}
+      />
       <div className="hero-copy">
         {login.state === "LOGGED_IN" ? (
           <>
