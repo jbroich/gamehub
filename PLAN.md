@@ -464,9 +464,14 @@ From the first feedback of players on the new design.
 
 - [x] The greeting on the start page is a flat strip, about half as high as before, and the page for a new lobby has no banner. The games are visible without scrolling.
 - [x] Three games in a row on every screen that is wider than a phone. Wide screens only showed two.
-- [x] One click on a game opens a lobby, on the start page and on the page of the game. A new lobby starts with inviting others, and everybody who is online can be invited at once.
+- [x] One click on a game opens a lobby, on the start page and on the page of the game. A new lobby starts with inviting others if the game needs more than one player, and everybody who is online can be invited at once.
 - [x] The tab is called lobby instead of arena. Whoever is in none can join or create one there.
 - [x] Both Playwright flows pass.
+
+### 9.11 A robot for everybody (M), after 9.10
+
+- [x] The start page shows the robot that the player wears, as a model that can be turned. All eleven robots of the workshop have one, and a new robot without a model does not compile.
+- [x] The workshop shows whole robots instead of cutting them off below the eyes.
 
 ## Progress
 

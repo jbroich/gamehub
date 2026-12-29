@@ -79,6 +79,21 @@ describe("creating a lobby", () => {
     },
   );
 
+  test("a game for one player can start right away", async () => {
+    const hub = startHubWithLobby();
+    const lobby = createLobbyDetails({
+      game: { ...createLobbyDetails().game, minPlayers: 1 },
+      members: [createMember("mia", { host: true, you: true, ready: true })],
+    });
+    startLobbySocket(lobby);
+    hub.answers["GET /me/lobby"] = () => Response.json(lobby);
+    openPage("/");
+    fireEvent.click(await findButton("Open lobby: Quiz Battle"));
+    expect(await findButton("Start game")).toBeEnabled();
+    // It would cover the button.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   test("nobody has to invite others into a lobby that has members", async () => {
     startHubWithLobby();
     openPage("/lobby/new");

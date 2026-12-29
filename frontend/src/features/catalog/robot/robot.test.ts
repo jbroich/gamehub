@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 
+import { costumes } from "./costumes";
 import { buildRobot } from "./model";
 import { paintRobot, type Pose } from "./paintRobot";
 
 const size = 60;
 const robot = buildRobot();
-const paint = (pose: Pose) => paintRobot(robot, size, pose);
+const paint = (pose: Pose, model = robot) => paintRobot(model, size, pose);
+const pictures = Object.keys(costumes) as (keyof typeof costumes)[];
 
 /** The brightness of a pixel, or undefined where there is no robot. */
 function getBrightness(
@@ -21,8 +23,8 @@ function getBrightness(
   return opacity ? red + green + blue : undefined;
 }
 
-test("the robot stands in the middle and leaves the edges free", () => {
-  const pixels = paint({ yaw: 0, pitch: 0 });
+test.each([undefined, ...pictures])("%s fits into the picture", (picture) => {
+  const pixels = paint({ yaw: -0.4, pitch: 0.08 }, buildRobot(picture));
   expect(getBrightness(pixels, size / 2, size / 2)).toBeDefined();
   for (let place = 0; place < size; place++) {
     for (const [x, y] of [
@@ -51,4 +53,20 @@ test("a whole turn ends where it began", () => {
     (channel, index) => Math.abs(channel - (end[index] ?? 0)) > 2,
   ).length;
   expect(differentCount).toBe(0);
+});
+
+test("every robot of the workshop looks different", () => {
+  const images = [undefined, ...pictures].map((picture) =>
+    paint({ yaw: 0, pitch: 0 }, buildRobot(picture)).join(),
+  );
+  expect(new Set(images).size).toBe(pictures.length + 1);
+});
+
+test("all surfaces have a direction, so that light can fall on them", () => {
+  for (const picture of pictures) {
+    const lengths = buildRobot(picture).vertices.map(
+      ({ normalX, normalY, normalZ }) => Math.hypot(normalX, normalY, normalZ),
+    );
+    expect(lengths.every((length) => Math.abs(length - 1) < 0.001)).toBe(true);
+  }
 });

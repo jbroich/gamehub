@@ -171,11 +171,16 @@ public abstract class OrchestratorTest {
     protected static void awaitState(
             GameInstanceOrchestrator orchestrator, InstanceSpec spec, InstanceState expectedState) {
         await().atMost(PATIENCE).pollInterval(Duration.ofMillis(200)).untilAsserted(() -> {
-            var states = findStates(orchestrator, spec);
-            if (states.isEmpty() || states.equals(List.of(InstanceState.INCOMPLETE)))
-                startLikeTheReconciler(orchestrator, spec);
-            assertThat(states).containsExactly(expectedState);
+            assertThat(startIfNecessary(orchestrator, spec)).containsExactly(expectedState);
         });
+    }
+
+    /** Returns the states from before. */
+    private static List<InstanceState> startIfNecessary(GameInstanceOrchestrator orchestrator, InstanceSpec spec) {
+        var states = findStates(orchestrator, spec);
+        if (states.isEmpty() || states.equals(List.of(InstanceState.INCOMPLETE)))
+            startLikeTheReconciler(orchestrator, spec);
+        return states;
     }
 
     /** It only logs a failure and looks at the result in its next run. */
@@ -261,9 +266,11 @@ public abstract class OrchestratorTest {
     void anInstanceThatIsNotHealthyIsNotReady() {
         var orchestrator = createOrchestrator();
         var spec = createSpec(publishImage("1.0.0", Map.of()), Map.of("NEVER_READY", "true"));
-        awaitState(orchestrator, spec, InstanceState.STARTING);
-        await().atMost(PATIENCE)
-                .untilAsserted(() -> assertThat(openPath(spec, "/content")).isNotEmpty());
+        // Not only until it is starting: that is also its state while the image is still loading.
+        await().atMost(PATIENCE).pollInterval(Duration.ofMillis(200)).untilAsserted(() -> {
+            startIfNecessary(orchestrator, spec);
+            assertThat(openPath(spec, "/content")).isNotEmpty();
+        });
 
         assertThat(findStates(orchestrator, spec)).containsExactly(InstanceState.STARTING);
     }

@@ -176,9 +176,9 @@ function LobbyContent({
   // Not in the bar, which changes together with the game. It could not tell a
   // game that just got ready from one the player came back from.
   const gameEntry = useGameEntry(lobby, leaveTo);
-  // A new lobby needs players first. After a reload, others may be here already.
+  // Only if the game needs more players, because it covers the button to start.
   const [isInviting, setIsInviting] = useState(
-    isNewLobby && lobby.members.length === 1,
+    isNewLobby && lobby.members.length < lobby.game.minPlayers,
   );
   const isHost = lobby.members.some((member) => member.you && member.host);
   const { session } = lobby;

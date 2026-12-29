@@ -1,4 +1,4 @@
-import type { RobotModel, Vertex } from "./model";
+import type { RobotModel, Vertex } from "./shapes";
 
 /** How far the robot is turned, in radians. */
 export interface Pose {
