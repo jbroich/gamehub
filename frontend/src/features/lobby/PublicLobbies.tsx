@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import { Link } from "react-router";
 
 import {
   findPublicLobbies,
@@ -23,7 +22,9 @@ export function PublicLobbies({
   onJoined?: () => Promise<void>;
 }) {
   const texts = useTexts(lobbyTexts);
-  const { content: lobbies = [], refresh } = usePolling(findPublicLobbies);
+  const { content = [], refresh } = usePolling(findPublicLobbies);
+  // The greeting on the start page already leads to the own one.
+  const lobbies = content.filter(({ yours }) => !yours);
   const looks = useLooks(
     lobbies.flatMap(({ members }) => members.map(({ userId }) => userId)),
   );
@@ -81,7 +82,7 @@ function PublicLobbyCard({
   onJoin: () => void;
 }) {
   const texts = useTexts(lobbyTexts);
-  const { game, members, status, yours } = lobby;
+  const { game, members, status } = lobby;
   const host = members.find((member) => member.host);
   const isFull = members.length >= game.maxPlayers;
   return (
@@ -106,11 +107,7 @@ function PublicLobbyCard({
           {status === "IN_GAME" && ` · ${texts.alreadyPlaying}`}
         </p>
       </div>
-      {yours ? (
-        <Link className="button" to="/lobby">
-          {texts.toYourLobby}
-        </Link>
-      ) : isFull ? (
+      {isFull ? (
         <span className="badge">{texts.full}</span>
       ) : (
         <button

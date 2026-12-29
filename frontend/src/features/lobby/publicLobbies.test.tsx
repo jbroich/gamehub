@@ -93,7 +93,7 @@ describe("the start page", () => {
     expect(hub.calls).not.toContain(listCall);
   });
 
-  test("a full lobby cannot be joined, the own one can be opened", async () => {
+  test("a full lobby cannot be joined, the own one is not repeated", async () => {
     startHubWithLobbies(
       createPublicLobby({
         members: ["jonas", "lea", "ben"].map((name) => ({
@@ -105,14 +105,9 @@ describe("the start page", () => {
       createPublicLobby({ id: "lobby-2", yours: true }),
     );
     openPage("/");
-    const [full, own] = within(await findLobbies()).getAllByRole("listitem");
+    const full = within(await findLobbies()).getByRole("listitem");
     expect(full).toHaveTextContent("Full");
-    expect(
-      within(full as HTMLElement).queryByRole("button"),
-    ).not.toBeInTheDocument();
-    expect(
-      within(own as HTMLElement).getByRole("link", { name: "To your lobby" }),
-    ).toHaveAttribute("href", "/lobby");
+    expect(within(full).queryByRole("button")).not.toBeInTheDocument();
   });
 
   test("says that a game is running already", async () => {

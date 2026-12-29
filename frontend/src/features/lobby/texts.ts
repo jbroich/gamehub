@@ -31,7 +31,6 @@ export const lobbyTexts = defineTexts(
     alreadyPlaying: "spielen gerade, du bist ab der nächsten Runde dabei",
     joinPublic: "Mitspielen",
     joinName: (host: string) => `Mitspielen bei ${host}`,
-    toYourLobby: "Zu deiner Lobby",
     full: "Voll",
     visibleToAll: "Offene Lobby",
     visibleToAllHint:
@@ -185,7 +184,6 @@ export const lobbyTexts = defineTexts(
     alreadyPlaying: "playing right now, you can join the next session",
     joinPublic: "Join",
     joinName: (host: string) => `Join ${host}`,
-    toYourLobby: "To your lobby",
     full: "Full",
     visibleToAll: "Open lobby",
     visibleToAllHint:
