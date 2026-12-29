@@ -504,3 +504,18 @@ describe("what the host can do", () => {
     ).toBeInTheDocument();
   });
 });
+
+test("a vacant lane links to invitations until the lobby fills up", async () => {
+  const { lobbySocket } = await openLobby();
+  expect(screen.getByRole("link", { name: /Open slot/ })).toHaveAttribute(
+    "href",
+    "#invite-players",
+  );
+  await lobbySocket.send({
+    members: Array.from({ length: 8 }, (_, index) =>
+      index === 0 ? mia : createMember("player" + index),
+    ),
+  });
+  expect(screen.queryByRole("link", { name: /Open slot/ })).toBeNull();
+  expect(getMembers()).toHaveLength(8);
+});

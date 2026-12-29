@@ -121,6 +121,7 @@ export const lobbyTexts = defineTexts(
     gameChanged: "Das Spiel ist gewechselt.",
 
     // Invitation
+    vacancy: "Platz frei · Einladen",
     invite: "Mitspieler einladen",
     inviteLink: "Einladungslink",
     copyCode: "Code kopieren",
@@ -242,6 +243,7 @@ export const lobbyTexts = defineTexts(
     noOtherGame: "There is no other game at the moment.",
     gameChanged: "The game is changed.",
 
+    vacancy: "Open slot · Invite",
     invite: "Invite players",
     inviteLink: "Invite link",
     copyCode: "Copy code",

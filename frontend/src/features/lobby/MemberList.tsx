@@ -10,8 +10,9 @@ import {
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
+import { Icon } from "../../ui/Icon";
 import { Confirmation } from "../../ui/Confirmation";
-import { PlayerName, PlayerPicture, PlayerTitle } from "../shop/PlayerLook";
+import { PlayerLane } from "../shop/PlayerLane";
 import { useLooks } from "../shop/useLooks";
 import { lobbyTexts } from "./texts";
 
@@ -57,57 +58,73 @@ export function MemberList({
   return (
     <>
       <ChangeResult error={error}>{describeDone()}</ChangeResult>
-      <ul className="members">
-        {lobby.members.map((member) => (
-          <li key={member.userId}>
-            <div className="member">
-              <MemberDescription member={member} look={looks[member.userId]} />
-              {isHost && !member.you && (
-                <div className="row">
-                  <button
-                    type="button"
-                    aria-label={texts.handOverName(member.displayName)}
-                    disabled={isDisabled}
-                    onClick={() =>
-                      setQuestion({ about: "HAND_OVER", userId: member.userId })
-                    }
-                  >
-                    {texts.handOver}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={texts.removeName(member.displayName)}
-                    disabled={isDisabled}
-                    onClick={() =>
-                      setQuestion({ about: "REMOVE", userId: member.userId })
-                    }
-                  >
-                    {texts.remove}
-                  </button>
-                </div>
+      <div className="starting-grid" data-large={lobby.members.length > 5}>
+        <ul className="lanes">
+          {lobby.members.map((member) => (
+            <li key={member.userId}>
+              <div className="driver">
+                <MemberDescription
+                  member={member}
+                  look={looks[member.userId]}
+                />
+                {isHost && !member.you && (
+                  <div className="driver-tools">
+                    <button
+                      type="button"
+                      title={texts.handOver}
+                      aria-label={texts.handOverName(member.displayName)}
+                      disabled={isDisabled}
+                      onClick={() =>
+                        setQuestion({
+                          about: "HAND_OVER",
+                          userId: member.userId,
+                        })
+                      }
+                    >
+                      <Icon name="crown" />
+                    </button>
+                    <button
+                      type="button"
+                      title={texts.remove}
+                      aria-label={texts.removeName(member.displayName)}
+                      disabled={isDisabled}
+                      onClick={() =>
+                        setQuestion({ about: "REMOVE", userId: member.userId })
+                      }
+                    >
+                      <Icon name="removePerson" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              {isHost && question?.userId === member.userId && (
+                <Confirmation
+                  // Another question about the same member takes the focus, too.
+                  key={question.about}
+                  confirmLabel={
+                    question.about === "REMOVE"
+                      ? texts.removeName(member.displayName)
+                      : texts.handOverName(member.displayName)
+                  }
+                  isRunning={isDisabled}
+                  onConfirm={() => void decide(question.about, member)}
+                  onCancel={() => setQuestion(undefined)}
+                >
+                  {question.about === "REMOVE"
+                    ? texts.removeWarning(member.displayName)
+                    : texts.handOverWarning(member.displayName)}
+                </Confirmation>
               )}
-            </div>
-            {isHost && question?.userId === member.userId && (
-              <Confirmation
-                // Another question about the same member takes the focus, too.
-                key={question.about}
-                confirmLabel={
-                  question.about === "REMOVE"
-                    ? texts.removeName(member.displayName)
-                    : texts.handOverName(member.displayName)
-                }
-                isRunning={isDisabled}
-                onConfirm={() => void decide(question.about, member)}
-                onCancel={() => setQuestion(undefined)}
-              >
-                {question.about === "REMOVE"
-                  ? texts.removeWarning(member.displayName)
-                  : texts.handOverWarning(member.displayName)}
-              </Confirmation>
-            )}
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+        {lobby.members.length < lobby.game.maxPlayers && (
+          <a className="vacancy" href="#invite-players">
+            <span aria-hidden="true">+</span>
+            {texts.vacancy}
+          </a>
+        )}
+      </div>
     </>
   );
 }
@@ -121,24 +138,25 @@ function MemberDescription({
 }) {
   const texts = useTexts(lobbyTexts);
   return (
-    <p>
-      <PlayerPicture look={look} />
-      <span className="member-name">
-        <PlayerName name={member.displayName} look={look} />
-      </span>{" "}
-      <PlayerTitle look={look} />{" "}
-      {member.you && <span className="badge">{texts.you}</span>}{" "}
-      {member.host && <span className="badge">{texts.host}</span>}{" "}
-      <span className={member.ready ? "badge ready" : "badge"}>
-        {member.ready ? texts.ready : texts.notReady}
-      </span>{" "}
-      {!member.connected &&
-        // The game opens in the same tab, so players leave the lobby for it.
-        (member.participation === "ENTERED" ? (
-          <span className="badge">{texts.inTheGame}</span>
-        ) : (
-          <span className="badge not-connected">{texts.notConnected}</span>
-        ))}
-    </p>
+    <PlayerLane
+      name={member.displayName}
+      look={look}
+      badges={
+        <>
+          {member.you && <span className="badge">{texts.you}</span>}{" "}
+          {member.host && <span className="badge">{texts.host}</span>}{" "}
+          <span className={member.ready ? "badge ready" : "badge"}>
+            {member.ready ? texts.ready : texts.notReady}
+          </span>{" "}
+          {!member.connected &&
+            // The game opens in the same tab, so players leave the lobby for it.
+            (member.participation === "ENTERED" ? (
+              <span className="badge">{texts.inTheGame}</span>
+            ) : (
+              <span className="badge not-connected">{texts.notConnected}</span>
+            ))}
+        </>
+      }
+    />
   );
 }

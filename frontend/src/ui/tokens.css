@@ -118,3 +118,50 @@
     --gutter: max(var(--space-4), 3.6vw);
   }
 }
+
+:root {
+  --race-font: "Barlow Condensed", Impact, sans-serif;
+  --race-midnight: #100824;
+  --race-purple: #432080;
+  --race-panel: #28154b;
+  --race-edge: #573383;
+  --race-accent: #ab83ff;
+  --race-light: #f6f1ff;
+  --race-yellow: #ffe347;
+  --race-pink: #ff3165;
+  --race-mint: #63ffda;
+  --race-shade: #100824e8;
+  --race-lines: repeating-linear-gradient(
+    112deg,
+    transparent 0 2.5rem,
+    #ffffff08 2.5rem calc(2.5rem + 2px)
+  );
+  --race-sky: radial-gradient(
+    ellipse at 60% 0%,
+    #38166f,
+    var(--race-midnight) 80%
+  );
+  --race-stage: linear-gradient(165deg, #452296, #7d4be4 48%, #261449 75%);
+  --race-dots: radial-gradient(#13092633 1px, transparent 1.5px) 0 0/6px 6px;
+  --race-bar: linear-gradient(
+    108deg,
+    var(--race-purple),
+    #8251ec 60%,
+    var(--race-panel) 60% 61%,
+    var(--race-pink) 61% 62%,
+    var(--race-panel) 62% 63%,
+    var(--race-pink) 63%
+  );
+  --race-fade: linear-gradient(
+    transparent,
+    var(--race-shade) 55%,
+    var(--race-midnight)
+  );
+  --race-cut: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--space-3)),
+    calc(100% - var(--space-3)) 100%,
+    0 100%
+  );
+}

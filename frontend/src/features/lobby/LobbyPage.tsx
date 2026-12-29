@@ -1,3 +1,4 @@
+import "./arena.css";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
@@ -149,7 +150,7 @@ function LobbyContent({
   const you = lobby.members.find((member) => member.you);
   const isHost = you?.host ?? false;
   return (
-    <>
+    <div className="arena">
       {/* Always there, because screen readers only notice changes in them. */}
       <div role="status">
         {isInterrupted && <p className="notice">{texts.interrupted}</p>}
@@ -166,52 +167,46 @@ function LobbyContent({
           gameEntry={gameEntry}
         />
       )}
-      <div className="columns">
+      <div className="arena-head">
         <div>
-          <section className="panel">
-            <h2>
-              {texts.members(lobby.members.length, lobby.game.maxPlayers)}
-            </h2>
-            <LobbyStatus lobby={lobby} />
-            <MemberList
-              lobby={lobby}
-              isHost={isHost}
-              isInterrupted={isInterrupted}
-            />
-            {isHost && (
-              <StartGame lobby={lobby} isInterrupted={isInterrupted} />
-            )}
-            {you && !isHost && (
-              <ReadyButton
-                lobbyId={lobby.id}
-                isReady={you.ready}
-                isInterrupted={isInterrupted}
-              />
-            )}
-            {children}
-          </section>
-          <InvitePanel
-            inviteCode={lobby.inviteCode}
-            callablePlayers={
-              <CallablePlayers
-                lobbyId={lobby.id}
-                isInterrupted={isInterrupted}
-              />
-            }
-          >
-            <LobbyVisibility
-              lobby={lobby}
-              isHost={isHost}
-              isInterrupted={isInterrupted}
-            />
-          </InvitePanel>
+          <GamePanel
+            lobby={lobby}
+            isHost={isHost}
+            isInterrupted={isInterrupted}
+          />
+          <h2>{texts.members(lobby.members.length, lobby.game.maxPlayers)}</h2>
         </div>
-        <GamePanel
-          lobby={lobby}
-          isHost={isHost}
-          isInterrupted={isInterrupted}
-        />
+        <a className="button" href="#invite-players">
+          {texts.invite}
+        </a>
       </div>
-    </>
+      <MemberList lobby={lobby} isHost={isHost} isInterrupted={isInterrupted} />
+      <div className="race-bar">
+        <LobbyStatus lobby={lobby} />
+        {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
+        {you && !isHost && (
+          <ReadyButton
+            lobbyId={lobby.id}
+            isReady={you.ready}
+            isInterrupted={isInterrupted}
+          />
+        )}
+      </div>
+      <div className="arena-controls">
+        {children}
+        <InvitePanel
+          inviteCode={lobby.inviteCode}
+          callablePlayers={
+            <CallablePlayers lobbyId={lobby.id} isInterrupted={isInterrupted} />
+          }
+        >
+          <LobbyVisibility
+            lobby={lobby}
+            isHost={isHost}
+            isInterrupted={isInterrupted}
+          />
+        </InvitePanel>
+      </div>
+    </div>
   );
 }
