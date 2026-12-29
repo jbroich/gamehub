@@ -389,7 +389,7 @@ describe("after a game", () => {
     });
     fireEvent.click(getButton("Play again!"));
     fireEvent.click(screen.getByRole("link", { name: "Achievements" }));
-    fireEvent.click(screen.getByRole("link", { name: "Arena" }));
+    fireEvent.click(screen.getByRole("link", { name: "Lobby" }));
     expect(
       await screen.findByRole("heading", { name: /^Members/ }),
     ).toBeInTheDocument();

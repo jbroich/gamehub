@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import {
   callPlayer,
   findCallablePlayers,
+  HubError,
   type CallablePlayer,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
@@ -34,9 +35,31 @@ export function CallablePlayers({
     await refresh();
   }
 
+  async function callAll(userIds: string[]) {
+    await run(async (csrf) => {
+      for (const userId of userIds) {
+        try {
+          await callPlayer(csrf, lobbyId, userId);
+        } catch (error) {
+          // Whoever has just left does not keep the others from their invitation.
+          if (
+            !(error instanceof HubError) ||
+            error.code !== "PLAYER_NOT_AVAILABLE"
+          ) {
+            throw error;
+          }
+        }
+      }
+    });
+    await refresh();
+  }
+
   if (!players) return null;
   const onlinePlayers = players.filter(({ online }) => online);
   const otherPlayers = players.filter(({ online }) => !online);
+  const uninvitedUserIds = onlinePlayers
+    .filter(({ call: callStatus }) => !callStatus)
+    .map(({ userId }) => userId);
   const showPlayers = (shownPlayers: CallablePlayer[]) => (
     <ul>
       {shownPlayers.map(({ userId, displayName, call: callStatus }) => (
@@ -61,7 +84,19 @@ export function CallablePlayers({
   );
   return (
     <div className="callable-players">
-      <h3>{texts.online}</h3>
+      <div className="callable-head">
+        <h3>{texts.online}</h3>
+        {uninvitedUserIds.length > 1 && (
+          <button
+            type="button"
+            className="plain"
+            disabled={isRunning || isInterrupted}
+            onClick={() => void callAll(uninvitedUserIds)}
+          >
+            {texts.inviteAll}
+          </button>
+        )}
+      </div>
       {error && <ErrorMessage error={error} />}
       {onlinePlayers.length === 0 && (
         <p className="muted">{texts.nobodyOnline}</p>
