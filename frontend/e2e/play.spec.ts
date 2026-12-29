@@ -103,6 +103,8 @@ test("two players meet, play a game and see the result in their lobby", async ({
   if (await switchLobbyOfJonas.isVisible()) await switchLobbyOfJonas.click();
 
   const start = mia.getByRole("button", { name: "Spiel starten" });
+  await expect(start).toBeEnabled();
+  await jonas.getByRole("button", { name: "Doch nicht bereit" }).click();
   await expect(start).toBeDisabled();
   await jonas.getByRole("button", { name: "Ich bin bereit" }).click();
   await start.click();

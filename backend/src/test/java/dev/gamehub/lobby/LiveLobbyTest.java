@@ -91,9 +91,13 @@ class LiveLobbyTest extends LobbyTest {
 
         var jonas = registerPlayer("jonas");
         var jonasUserId = getOwnUserId(joinLobby(jonas, lobby));
-        awaitLatest(miasPage, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas"));
+        awaitLatest(miasPage, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas+"));
         var jonasPage = openLobby(jonas, lobby);
 
+        assertDone(setReady(jonas, lobby, false));
+        for (var page : List.of(miasPage, jonasPage)) {
+            awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas"));
+        }
         assertDone(setReady(jonas, lobby, true));
         for (var page : List.of(miasPage, jonasPage)) {
             awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas+"));
@@ -157,7 +161,7 @@ class LiveLobbyTest extends LobbyTest {
         assertDone(leaveLobby(mia, lobby));
         assertThat(miasPage.awaitCloseCode()).as("closed").isEqualTo(4002);
         assertThat(jonasPage.getMessages())
-                .noneMatch(message -> describeMembers(message).equals(List.of("mia*+", "lea")));
+                .noneMatch(message -> describeMembers(message).equals(List.of("mia*+", "lea+")));
     }
 
     @Test
@@ -261,7 +265,7 @@ class LiveLobbyTest extends LobbyTest {
         page.sendText("{\"ready\":true}");
         joinLobby(registerPlayer("jonas"), lobby);
 
-        awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas"));
+        awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "jonas+"));
     }
 
     /** More changes and pages than database connections. */
