@@ -105,6 +105,23 @@ docker build --tag gamehub:local backend
 
 After every merge to `main`, GitHub Actions publishes it as `ghcr.io/<owner>/gamehub` and writes its digest into the `gitops` repository with `scripts/deliver.sh`. The image contains no settings for a cluster and no secrets, both come from environment variables.
 
+## Private Images
+
+Without any configuration, the hub only loads public images of games. With an account of its own, it can also load private ones that developers let this account read ([ADR 033](docs/adr/033-private-images.md)). The account must not be able to read anything else. For `ghcr.io`, the password is a classic token with the scope `read:packages`.
+
+The hub gets the login through environment variables:
+
+| Variable | Contents |
+|---|---|
+| `GAMEHUB_REGISTRY_LOGINS_0_REGISTRY` | `ghcr.io` |
+| `GAMEHUB_REGISTRY_LOGINS_0_USERNAME` | Name of the account |
+| `GAMEHUB_REGISTRY_LOGINS_0_PASSWORD` | Its token |
+
+The instances need it as well:
+
+- In the cluster, as a Secret of the type `kubernetes.io/dockerconfigjson` with the name `game-images` in the namespace of the games.
+- Locally, as the same three variables with `GAMEHUB_DOCKER_REGISTRYLOGINS_0_` at the beginning.
+
 ## Playing Locally
 
 1. Start the local environment, the backend and the frontend as described above.

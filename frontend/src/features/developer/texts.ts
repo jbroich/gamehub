@@ -25,10 +25,10 @@ export const developerTexts = defineTexts(
       "Ein Admin hat dieses Spiel gesperrt. Es steht nicht im Katalog, und niemand kann es starten.",
 
     automaticUpdates:
-      "Automatische Updates sind an: Lädst du ein neues Image unter demselben Tag hoch, nimmt es die nächste Runde. Laufende Runden bleiben, wie sie sind. Nur wenn sich am Manifest etwas ändert, reichst du eine neue Version ein, und sie gilt sofort.",
+      "Automatische Updates sind an: Lädst du ein neues Image unter demselben Tag hoch, nimmt es die nächste Runde. Laufende Runden bleiben, wie sie sind. Nur wenn sich am Manifest etwas ändert, reichst du eine neue Version ein. Sie gilt sofort, außer du wechselst zu einem anderen privaten Image.",
     updateProblems: {
       IMAGE_MISSING:
-        "Dein neuestes Image ist nicht zu finden. Gibt es den Tag noch, und ist das Image öffentlich? Bis dahin läuft das bisherige weiter.",
+        "Dein neuestes Image ist nicht zu finden. Gibt es den Tag noch, und darf der GameHub das Image laden? Bis dahin läuft das bisherige weiter.",
       PLATFORM_MISSING:
         "Dein neuestes Image läuft nicht überall. Baue es für linux/amd64 und linux/arm64. Bis dahin läuft das bisherige weiter.",
     },
@@ -45,7 +45,7 @@ export const developerTexts = defineTexts(
     submitTitle: "Neue Version einreichen",
     manifest: "Manifest (JSON)",
     manifestHint: (slug: string) =>
-      `Der Inhalt deiner Datei manifest.json. Die id darin ist ${slug}, jede Einreichung braucht eine neue Versionsnummer, und das Image muss öffentlich sein.`,
+      `Der Inhalt deiner Datei manifest.json. Die id darin ist ${slug}, jede Einreichung braucht eine neue Versionsnummer, und der GameHub muss das Image laden dürfen.`,
     chooseManifest: "Datei auswählen",
     notJson: "Das ist kein gültiges JSON:",
     submit: "Einreichen",
@@ -59,6 +59,7 @@ export const developerTexts = defineTexts(
     status: "Status",
     submittedAt: "Eingereicht",
     containerImage: "Image",
+    privateImage: "Privat",
     digest: "Digest",
     actions: "Aktionen",
     versionStatus: {
@@ -96,10 +97,10 @@ export const developerTexts = defineTexts(
       "An admin has disabled this game. It is not in the catalog and nobody can start it.",
 
     automaticUpdates:
-      "Automatic updates are on: if you push a new image under the same tag, the next session uses it. Running sessions stay as they are. Only if something in the manifest changes, submit a new version, which applies right away.",
+      "Automatic updates are on: if you push a new image under the same tag, the next session uses it. Running sessions stay as they are. Only if something in the manifest changes, submit a new version. It applies right away, unless you switch to another private image.",
     updateProblems: {
       IMAGE_MISSING:
-        "Your latest image cannot be found. Does the tag still exist, and is the image public? Until then, the previous one keeps running.",
+        "Your latest image cannot be found. Does the tag still exist, and may the GameHub load the image? Until then, the previous one keeps running.",
       PLATFORM_MISSING:
         "Your latest image does not run everywhere. Build it for linux/amd64 and linux/arm64. Until then, the previous one keeps running.",
     },
@@ -116,7 +117,7 @@ export const developerTexts = defineTexts(
     submitTitle: "Submit a new version",
     manifest: "Manifest (JSON)",
     manifestHint: (slug: string) =>
-      `The content of your file manifest.json. Its id is ${slug}, every submission needs a new version number, and the image has to be public.`,
+      `The content of your file manifest.json. Its id is ${slug}, every submission needs a new version number, and the GameHub has to be allowed to load the image.`,
     chooseManifest: "Choose file",
     notJson: "This is not valid JSON:",
     submit: "Submit",
@@ -130,6 +131,7 @@ export const developerTexts = defineTexts(
     status: "Status",
     submittedAt: "Submitted",
     containerImage: "Image",
+    privateImage: "Private",
     digest: "Digest",
     actions: "Actions",
     versionStatus: {

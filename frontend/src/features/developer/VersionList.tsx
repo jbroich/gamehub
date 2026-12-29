@@ -106,6 +106,12 @@ function VersionRow({
       </td>
       <td>
         <code>{version.imageReference}</code>
+        {version.hasPrivateImage && (
+          <>
+            {" "}
+            <span className="badge">{texts.privateImage}</span>
+          </>
+        )}
       </td>
       <td>
         <code title={version.imageDigest}>

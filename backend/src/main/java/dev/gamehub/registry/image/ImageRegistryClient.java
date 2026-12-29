@@ -2,6 +2,7 @@ package dev.gamehub.registry.image;
 
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.registry.image.RegistryProperties.ImageRegistry;
+import dev.gamehub.registry.image.RegistryProperties.RegistryLogin;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,6 +12,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +27,10 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Asks image registries about public images, through the API of the OCI Distribution Specification. */
+/**
+ * Asks image registries about images, through the API of the OCI Distribution Specification. It only uses the login of
+ * the hub for images that are not public, so that all others do not depend on it. See ADR 033.
+ */
 @Component
 public class ImageRegistryClient {
 
@@ -48,7 +53,7 @@ public class ImageRegistryClient {
     ImageRegistryClient(RegistryProperties properties, JsonMapper jsonMapper) {
         this.properties = properties;
         this.jsonMapper = jsonMapper;
-        // Redirects are followed by hand, because the token must not reach the target.
+        // Redirects are followed by hand, because neither the token nor the login must reach the target.
         var requestFactory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(properties.timeout())
                 .followRedirects(Redirect.NEVER)
@@ -67,7 +72,8 @@ public class ImageRegistryClient {
     }
 
     /**
-     * Finds out which image is behind the tag right now. Returns nothing if there is no such public image.
+     * Finds out which image is behind the tag right now. Returns nothing if there is no such image, or if the hub may not
+     * read it.
      *
      * @param reference in an allowed registry
      * @throws ProblemException if the image registry does not answer
@@ -77,12 +83,10 @@ public class ImageRegistryClient {
             var imageRegistry = properties
                     .findImageRegistry(reference.registryName())
                     .orElseThrow(() -> new IllegalArgumentException("Registry is not allowed"));
-            var token = fetchToken(imageRegistry, reference);
-            if (token.isEmpty()) return Optional.empty();
-            var answer = fetchManifest(HttpMethod.GET, imageRegistry, reference, reference.tag(), token.get());
-            if (isMissing(answer)) return Optional.empty();
-            var platforms = findPlatforms(imageRegistry, reference, parseJson(answer), token.get());
-            return Optional.of(new ResolvedImage(calculateDigest(answer.body()), platforms));
+            return resolveImage(imageRegistry, reference, Optional.empty())
+                    .or(() -> properties
+                            .findLogin(imageRegistry)
+                            .flatMap(login -> resolveImage(imageRegistry, reference, Optional.of(login))));
         } catch (RegistryUnavailableException exception) {
             log.warn("Image registry {}: {}", reference.registryName(), exception.getMessage());
             throw new ProblemException(
@@ -92,34 +96,79 @@ public class ImageRegistryClient {
         }
     }
 
-    /** Whether the hub can still use exactly this image. It must not if the registry is no longer allowed. */
-    public ImageAvailability checkAvailability(ImageReference reference, String digest) {
+    private Optional<ResolvedImage> resolveImage(
+            ImageRegistry imageRegistry, ImageReference reference, Optional<RegistryLogin> login) {
+        var token = fetchToken(imageRegistry, reference, login);
+        if (token.isEmpty()) return Optional.empty();
+        var answer = fetchManifest(HttpMethod.GET, imageRegistry, reference, reference.tag(), token.get());
+        if (isMissing(answer)) return Optional.empty();
+        var platforms = findPlatforms(imageRegistry, reference, parseJson(answer), token.get());
+        return Optional.of(new ResolvedImage(calculateDigest(answer.body()), platforms, login.isPresent()));
+    }
+
+    /**
+     * Whether the hub can still use exactly this image. It must not if the registry is no longer allowed.
+     *
+     * @param isPrivate whether instances load it with the login of the hub. If not, it has to be public.
+     */
+    public ImageAvailability checkAvailability(ImageReference reference, String digest, boolean isPrivate) {
         var allowedRegistry = properties.findImageRegistry(reference.registryName());
         if (allowedRegistry.isEmpty()) return ImageAvailability.MISSING;
+        var imageRegistry = allowedRegistry.get();
         try {
-            var imageRegistry = allowedRegistry.get();
-            var token = fetchToken(imageRegistry, reference);
-            if (token.isEmpty()) return ImageAvailability.MISSING;
-            var answer = fetchManifest(HttpMethod.HEAD, imageRegistry, reference, digest, token.get());
-            return isMissing(answer) ? ImageAvailability.MISSING : ImageAvailability.AVAILABLE;
+            var isAvailable = isAvailable(imageRegistry, reference, digest, Optional.empty());
+            if (!isAvailable && isPrivate) {
+                var login = properties.findLogin(imageRegistry);
+                isAvailable = login.isPresent() && isAvailable(imageRegistry, reference, digest, login);
+            }
+            return isAvailable ? ImageAvailability.AVAILABLE : ImageAvailability.MISSING;
         } catch (RegistryUnavailableException exception) {
             log.warn("Image registry {}: {}", reference.registryName(), exception.getMessage());
             return ImageAvailability.UNKNOWN;
         }
     }
 
+    private boolean isAvailable(
+            ImageRegistry imageRegistry, ImageReference reference, String digest, Optional<RegistryLogin> login) {
+        var token = fetchToken(imageRegistry, reference, login);
+        return token.isPresent()
+                && !isMissing(fetchManifest(HttpMethod.HEAD, imageRegistry, reference, digest, token.get()));
+    }
+
     /**
      * Even public images need a token in most registries. Returns an empty text if this one needs none, and nothing if
-     * the image is not public.
+     * it does not give access to the image.
      */
-    private Optional<String> fetchToken(ImageRegistry imageRegistry, ImageReference reference) {
+    private Optional<String> fetchToken(
+            ImageRegistry imageRegistry, ImageReference reference, Optional<RegistryLogin> login) {
         if (imageRegistry.tokenUrl() == null) return Optional.of("");
         var scope = "&scope=repository:" + getRepositoryPath(reference) + ":pull";
-        var answer = send(HttpMethod.GET, URI.create(imageRegistry.tokenUrl() + scope), "");
-        if (isMissing(answer)) return Optional.empty();
+        var answer = requestToken(URI.create(imageRegistry.tokenUrl() + scope), login);
+        if (isMissing(answer)) {
+            if (login.isPresent()) requireValidLogin(imageRegistry, login.get());
+            return Optional.empty();
+        }
         var token = parseJson(answer);
         return Optional.of(
                 token.path("token").asString(token.path("access_token").asString("")));
+    }
+
+    /**
+     * Registries give the same answer for an image that the hub may not read and for a login that has expired. Only the
+     * first one is the fault of the developer. Without an image in the request, the answer is only about the login.
+     */
+    private void requireValidLogin(ImageRegistry imageRegistry, RegistryLogin login) {
+        if (isMissing(requestToken(imageRegistry.tokenUrl(), Optional.of(login)))) {
+            throw new RegistryUnavailableException("refuses the login of the hub");
+        }
+    }
+
+    private Answer requestToken(URI address, Optional<RegistryLogin> login) {
+        return send(
+                HttpMethod.GET,
+                address,
+                headers -> login.ifPresent(
+                        registryLogin -> headers.setBasicAuth(registryLogin.username(), registryLogin.password())));
     }
 
     private Answer fetchManifest(
@@ -177,15 +226,19 @@ public class ImageRegistryClient {
     }
 
     private Answer send(HttpMethod method, URI address, String token) {
+        return send(method, address, headers -> {
+            if (!token.isEmpty()) headers.setBearerAuth(token);
+        });
+    }
+
+    private Answer send(HttpMethod method, URI address, Consumer<HttpHeaders> authentication) {
         Answer answer;
         try {
             answer = restClient
                     .method(method)
                     .uri(address)
                     .header(HttpHeaders.ACCEPT, MANIFEST_TYPES)
-                    .headers(headers -> {
-                        if (!token.isEmpty()) headers.setBearerAuth(token);
-                    })
+                    .headers(authentication)
                     .exchange((request, response) -> new Answer(
                             HttpStatus.valueOf(response.getStatusCode().value()),
                             response.getHeaders(),

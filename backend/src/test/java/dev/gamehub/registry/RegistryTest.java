@@ -39,6 +39,15 @@ public abstract class RegistryTest extends HubTest {
         registry.add("gamehub.registry.image-registries[2].name", () -> TokenRegistryStub.NAME);
         registry.add("gamehub.registry.image-registries[2].api-url", TOKEN_REGISTRY::getAddress);
         registry.add("gamehub.registry.image-registries[2].token-url", TOKEN_REGISTRY::getTokenUrl);
+        registry.add("gamehub.registry.image-registries[3].name", () -> TokenRegistryStub.NAME_WITH_EXPIRED_LOGIN);
+        registry.add("gamehub.registry.image-registries[3].api-url", TOKEN_REGISTRY::getAddress);
+        registry.add("gamehub.registry.image-registries[3].token-url", TOKEN_REGISTRY::getTokenUrl);
+        registry.add("gamehub.registry.logins[0].registry", () -> TokenRegistryStub.NAME);
+        registry.add("gamehub.registry.logins[0].username", () -> TokenRegistryStub.USERNAME);
+        registry.add("gamehub.registry.logins[0].password", () -> TokenRegistryStub.PASSWORD);
+        registry.add("gamehub.registry.logins[1].registry", () -> TokenRegistryStub.NAME_WITH_EXPIRED_LOGIN);
+        registry.add("gamehub.registry.logins[1].username", () -> TokenRegistryStub.USERNAME);
+        registry.add("gamehub.registry.logins[1].password", () -> "expired");
     }
 
     protected Browser developer;
@@ -78,6 +87,13 @@ public abstract class RegistryTest extends HubTest {
 
     protected Browser.Page submit(Map<String, Object> manifest) {
         return developer.callApi("POST", "/api/v1/developer/games/" + slug + "/versions", toJson(manifest));
+    }
+
+    /** Of an image that is always there, in a registry that works like the large public ones. */
+    protected Browser.Page submitFromTokenRegistry(String registryName, String repository, String version) {
+        var manifest = createManifest(version);
+        manifest.put("image", registryName + "/dev/" + repository + ":" + version);
+        return submit(manifest);
     }
 
     /** Uploads the image and submits the manifest. Returns the submitted version. */

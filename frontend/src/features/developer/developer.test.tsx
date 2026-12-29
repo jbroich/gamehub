@@ -428,6 +428,17 @@ describe("submitting a version", () => {
     ).toBeInTheDocument();
   });
 
+  test("another private image needs an approval in spite of automatic updates", async () => {
+    const hub = startHubWith(createGameDetails({ automaticUpdates: true }));
+    hub.answers[submitCall] = () =>
+      Response.json(createVersion({ hasPrivateImage: true }), { status: 201 });
+    openPage(gamePath);
+    await findButton("Submit");
+    enter("Manifest (JSON)", JSON.stringify(manifest));
+    fireEvent.click(getButton("Submit"));
+    expect(await screen.findByText(/^Submitted\. Now/)).toBeInTheDocument();
+  });
+
   test("a file fills the form", async () => {
     startHubWith(createGameDetails());
     openPage(gamePath);
@@ -461,7 +472,10 @@ describe("submitting a version", () => {
     hub.answers[submitCall] = () =>
       createProblem(400, "MANIFEST_INVALID", [
         { field: "port", message: "must be at least 1024" },
-        { field: "image", message: "does not exist or is not public" },
+        {
+          field: "image",
+          message: "does not exist, or the hub may not read it",
+        },
       ]);
     openPage(gamePath);
     await findButton("Submit");
@@ -477,6 +491,19 @@ describe("submitting a version", () => {
 describe("versions", () => {
   const withdrawCall = (version: string) =>
     `POST /developer/games/quiz/versions/${version}/withdraw`;
+
+  test("show which images are private", async () => {
+    startHubWithVersions(
+      "1.1.0",
+      createVersion({ version: "1.2.0", hasPrivateImage: true }),
+      createVersion({ version: "1.1.0", status: "APPROVED" }),
+    );
+    openPage(gamePath);
+    const privateRow = await screen.findByRole("row", { name: /^1\.2\.0/ });
+    expect(within(privateRow).getByText("Private")).toBeInTheDocument();
+    const publicRow = screen.getByRole("row", { name: /^1\.1\.0/ });
+    expect(within(publicRow).queryByText("Private")).not.toBeInTheDocument();
+  });
 
   test("show what became of them", async () => {
     startHubWithVersions(
@@ -595,7 +622,7 @@ test("a reload that fails keeps the page and what was typed", async () => {
   });
   hub.answers["POST /developer/games/quiz/versions"] = () => {
     hub.answers["GET /developer/games"] = failToConnect;
-    return createEmptyAnswer();
+    return Response.json(createVersion(), { status: 201 });
   };
   fireEvent.change(screen.getByLabelText("Manifest (JSON)"), {
     target: { value: "{}" },

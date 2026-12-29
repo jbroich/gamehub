@@ -145,8 +145,8 @@ Then add the IDs to the players in [the result](#7-send-heartbeats-submit-the-re
 An admin who trusts you can turn on automatic updates for your game. Your page in the hub tells you whether they are on. Then you do not need an approval anymore:
 
 - Push a new image under **the same tag** as in your manifest, for example `latest`. The next session uses it, sessions that are already running keep their image.
-- The new image has to be public and support both platforms, like every other one. Otherwise the game continues with the previous image, and your page in the hub tells you why.
-- If something in the manifest changes, such as the number of players, the tag or the achievements, submit a new version. It applies right away.
+- The hub has to be able to load the new image, and it has to support both platforms, like every other one. Otherwise the game continues with the previous image, and your page in the hub tells you why.
+- If something in the manifest changes, such as the number of players, the tag or the achievements, submit a new version. It applies right away, unless it switches to a [private image](#private-images) from another package.
 - If an image turns out to be broken, withdraw its version. The one before it takes over, until you push the next image.
 
 ## Environment Variables
@@ -166,9 +166,9 @@ The instance token is a secret. It never belongs in the browser or in logs.
 
 ## Obligations
 
-### 1. The image is public and runs as non-root with a numeric user
+### 1. The hub can load the image, and it runs as non-root with a numeric user
 
-The hub pulls the image without credentials. A user *name* is not enough, because the cluster can only recognize a number as non-root.
+The image is public, or you let the hub read it as described [below](#private-images). A user *name* is not enough, because the cluster can only recognize a number as non-root.
 
 ```dockerfile
 FROM node:24-alpine
@@ -183,6 +183,16 @@ Build the image for `linux/amd64` and `linux/arm64`. The hub refuses images that
 ```sh
 docker buildx build --platform linux/amd64,linux/arm64 --tag ghcr.io/developer/quiz-battle:1.0.0 --push .
 ```
+
+#### Private Images
+
+This is optional and only possible at `ghcr.io`. If you do not want to publish what is in your image, let the account of the hub read it:
+
+1. Ask an admin for the name of the account.
+2. On GitHub, open the settings of your package and invite the account under "Manage access" with the role **Read**. If the package takes over the access of its repository, turn that off first.
+3. Submit your manifest as usual.
+
+You never give the hub a password or a token. An admin approves every version that uses a private package for the first time, also with [automatic updates](#automatic-updates). If you make a public package private later, submit a new version, because the hub remembers how to load each one.
 
 ### 2. The file system is read-only, only `/tmp` is writable
 

@@ -90,9 +90,9 @@ public class AutomaticUpdate {
 
         var activeVersion =
                 versionRepository.findById(checkedVersionId).orElseThrow(GameProblems::createVersionNotFound);
-        var latestDigest = latestImage.orElseThrow().digest();
-        if (latestDigest.equals(activeVersion.getImageDigest())) return;
-        findOrCreateVersion(activeVersion, latestDigest).ifPresent(version -> game.activateVersion(version.getId()));
+        var usableImage = latestImage.orElseThrow();
+        if (usableImage.digest().equals(activeVersion.getImageDigest())) return;
+        findOrCreateVersion(activeVersion, usableImage).ifPresent(version -> game.activateVersion(version.getId()));
     }
 
     private Optional<UpdateProblem> findProblem(Optional<ResolvedImage> latestImage) {
@@ -103,9 +103,10 @@ public class AutomaticUpdate {
     }
 
     /** Returns nothing if this image was withdrawn or rejected. Otherwise, the next start would bring it right back. */
-    private Optional<GameVersion> findOrCreateVersion(GameVersion activeVersion, String latestDigest) {
+    private Optional<GameVersion> findOrCreateVersion(GameVersion activeVersion, ResolvedImage latestImage) {
         var now = clock.instant();
-        var versionsWithImage = versionRepository.findByGameIdAndImageDigest(activeVersion.getGameId(), latestDigest);
+        var versionsWithImage =
+                versionRepository.findByGameIdAndImageDigest(activeVersion.getGameId(), latestImage.digest());
         if (versionsWithImage.stream().anyMatch(AutomaticUpdate::isUnwanted)) return Optional.empty();
         // The developer went back to an earlier image. Another submitted version may have other settings.
         var knownVersion = versionsWithImage.stream()
@@ -114,7 +115,7 @@ public class AutomaticUpdate {
                 .findFirst();
         knownVersion.ifPresent(version -> version.approveAgain(now));
         return knownVersion.or(
-                () -> Optional.of(versionRepository.saveAndFlush(activeVersion.createUpdate(latestDigest, now))));
+                () -> Optional.of(versionRepository.saveAndFlush(activeVersion.createUpdate(latestImage, now))));
     }
 
     private static boolean isUnwanted(GameVersion version) {

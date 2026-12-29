@@ -121,6 +121,20 @@ describe("versions waiting for approval", () => {
     ]) {
       expect(card).toHaveTextContent(fact);
     }
+    expect(card).not.toHaveTextContent("Private image");
+  });
+
+  test("point out a private image, because it could belong to somebody else", async () => {
+    const { version } = reviewedVersion;
+    startHubWith({
+      versions: [
+        { ...reviewedVersion, version: { ...version, hasPrivateImage: true } },
+      ],
+    });
+    openPage("/admin");
+    expect(await screen.findByRole("article")).toHaveTextContent(
+      "Private imageOnly the GameHub may load it.",
+    );
   });
 
   test("show the achievements, because players will read them", async () => {

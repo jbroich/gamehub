@@ -6,6 +6,7 @@ import io.fabric8.kubernetes.api.model.LabelSelectorBuilder;
 import io.fabric8.kubernetes.api.model.NamespaceBuilder;
 import io.fabric8.kubernetes.api.model.Quantity;
 import io.fabric8.kubernetes.api.model.ResourceQuotaBuilder;
+import io.fabric8.kubernetes.api.model.SecretBuilder;
 import io.fabric8.kubernetes.api.model.ServiceAccountBuilder;
 import io.fabric8.kubernetes.api.model.authentication.TokenRequestBuilder;
 import io.fabric8.kubernetes.api.model.networking.v1.NetworkPolicyBuilder;
@@ -19,6 +20,7 @@ import io.fabric8.kubernetes.client.KubernetesClientBuilder;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
@@ -31,19 +33,18 @@ class GameCluster extends K3sContainer {
     static final String GAME_ACCOUNT = "game";
     private static final String HUB_ACCOUNT = "hub";
 
-    GameCluster(ImageRegistryContainer imageRegistry, String registryAlias, Network network) {
+    /** @param imageRegistriesByAlias with the names they have in the network */
+    GameCluster(Map<String, ImageRegistryContainer> imageRegistriesByAlias, Network network) {
         super(DockerImageName.parse("rancher/k3s:v1.37.2-k3s1"));
         withNetwork(network);
         withCommand("server", "--tls-san=" + getHost());
         addExposedPorts(80);
         // For this machine and for the cluster, "localhost" is not the same.
-        withCopyToContainer(
-                Transferable.of("""
-                        mirrors:
-                          "localhost:%d":
-                            endpoint: ["http://%s:5000"]
-                        """.formatted(imageRegistry.getMappedPort(5000), registryAlias)),
-                "/etc/rancher/k3s/registries.yaml");
+        var mirrors = imageRegistriesByAlias.entrySet().stream()
+                .map(entry -> "  \"localhost:%d\":\n    endpoint: [\"http://%s:5000\"]\n"
+                        .formatted(entry.getValue().getMappedPort(5000), entry.getKey()))
+                .collect(Collectors.joining());
+        withCopyToContainer(Transferable.of("mirrors:\n" + mirrors), "/etc/rancher/k3s/registries.yaml");
         // Traefik is the last to start. It does not know any page yet.
         waitingFor(Wait.forHttp("/").forPort(80).forStatusCode(404).withStartupTimeout(Duration.ofMinutes(5)));
     }
@@ -92,6 +93,28 @@ class GameCluster extends K3sContainer {
                             .build())
                     .create();
         }
+    }
+
+    /** Like the one that gitops creates on the server. */
+    void createPullSecret(
+            KubernetesClient adminClient,
+            String namespace,
+            String name,
+            ImageRegistryContainer imageRegistry,
+            String username,
+            String password) {
+        adminClient
+                .resource(new SecretBuilder()
+                        .withNewMetadata()
+                        .withName(name)
+                        .withNamespace(namespace)
+                        .endMetadata()
+                        .withType("kubernetes.io/dockerconfigjson")
+                        .addToStringData(".dockerconfigjson", """
+                                {"auths":{"localhost:%d":{"username":"%s","password":"%s"}}}""".formatted(
+                                        imageRegistry.getMappedPort(5000), username, password))
+                        .build())
+                .create();
     }
 
     /** Exactly the permissions from ARCHITECTURE.md 8.3. */

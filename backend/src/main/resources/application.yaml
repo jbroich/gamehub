@@ -117,6 +117,8 @@ gamehub:
     # Only used if gamehub.kubernetes.enabled is set, as in the cluster.
     namespace: gamehub-games
     service-account-name: game
+    # Comes from gitops. Only used for games with a private image, see ADR 033.
+    image-pull-secret-name: game-images
     ingress-class-name: traefik
     # busybox 1.38.0. Waits in every instance until the network rules take effect, see ADR 021.
     network-rules-image: docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5

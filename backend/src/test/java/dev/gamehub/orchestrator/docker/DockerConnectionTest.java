@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.dockerjava.core.DefaultDockerClientConfig;
 import com.sun.net.httpserver.HttpServer;
 import dev.gamehub.orchestrator.SessionId;
+import dev.gamehub.orchestrator.docker.DockerProperties.RegistryLogin;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +44,7 @@ class DockerConnectionTest {
                 "test",
                 "games",
                 URI.create("http://localhost:1"),
+                List.of(new RegistryLogin("ghcr.io", "hub", "token-of-the-hub")),
                 Duration.ofSeconds(1),
                 Duration.ofSeconds(1),
                 Duration.ofSeconds(1));
@@ -61,9 +64,27 @@ class DockerConnectionTest {
         }
     }
 
-    /** Images are public. An old login of the developer must not get in the way, see GAME_CONTRACT.md. */
+    /** An old login of the developer must not get in the way. */
     @Test
-    void imagesAreLoadedWithoutTheLoginsOfTheDeveloper() throws Exception {
+    void publicImagesAreLoadedWithoutAnyLogin() throws Exception {
+        assertThat(findLoginForDownload("ghcr.io/developer/game", false))
+                .doesNotContain("developer\"", "old-token", "token-of-the-hub");
+    }
+
+    @Test
+    void privateImagesAreLoadedWithTheLoginOfTheHub() throws Exception {
+        assertThat(findLoginForDownload("ghcr.io/developer/game", true))
+                .contains("\"hub\"", "token-of-the-hub")
+                .doesNotContain("developer\"", "old-token");
+    }
+
+    @Test
+    void aLoginIsOnlySentToItsRegistry() throws Exception {
+        assertThat(findLoginForDownload("quay.io/developer/game", true)).doesNotContain("token-of-the-hub");
+    }
+
+    /** What Docker receives, on a machine where the developer has a login of their own. */
+    private String findLoginForDownload(String repository, boolean isPrivate) throws Exception {
         var login = Base64.getEncoder().encodeToString("developer:old-token".getBytes(StandardCharsets.UTF_8));
         Files.writeString(dockerDirectory.resolve("config.json"), """
                 {"auths": {"ghcr.io": {"auth": "%s"}}}""".formatted(login));
@@ -78,13 +99,14 @@ class DockerConnectionTest {
         try {
             var client = DockerConfiguration.createDownloadClient(
                     createConfiguration(server.getAddress().getPort()), createProperties());
-            new ImageDownloads(client)
-                    .startDownload(new SessionId(UUID.randomUUID()), "ghcr.io/developer/game@sha256:" + "0".repeat(64));
+            new ImageDownloads(client, createProperties().registryLogins())
+                    .startDownload(
+                            new SessionId(UUID.randomUUID()), repository + "@sha256:" + "0".repeat(64), isPrivate);
 
             var receivedLogin = receivedLogins.poll(10, TimeUnit.SECONDS);
 
             assertThat(receivedLogin).isNotNull();
-            assertThat(decode(receivedLogin)).doesNotContain("developer\"", "old-token");
+            return decode(receivedLogin);
         } finally {
             server.stop(0);
         }

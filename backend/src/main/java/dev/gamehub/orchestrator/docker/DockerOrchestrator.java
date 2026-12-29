@@ -76,7 +76,7 @@ class DockerOrchestrator implements GameInstanceOrchestrator {
             var user = findImageUser(image);
             if (user.isEmpty()) {
                 // The next run continues once the image is there.
-                imageDownloads.startDownload(spec.sessionId(), image);
+                imageDownloads.startDownload(spec.sessionId(), image, spec.hasPrivateImage());
                 return;
             }
             requireNonRootUser(image, user.get());

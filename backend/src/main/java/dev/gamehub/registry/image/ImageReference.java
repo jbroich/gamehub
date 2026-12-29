@@ -12,4 +12,9 @@ public record ImageReference(String registryName, String repository, String tag)
                 reference.substring(repositoryStart, tagSeparator),
                 reference.substring(tagSeparator + 1));
     }
+
+    /** Whether both are in the same package, whatever their tags are. */
+    public boolean isFromSamePackage(ImageReference otherReference) {
+        return registryName.equals(otherReference.registryName) && repository.equals(otherReference.repository);
+    }
 }

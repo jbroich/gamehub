@@ -12,6 +12,7 @@ export function createVersion(
     status: "SUBMITTED",
     imageReference: `ghcr.io/mia/quiz:${version}`,
     imageDigest: `sha256:${"0123456789abcdef".repeat(4)}`,
+    hasPrivateImage: false,
     minPlayers: 2,
     maxPlayers: 8,
     port: 8080,

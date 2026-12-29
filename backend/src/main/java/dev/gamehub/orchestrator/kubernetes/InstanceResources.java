@@ -3,6 +3,7 @@ package dev.gamehub.orchestrator.kubernetes;
 import dev.gamehub.orchestrator.InstanceSpec;
 import io.fabric8.kubernetes.api.model.ContainerBuilder;
 import io.fabric8.kubernetes.api.model.EnvVar;
+import io.fabric8.kubernetes.api.model.LocalObjectReference;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.api.model.OwnerReference;
@@ -19,6 +20,7 @@ import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.fabric8.kubernetes.api.model.networking.v1.Ingress;
 import io.fabric8.kubernetes.api.model.networking.v1.IngressBuilder;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -81,6 +83,7 @@ class InstanceResources {
                 .withTerminationGracePeriodSeconds(1L)
                 .withServiceAccountName(properties.serviceAccountName())
                 .withAutomountServiceAccountToken(false)
+                .withImagePullSecrets(createImagePullSecrets(spec))
                 // Would tell the game the names and addresses of the other instances.
                 .withEnableServiceLinks(false)
                 .withNewSecurityContext()
@@ -129,6 +132,14 @@ class InstanceResources {
                 .endVolume()
                 .endSpec()
                 .build();
+    }
+
+    /**
+     * Only for private images. If a registry refuses a login, Kubernetes does not try without it, so an expired one
+     * would also stop games with public images.
+     */
+    private List<LocalObjectReference> createImagePullSecrets(InstanceSpec spec) {
+        return spec.hasPrivateImage() ? List.of(new LocalObjectReference(properties.imagePullSecretName())) : List.of();
     }
 
     private static SecurityContextBuilder createSecurityContextBuilder() {

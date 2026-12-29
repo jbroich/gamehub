@@ -42,7 +42,7 @@
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
     },
     "image": {
-      "description": "Public container image with registry and tag. The hub resolves the tag to a digest at submission. Moving the tag later has no effect, unless an admin has turned on automatic updates for the game.",
+      "description": "Container image with registry and tag, public or readable for the hub. The hub resolves the tag to a digest at submission. Moving the tag later has no effect, unless an admin has turned on automatic updates for the game.",
       "type": "string",
       "maxLength": 400,
       "pattern": "^(localhost|[a-z0-9-]+(\\.[a-z0-9-]+)+)(:[0-9]{1,5})?(/[a-z0-9]+([._-]+[a-z0-9]+)*)+:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$"

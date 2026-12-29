@@ -129,6 +129,22 @@ class ReconcilerTest extends SessionTest {
                 .single();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void onlyAnInstanceWithAPrivateImageUsesTheLogin(boolean isPrivate) {
+        jdbc.sql("update registry.game_version set private_image = :isPrivate where image_reference like :images")
+                .param("isPrivate", isPrivate)
+                .param("images", "%/" + slug + ":%")
+                .update();
+
+        var sessionId = startGameWithInstance();
+
+        assertThat(orchestrator.findStarts(sessionId))
+                .singleElement()
+                .extracting(InstanceSpec::hasPrivateImage)
+                .isEqualTo(isPrivate);
+    }
+
     @Test
     void aNewSessionGetsItsInstanceOnce() {
         var sessionId = startGameWithInstance();

@@ -41,6 +41,9 @@ export function VersionFacts({
       content: <code>{version.healthEndpoint}</code>,
     },
     { term: texts.image, content: <code>{version.imageReference}</code> },
+    ...(version.hasPrivateImage
+      ? [{ term: texts.privateImage, content: texts.privateImageHint }]
+      : []),
     { term: texts.digest, content: <code>{version.imageDigest}</code> },
     ...version.achievements.map(({ id, name, description }, index) => ({
       term: texts.achievement(index + 1),

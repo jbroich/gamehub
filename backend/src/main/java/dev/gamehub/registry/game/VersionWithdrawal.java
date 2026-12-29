@@ -70,7 +70,7 @@ public class VersionWithdrawal {
      */
     private ImageAvailability checkAvailability(GameVersion version) {
         return imageRegistryClient.checkAvailability(
-                ImageReference.parse(version.getImageReference()), version.getImageDigest());
+                ImageReference.parse(version.getImageReference()), version.getImageDigest(), version.hasPrivateImage());
     }
 
     private List<GameVersion> findOtherApprovedVersions(UUID gameId, UUID versionId) {

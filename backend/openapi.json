@@ -1055,6 +1055,9 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "hasPrivateImage" : {
+            "type" : "boolean"
+          },
           "healthEndpoint" : {
             "type" : "string"
           },
@@ -1106,7 +1109,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "achievements", "cpuMillis", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
+        "required" : [ "achievements", "cpuMillis", "hasPrivateImage", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
         "type" : "object"
       },
       "VisibilityChoice" : {

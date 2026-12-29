@@ -54,6 +54,7 @@ class InstanceSpecFactory {
                 new SessionId(sessionId),
                 requirements.imageReference(),
                 requirements.imageDigest(),
+                requirements.hasPrivateImage(),
                 URI.create(publicAddress),
                 requirements.port(),
                 requirements.healthEndpoint(),

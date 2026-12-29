@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.BuildImageResultCallback;
+import com.github.dockerjava.api.model.AuthConfig;
 import dev.gamehub.support.ImageRegistryContainer;
 import java.io.File;
 import java.io.IOException;
@@ -37,6 +38,8 @@ public abstract class OrchestratorTest {
     private static final Logger log = LoggerFactory.getLogger(OrchestratorTest.class);
 
     protected static final int PORT = 8080;
+    protected static final String REGISTRY_USERNAME = "hub";
+    protected static final String REGISTRY_PASSWORD = "password-of-the-hub";
     private static final int MEMORY_MIB = 64;
     private static final Duration PATIENCE = Duration.ofSeconds(60);
 
@@ -47,11 +50,34 @@ public abstract class OrchestratorTest {
 
     protected abstract ImageRegistryContainer getImageRegistry();
 
+    /** Needs the login from above, which the orchestrator knows. */
+    protected abstract ImageRegistryContainer getPrivateImageRegistry();
+
     /** Publishes the test game and removes it from this machine, so that the instances have to load it. */
     protected PublishedImage publishImage(String tag, Map<String, String> buildArguments) {
+        return publishImage(getImageRegistry(), new AuthConfig(), tag, buildArguments, false);
+    }
+
+    /** With a content that no other test has loaded before. */
+    private PublishedImage publishPrivateImage() {
+        // Without the address, Docker does not use the login.
+        var login = new AuthConfig()
+                .withRegistryAddress("localhost:" + getPrivateImageRegistry().getMappedPort(5000))
+                .withUsername(REGISTRY_USERNAME)
+                .withPassword(REGISTRY_PASSWORD);
+        var content = UUID.randomUUID().toString();
+        return publishImage(getPrivateImageRegistry(), login, content, Map.of("CONTENT", content), true);
+    }
+
+    private static PublishedImage publishImage(
+            ImageRegistryContainer imageRegistry,
+            AuthConfig login,
+            String tag,
+            Map<String, String> buildArguments,
+            boolean isPrivate) {
         var dockerClient = DockerClientFactory.lazyClient();
         // Docker accepts a registry without encryption on the own machine.
-        var reference = "localhost:" + getImageRegistry().getMappedPort(5000) + "/dev/test-game:" + tag;
+        var reference = "localhost:" + imageRegistry.getMappedPort(5000) + "/dev/test-game:" + tag;
         var build = dockerClient
                 .buildImageCmd(new File("src/test/resources/test-game"))
                 .withTags(Set.of(reference));
@@ -60,6 +86,7 @@ public abstract class OrchestratorTest {
         try {
             dockerClient
                     .pushImageCmd(reference)
+                    .withAuthConfig(login)
                     .exec(new ResultCallback.Adapter<>())
                     .awaitCompletion();
         } catch (InterruptedException exception) {
@@ -71,7 +98,7 @@ public abstract class OrchestratorTest {
                 .findFirst()
                 .orElseThrow();
         dockerClient.removeImageCmd(reference).withForce(true).exec();
-        return new PublishedImage(reference, digest);
+        return new PublishedImage(reference, digest, isPrivate);
     }
 
     /** Where Traefik answers, on this machine. */
@@ -81,7 +108,7 @@ public abstract class OrchestratorTest {
     protected abstract void startIncompletely(InstanceSpec spec);
 
     /** @param reference with a tag, like in the manifest */
-    public record PublishedImage(String reference, String digest) {}
+    public record PublishedImage(String reference, String digest, boolean isPrivate) {}
 
     @AfterEach
     void removeInstances() {
@@ -99,6 +126,7 @@ public abstract class OrchestratorTest {
                 sessionId,
                 image.reference(),
                 image.digest(),
+                image.isPrivate(),
                 createPublicAddress(sessionId),
                 PORT,
                 "/cgi-bin/health",
@@ -304,7 +332,7 @@ public abstract class OrchestratorTest {
     @Test
     void anImageThatDoesNotExistIsReported() {
         var existingImage = publishImage("1.0.0", Map.of());
-        var missingImage = new PublishedImage(existingImage.reference(), "sha256:" + "0".repeat(64));
+        var missingImage = new PublishedImage(existingImage.reference(), "sha256:" + "0".repeat(64), false);
         var orchestrator = createOrchestrator();
         var spec = createSpec(missingImage, Map.of());
 
@@ -313,6 +341,22 @@ public abstract class OrchestratorTest {
         orchestrator.ensureStopped(spec.sessionId());
         await().atMost(PATIENCE)
                 .untilAsserted(() -> assertThat(findStates(orchestrator, spec)).isEmpty());
+    }
+
+    @Test
+    void aPrivateImageIsLoadedWithTheLoginOfTheHub() {
+        var spec = createSpec(publishPrivateImage(), Map.of());
+
+        awaitState(createOrchestrator(), spec, InstanceState.READY);
+    }
+
+    /** Then the image became private after its approval. The login is only for images that an admin saw as private. */
+    @Test
+    void aPrivateImageThatCountsAsPublicIsUnavailable() {
+        var image = publishPrivateImage();
+        var spec = createSpec(new PublishedImage(image.reference(), image.digest(), false), Map.of());
+
+        awaitState(createOrchestrator(), spec, InstanceState.IMAGE_UNAVAILABLE);
     }
 
     /** Loading an image may take minutes, and the reconciler takes care of all sessions one after the other. */

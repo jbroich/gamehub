@@ -1,6 +1,8 @@
 package dev.gamehub.registry.game;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.registry.image.ImageReference;
+import dev.gamehub.registry.image.ResolvedImage;
 import dev.gamehub.registry.manifest.Manifest;
 import dev.gamehub.registry.manifest.ManifestAchievement;
 import jakarta.persistence.CollectionTable;
@@ -36,6 +38,10 @@ public class GameVersion {
     private String contractVersion;
     private String imageReference;
     private String imageDigest;
+
+    /** Whether the hub needs its login to load the image. */
+    private boolean privateImage;
+
     private int minPlayers;
     private int maxPlayers;
     private int port;
@@ -66,14 +72,15 @@ public class GameVersion {
 
     protected GameVersion() {}
 
-    public GameVersion(UUID gameId, Manifest manifest, String imageDigest, UUID submittedBy, Instant submittedAt) {
+    public GameVersion(UUID gameId, Manifest manifest, ResolvedImage image, UUID submittedBy, Instant submittedAt) {
         this.id = UUID.randomUUID();
         this.gameId = gameId;
         this.version = manifest.version();
         this.name = manifest.gameName();
         this.contractVersion = manifest.contractVersion();
         this.imageReference = manifest.image();
-        this.imageDigest = imageDigest;
+        this.imageDigest = image.digest();
+        this.privateImage = image.isPrivate();
         this.minPlayers = manifest.minPlayers();
         this.maxPlayers = manifest.maxPlayers();
         this.port = manifest.port();
@@ -89,7 +96,8 @@ public class GameVersion {
     }
 
     /** The same manifest with a newer image. Counts as approved, because the admin allowed all updates. */
-    public GameVersion createUpdate(String newImageDigest, Instant now) {
+    public GameVersion createUpdate(ResolvedImage newImage, Instant now) {
+        var newImageDigest = newImage.digest();
         var update = new GameVersion();
         update.id = UUID.randomUUID();
         update.gameId = gameId;
@@ -100,6 +108,7 @@ public class GameVersion {
         update.contractVersion = contractVersion;
         update.imageReference = imageReference;
         update.imageDigest = newImageDigest;
+        update.privateImage = newImage.isPrivate();
         update.minPlayers = minPlayers;
         update.maxPlayers = maxPlayers;
         update.port = port;
@@ -183,6 +192,16 @@ public class GameVersion {
 
     public String getImageDigest() {
         return imageDigest;
+    }
+
+    public boolean hasPrivateImage() {
+        return privateImage;
+    }
+
+    /** Whether the images of both versions are in the same package, whatever their tags are. */
+    public boolean isFromSamePackage(GameVersion otherVersion) {
+        return ImageReference.parse(imageReference)
+                .isFromSamePackage(ImageReference.parse(otherVersion.imageReference));
     }
 
     public int getMinPlayers() {
