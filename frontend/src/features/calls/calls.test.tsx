@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { GameCall, CallablePlayer } from "../../api/hub";
 import {
@@ -30,18 +30,8 @@ const callOfJonas: GameCall = {
   gameName: "Quiz Battle",
 };
 
-beforeEach(() => {
-  // jsdom does not implement native dialogs.
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = true;
-    },
-  });
-  return () => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    vi.useRealTimers();
-  };
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("a call", () => {
@@ -68,7 +58,7 @@ describe("a call", () => {
     hub.answers[joinCall] = () => Response.json(createLobbyDetails());
     fireEvent.click(within(calls).getByRole("button", { name: "Join" }));
     expect(
-      await screen.findByRole("heading", { name: "Lobby" }),
+      await screen.findByRole("heading", { name: "Arena" }),
     ).toBeInTheDocument();
     expect(hub.bodies[joinCall]).toEqual({ leaveCurrentLobby: false });
 
@@ -131,6 +121,7 @@ describe("the lobby", () => {
     hub.answers[onlineCall] = () => Response.json(players);
     startLobbySocket(lobby);
     openPage("/lobby");
+    fireEvent.click(await findButton("Invite friends"));
     await screen.findByRole("heading", { name: "Online right now" });
     return hub;
   }

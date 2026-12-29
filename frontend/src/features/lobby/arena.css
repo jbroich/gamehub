@@ -1,576 +1,766 @@
-@font-face {
-  font-family: "Barlow Condensed";
-  src: url("/fonts/barlow/files/barlow-condensed-latin-600-italic.woff2")
-    format("woff2");
-  font-style: italic;
-  font-weight: 600;
-  font-display: swap;
+/* The arena and the workshop bring their own head instead of a page title. */
+.stage-page:has(> * > .stage-content) {
+  margin: 0;
 }
-@font-face {
-  font-family: "Barlow Condensed";
-  src: url("/fonts/barlow/files/barlow-condensed-latin-800-italic.woff2")
-    format("woff2");
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Barlow Condensed";
-  src: url("/fonts/barlow/files/barlow-condensed-latin-900-italic.woff2")
-    format("woff2");
-  font-style: italic;
-  font-weight: 900;
-  font-display: swap;
-}
-body:has(.arena, .workshop) {
-  color-scheme: dark;
-  background:
-    var(--race-lines),
-    var(--race-sky) fixed;
-  color: var(--race-light);
-}
-body:has(.arena, .workshop) .header {
-  background: var(--race-midnight);
-  color: var(--race-light);
-}
-main:has(.arena, .workshop) {
-  padding: 0;
-  max-width: none;
-}
-main:has(.arena, .workshop) > h1 {
+
+.stage-page:has(> * > .stage-content) > h1 {
   position: absolute;
-  clip-path: inset(100%);
+  width: 1px;
   height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
 }
-.arena,
-.workshop {
-  color-scheme: dark;
-  --radius: var(--space-1);
-  --radius-large: var(--space-1);
-  --color-surface: var(--race-panel);
-  --color-surface-raised: var(--race-purple);
-  padding-bottom: var(--space-10);
+
+.arena:focus {
+  outline: none;
 }
-.arena .lobby-news {
+
+.stage-note > * {
   margin: 0;
-  padding-inline: var(--gutter);
-  min-height: 0;
+  padding: var(--space-3) var(--page-edge);
 }
-.arena-head,
-.race-bar,
-.arena-controls {
+
+/* Head */
+
+.arena-title {
+  position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--gutter);
-  flex-wrap: wrap;
+  gap: clamp(var(--space-2), 1.2vw, var(--space-4));
+  width: fit-content;
 }
-.arena-head > div,
-.arena-game {
-  min-width: 0;
+
+.arena-title button {
+  flex: none;
+  color: inherit;
+  font-size: clamp(1rem, 2.1vw, 1.6rem);
 }
-.arena-game {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-.arena-game h2,
-.arena-head h2,
-.arena-game p {
-  margin: 0;
-}
-.arena-head > div > h2,
-.arena-game p.muted {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-.arena-game h2,
-.workshop h1,
-.arena .game h2 {
-  font: italic 900 clamp(2rem, 4vw, 4rem)/1.1 var(--race-font);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  letter-spacing: 0;
-}
-.arena-game .game-change,
-.arena .game,
-.arena > .notice,
-.arena > [role="status"]:not(:empty) {
-  margin: var(--space-3) var(--gutter);
-}
-.arena-controls {
-  align-items: flex-start;
-}
-.arena-controls .invite-panel {
-  flex: 1 1 32rem;
-  min-width: 0;
-  margin: 0;
-  scroll-margin: var(--header-height);
-}
-.arena-head .button,
-.race-bar button,
-.workshop button.primary,
-.arena-game button,
-.shuffle,
-.arcade-action {
-  border: 0;
-  border-radius: 0;
-  transform: skew(-10deg);
-  color: var(--race-midnight);
-  background: var(--race-light);
-  font: italic 800 1.25rem/1.1 var(--race-font);
-  text-transform: uppercase;
-  padding: var(--space-3) var(--space-5);
-}
-.race-bar button.primary,
-.workshop button.primary,
-.arcade-action.primary {
-  background: var(--race-yellow);
-  color: var(--race-midnight);
-  font-size: clamp(1.5rem, 3vw, 2.4rem);
-  padding: var(--space-3) var(--space-8);
-}
-.race-bar button:disabled {
-  opacity: 1;
-  background: var(--color-border);
-  color: var(--race-light);
-}
-.race-bar {
-  background: var(--race-dots), var(--race-bar);
-  border-block: 3px solid var(--race-midnight);
-}
-.race-bar #lobby-status,
-.race-bar strong {
-  margin: 0;
-  font: italic 900 clamp(1.35rem, 2.8vw, 2rem)/1.1 var(--race-font);
-  text-transform: uppercase;
-  color: var(--race-light);
-  text-shadow: 1px 2px var(--race-midnight);
-}
-.starting-grid {
-  display: flex;
-  overflow: clip;
-  gap: var(--space-1);
-  background: var(--race-midnight);
-  padding-block: var(--space-1);
-}
-.lanes {
-  flex: 1;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
-  gap: var(--space-1);
-  list-style: none;
-  min-width: 0;
-}
-.starting-grid[data-large="true"] .lanes {
-  grid-auto-flow: row;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-}
-.driver,
-.lanes li {
-  min-width: 0;
-  position: relative;
-}
-.driver {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.driver-tools {
-  display: flex;
-  gap: var(--space-1);
-  justify-content: center;
-  flex-wrap: wrap;
-  position: absolute;
-  top: var(--space-12);
-  width: 100%;
-  z-index: 1;
-}
-.driver-tools button {
-  font-size: 0.75rem;
-  min-height: 2rem;
-  padding: var(--space-1) var(--space-2);
-  background: var(--race-shade);
-  color: var(--race-light);
-  border: 1px solid var(--race-accent);
-}
-.lanes li:has(.confirmation) .driver {
-  height: auto;
-}
-.lanes .confirmation {
-  position: relative;
-  z-index: 2;
-  padding: var(--space-2);
-  background: var(--race-panel);
-  overflow-wrap: anywhere;
-}
-.lane,
-.vacancy {
-  transform: skew(-7deg);
-  color-scheme: dark;
-  color: var(--race-light);
-  background: var(--race-purple);
-  position: relative;
-}
-.lane {
-  isolation: isolate;
-  padding-inline: var(--space-1);
-  flex: 1;
-  display: flex;
-  container-type: inline-size;
-}
-.lane[data-frame]::before {
+
+/* The name of the game opens the choice as well. */
+.arena-title button::after {
   content: "";
   position: absolute;
   inset: 0;
-  animation: none;
-  z-index: -1;
 }
-.lane-scene {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  text-align: center;
+
+.arena-facts {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 100%;
-  background: var(--race-stage) center top / cover;
-  min-height: clamp(23rem, calc(100svh - 20rem), 47rem);
-}
-.lane-scene > img {
-  position: absolute;
-  transform: skew(7deg);
-  width: 120%;
-  max-width: none;
-  height: 81%;
-  object-fit: contain;
-  object-position: center bottom;
-  bottom: 15%;
-  z-index: -1;
-}
-.lane-caption {
-  width: 100%;
-  padding: var(--space-10) var(--space-2) var(--space-5);
-  background: var(--race-fade);
-  overflow-wrap: anywhere;
-}
-.lane-name,
-.lane .player-title {
-  display: block;
-  transform: skew(7deg);
-  font: italic 900 min(26cqw, 5rem)/1 var(--race-font);
-  text-transform: uppercase;
-}
-.lane-name[data-length="medium"] {
-  font-size: min(15cqw, 3rem);
-}
-.lane-name[data-length="long"] {
-  font-size: min(11cqw, 2rem);
-}
-.lane .player-title {
-  font-size: clamp(1rem, 9cqw, 1.5rem);
-  color: var(--race-light);
-  text-transform: none;
-  margin-top: var(--space-1);
-}
-.lane-badges {
-  position: absolute;
-  top: var(--space-3);
-  left: 0;
-  right: 0;
-  display: flex;
-  gap: var(--space-1);
   flex-wrap: wrap;
-  justify-content: center;
-}
-.lane-badges .badge {
-  background: var(--race-shade);
-  color: var(--race-light);
-  font: italic 800 1rem/1 var(--race-font);
-  border-radius: 0;
-  text-transform: uppercase;
-  padding: var(--space-1) var(--space-2);
-  margin: 0;
-}
-.lane-badges .ready {
-  color: var(--race-mint);
-}
-.vacancy {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  flex: 0 0 15%;
-  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
-  background: var(--race-lines), var(--race-purple);
-  text-transform: uppercase;
-  font: italic 800 1.3rem/1.1 var(--race-font);
-  text-decoration: none;
-}
-.vacancy span {
-  color: var(--race-yellow);
-  font-size: 4rem;
-}
-.vacancy:is(:hover, :focus-visible) {
-  background: var(--race-edge);
-  color: var(--race-light);
-  outline-offset: calc(-1 * var(--space-2));
-}
-.starting-grid[data-large="true"] .lane-scene {
-  min-height: 21rem;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .starting-grid {
-    animation: open-arena 0.48s ease-out;
-  }
-  @keyframes open-arena {
-    from {
-      clip-path: polygon(0 0, 10% 0, 0 100%, 0 100%);
-    }
-    to {
-      clip-path: polygon(0 0, 110% 0, 100% 100%, 0 100%);
-    }
-  }
-}
-@media (width<58rem) {
-  .starting-grid {
-    display: block;
-    padding-inline: var(--space-3);
-  }
-  .starting-grid .lanes,
-  .starting-grid[data-large="true"] .lanes {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  }
-  .starting-grid .lane-scene,
-  .starting-grid[data-large="true"] .lane-scene {
-    min-height: 18rem;
-  }
-  .vacancy {
-    flex-direction: row;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
-  .race-bar {
-    background: var(--race-purple);
-    border-left: var(--space-2) solid var(--race-pink);
-  }
-}
-@media (width<33rem) {
-  .starting-grid .lane-scene,
-  .starting-grid[data-large="true"] .lane-scene {
-    min-height: 10rem;
-    justify-content: flex-end;
-    align-items: center;
-  }
-  .starting-grid .lane-scene > img {
-    height: 90%;
-    width: 43%;
-    left: 0;
-    bottom: 0;
-  }
-  .starting-grid .lane-caption {
-    width: 57%;
-    background: var(--race-shade);
-    padding: var(--space-2);
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .starting-grid .lane-name {
-    font-size: 1.75rem;
-  }
-  .starting-grid .lane-badges {
-    position: static;
-    margin-top: var(--space-1);
-  }
-  .driver-tools {
-    position: relative;
-    top: auto;
-    margin: var(--space-1) 0;
-  }
-  .arena-head,
-  .race-bar {
-    padding: var(--space-4) var(--space-6);
-  }
-  .race-bar button {
-    width: 100%;
-  }
+  gap: 0 0.6em;
+  margin-top: 0.35em;
+  color: var(--color-text-muted);
+  font-size: clamp(0.8rem, 1.3vw, 1.0625rem);
 }
 
-:root:has(.arena, .workshop) {
-  color-scheme: dark;
-}
-body:has(.arena, .workshop) .header nav a {
-  font: italic 800 1.25rem/1.1 var(--race-font);
-  text-transform: uppercase;
-  transform: skew(-8deg);
-  border-radius: 0;
-}
-body:has(.arena, .workshop) .header nav a[aria-current="page"] {
-  box-shadow: inset 0 -4px var(--race-accent);
-}
-@media (width>=60rem) {
-  body:has(.arena, .workshop) .header nav {
-    width: auto;
-    order: 0;
-  }
-  body:has(.arena, .workshop) .header .account {
-    order: 1;
-  }
-}
-@media (width<40rem) {
-  body:has(.arena, .workshop) .header nav a {
-    font-size: 1rem;
-  }
-}
-@media (hover: hover) and (pointer: fine) and (width >= 33rem) {
-  .driver:not(:focus-within, :hover) .driver-tools {
-    opacity: 0;
-  }
-}
-.driver-tools button {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-}
-.driver-tools button:is(:hover, :focus-visible) {
-  background: var(--race-purple);
+.arena-facts b {
+  color: var(--paper);
 }
 
-.arrival,
-.countdown {
-  position: fixed;
+.arena-facts > * + *::before {
+  content: "·";
+  display: inline-block;
+  margin-right: 0.6em;
+  color: var(--color-text-muted);
+}
+
+.stage-head .result,
+.stage-head .muted {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9rem;
+}
+
+/* Lanes */
+
+.starting-grid {
+  /* The button below should be visible without scrolling. */
+  --lane-height: clamp(20rem, min(42.4vw, 100svh - 20.75rem), 36.25rem);
+  /* As in a lane: what its lean moves the upper edge sideways. */
+  --lean: calc(var(--lane-height) * 0.1228);
+  display: flex;
+  overflow: hidden;
+  border-block: 3px solid var(--shade);
+  background: var(--shade);
+}
+
+.starting-grid.crowded {
+  --lane-height: clamp(13rem, min(25.5vw, 50svh - 10.5rem), 21.5rem);
+}
+
+.lanes {
+  display: flex;
+  flex: var(--lane-count);
+  flex-wrap: wrap;
+  gap: 5px 0;
+  min-width: 0;
+  margin: 0 calc(-0.5 * var(--lean));
+  padding: 0;
+  list-style: none;
+}
+
+.lanes:has(+ .vacancy) {
+  margin-right: 0;
+}
+
+.lanes > li {
+  flex: 1 1 calc(100% / var(--lanes-in-row) - 1px);
+  min-width: 0;
+}
+
+/* The outer lanes reach beyond the window, but their players should not. */
+.lanes > li:first-child .lane-caption {
+  padding-left: calc(4% + 0.18 * var(--lean));
+}
+
+.crowded .lane {
+  --name-size: 3.75vw;
+}
+
+.crowded .scene-robot {
+  top: 46%;
+  width: 78cqi;
+  max-height: 74%;
+}
+
+.crowded .tag {
+  font-size: clamp(0.7rem, 1vw, 0.9rem);
+}
+
+/* The name covers the lane, so that all of it opens the card of the player. */
+.lane-name .card-link {
+  display: inline;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  clip-path: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.lane-name .card-link::after {
+  content: "";
+  position: absolute;
   inset: 0;
-  pointer-events: none;
-  z-index: 6;
+}
+
+.lane-name .card-link:focus-visible {
+  outline: none;
+}
+
+.lane-name .card-link:focus-visible::after {
+  outline: 3px solid white;
+  outline-offset: -9px;
+}
+
+.lane-tool {
   display: grid;
   place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  background: #190844;
+  clip-path: none;
+  color: white;
+  font-size: 1.05rem;
 }
-.arrival .lane {
-  width: min(85vw, 38rem);
-  box-shadow: 0 var(--space-4) var(--space-10) var(--race-shade);
+
+.lane-tool:hover {
+  background: var(--violet);
 }
-.arrival .lane-scene {
-  min-height: clamp(9rem, 25vw, 15rem);
-  align-items: center;
-  justify-content: flex-end;
+
+.lane-tool:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -4px;
 }
-.arrival .lane-scene > img {
-  width: 42%;
-  height: 100%;
-  left: 0;
-  bottom: 0;
+
+.change-look,
+.host-tools {
+  position: absolute;
+  z-index: 1;
+  top: 56%;
+  right: 7%;
 }
-.arrival .lane-caption {
-  width: 58%;
-  padding: var(--space-3);
-  background: var(--race-shade);
+
+.host-tools {
+  display: grid;
+  gap: 2px;
 }
-.arrival .lane-name {
-  font-size: clamp(1.5rem, 5vw, 4rem);
-}
-.countdown {
-  background: var(--race-shade);
-}
-.countdown strong {
-  font: italic 900 min(55vw, 55vh)/1 var(--race-font);
-  color: var(--race-yellow);
-  text-shadow: var(--space-2) var(--space-2) var(--race-pink);
-  text-transform: uppercase;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .arrival {
-    animation: arrival 2s both;
+
+/* Out of the way of the robots, until the mouse or the keyboard comes near. */
+@media (hover: hover) {
+  .host-tools {
+    opacity: 0;
   }
-  @keyframes arrival {
-    0% {
-      transform: translateX(110%);
-    }
-    15%,
-    82% {
-      transform: none;
-    }
-    100% {
-      transform: translateX(-110%);
-    }
-  }
-  .countdown strong {
-    animation: count 0.7s ease-out;
-  }
-  @keyframes count {
-    from {
-      transform: scale(1.3) rotate(-6deg);
-      opacity: 0;
-    }
-    40% {
-      opacity: 1;
-    }
+
+  .lane:hover .host-tools,
+  .lane:focus-within .host-tools {
+    opacity: 1;
   }
 }
 
-.arena .session {
-  margin: 0;
-  padding: var(--space-5) var(--gutter);
-  background: var(--race-lines), var(--race-panel);
+.vacancy {
+  z-index: 1;
+  flex: 0.69;
+  min-height: var(--lane-height);
+  margin-right: calc(-1 * var(--lean));
+  padding: 0 var(--lean) 0 0;
+  border-left: 3px solid #9056e8;
+  background: var(--vacancy);
+  clip-path: none;
+  font-size: clamp(1rem, 2.12vw, 1.75rem);
+  transform: skewX(calc(-1 * var(--slant)));
 }
-.arena .session h2 {
-  font: italic 900 2.4rem/1 var(--race-font);
+
+.vacancy > span {
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  transform: skewX(var(--slant));
+}
+
+.vacancy .icon {
+  width: 2em;
+  height: 2em;
+  color: var(--yellow);
+}
+
+.vacancy small {
+  color: #d8bfff;
+  font-size: 0.73em;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.vacancy:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -9px;
+}
+
+/* Invitation */
+
+.dialog .invite-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.invite-code code {
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+}
+
+.dialog.invite .choices {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline-on-dark);
+}
+
+/* Somebody arrives */
+
+.arrival {
+  position: fixed;
+  z-index: 12;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  background: #0c0321a8;
+  pointer-events: none;
+}
+
+.arrival-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: clamp(9rem, 24vw, 22rem);
+  margin-inline: -1vw;
+  padding: 3vw 9vw;
+  border-block: 6px solid var(--violet-bright);
+  overflow: hidden;
+  font: italic 800 clamp(1.1rem, 3.5vw, 2.75rem) / 1.04 var(--font-display);
+  text-transform: uppercase;
+  transform: rotate(-5deg);
+}
+
+.arrival-banner .scene {
+  z-index: -1;
+}
+
+.arrival-banner .scene-robot {
+  top: 52%;
+  left: 74%;
+  width: 36%;
+  max-height: none;
+}
+
+.arrival-banner .scene-shade {
+  background: linear-gradient(
+    90deg,
+    var(--ink),
+    #170630dc 34%,
+    transparent 80%
+  );
+}
+
+.arrival-banner strong {
+  font-size: clamp(2.6rem, 9vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.arrival-banner .player-title {
+  padding: 0.35em 0.8em;
+  background: var(--yellow);
+  clip-path: var(--cut-small);
+  color: var(--ink);
+  font: italic 800 clamp(0.8rem, 1.5vw, 1.2rem) / 1 var(--font-display);
+}
+
+/* The game begins */
+
+.countdown {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--countdown);
+}
+
+.countdown strong {
+  color: white;
+  font: italic 900 min(38vw, 70svh) / 1 var(--font-display);
+  text-shadow: 0.02em 0.03em #e55298;
   text-transform: uppercase;
 }
-.podium {
+
+/* The game is over */
+
+.victory {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-8);
-  align-items: center;
-  margin: var(--space-5) 0;
+  grid-template-columns: 60% 40%;
+  overflow: hidden;
+  min-height: clamp(24.5rem, min(48vw, 100svh - 12.75rem), 41rem);
+  background: linear-gradient(116deg, #2a1656, #482779);
 }
+
+.victory.shared {
+  grid-template-columns: 1fr;
+}
+
 .champions {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
+}
+
+.shared .champions {
+  clip-path: none;
+}
+
+.champion {
+  position: relative;
+  flex: 1;
+}
+
+.champion .scene-robot {
+  top: 21%;
+  width: 96%;
+  height: 88%;
+  max-height: none;
+  translate: -50%;
+  object-position: center top;
+}
+
+.champion .scene-shade {
+  background: linear-gradient(0deg, #0b052399, transparent 25%);
+}
+
+/* Behind the robots, which come later in the same place. */
+.champion .scene-background::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: var(--rays);
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+}
+
+.confetti i {
+  position: absolute;
+  width: 8px;
+  height: 15px;
+  background: var(--yellow);
+}
+
+.confetti i:nth-child(4n) {
+  background: var(--pink);
+}
+
+.confetti i:nth-child(4n + 1) {
+  background: var(--mint);
+}
+
+.confetti i:nth-child(4n + 2) {
+  background: var(--violet);
+}
+
+.champions h2 {
+  position: absolute;
+  top: 5%;
+  left: -2%;
+  margin: 0;
+  padding: 0.1em 0.45em 0.16em 0.6em;
+  background: var(--pink);
+  color: #15082a;
+  font-size: min(8rem, 165cqi / var(--letters));
+  font-weight: 900;
+  line-height: 1.02;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+}
+
+.champions .tag {
+  position: absolute;
+  bottom: 5%;
+  left: var(--page-edge);
+  margin: 0;
+  font-size: clamp(0.95rem, 1.7vw, 1.5rem);
+}
+
+.placements {
+  align-self: center;
+  padding: var(--space-6) var(--page-edge) var(--space-6) 1vw;
+}
+
+.placements h3 {
+  margin: 0 0 0.5em 4%;
+  font-size: clamp(1.4rem, 3.5vw, 3rem);
+}
+
+.results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: var(--space-1);
-  padding-inline: var(--space-4);
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.champions .lane-scene {
-  min-height: 21rem;
+
+.results li {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  overflow: hidden;
+  min-height: clamp(3.75rem, 7.4vw, 7rem);
+  padding: var(--space-2) 32% var(--space-2) 8%;
+  transform: skewX(calc(-1 * var(--slant)));
 }
-.champions .badge {
-  color: var(--race-midnight);
-  background: var(--race-yellow);
-  font-size: 1.75rem;
-  padding-inline: var(--space-4);
+
+/* More places need less room each. */
+.results:has(> :nth-child(5)) li {
+  min-height: clamp(2.9rem, 4.6vw, 4.5rem);
 }
-.podium .placement {
-  color: var(--race-yellow);
-  font: italic 900 2rem var(--race-font);
+
+.results:has(> :nth-child(8)) {
+  grid-template-columns: 1fr 1fr;
 }
-.arena .session .race-bar {
-  margin-top: var(--space-4);
+
+.results li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--edge);
 }
-.arena .session .arcade-action {
-  background: var(--race-light);
-  color: var(--race-midnight);
+
+.results .scene {
+  z-index: -1;
 }
-.arena .session .arcade-action.primary {
-  background: var(--race-yellow);
+
+.results .scene-robot {
+  top: 0;
+  left: 82%;
+  width: 34%;
+  height: 135%;
+  max-height: none;
+  translate: -50%;
+  object-position: center top;
+  transform: skewX(var(--slant));
 }
-@media (width<48rem) {
-  .podium {
-    grid-template-columns: 100%;
+
+.results .scene-shade {
+  background: linear-gradient(
+    90deg,
+    #12052c 5%,
+    #12052cda 43%,
+    transparent 85%
+  );
+}
+
+.results strong,
+.results .placement {
+  font: italic 900 clamp(1.35rem, 2.9vw, 2.4rem) / 1 var(--font-display);
+  text-transform: uppercase;
+}
+
+.results:has(> :nth-child(5)) :is(strong, .placement) {
+  font-size: clamp(1.1rem, 1.9vw, 1.6rem);
+}
+
+.results li > div:not(.scene) {
+  min-width: 0;
+}
+
+.results small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+
+.session-notice {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--page-edge) var(--space-5);
+  border-left: 5px solid var(--pink);
+  background: #1a0d39b0;
+}
+
+.session-notice > *,
+.session-notice p {
+  margin: 0;
+}
+
+.session-notice .results {
+  max-width: 44rem;
+  padding-inline: var(--space-2);
+}
+
+.reward a {
+  color: inherit;
+}
+
+.session-notice .reward strong {
+  color: var(--yellow);
+  font: italic 900 1.5rem/1.2 var(--font-display);
+  text-transform: uppercase;
+}
+
+@media (width <= 38.75rem) {
+  .starting-grid,
+  .starting-grid.crowded {
+    display: grid;
+    gap: 3px;
+    margin-block: 5px;
+    border: 0;
+    transform: skewY(-1deg);
   }
+
+  .lanes,
+  .lanes:has(+ .vacancy) {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+  }
+
+  .lanes > li:first-child .lane-caption {
+    padding-left: 4%;
+  }
+
+  .crowded .scene-robot {
+    top: 68%;
+    width: 48%;
+    max-height: none;
+  }
+
+  .crowded .tag {
+    font-size: 0.75rem;
+  }
+
+  .change-look,
+  .host-tools {
+    top: 50%;
+    right: 2%;
+    translate: 0 -50%;
+  }
+
+  .lane-tool {
+    background: none;
+    filter: drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 3px var(--ink));
+  }
+
+  .arena-facts {
+    column-gap: 1em;
+  }
+
+  .arena-facts > * + *::before {
+    content: none;
+  }
+
+  .vacancy {
+    min-height: 3.75rem;
+    margin: 0;
+    padding: 0;
+    font-size: 1.15rem;
+    transform: none;
+  }
+
+  .vacancy > span {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    transform: none;
+  }
+
+  .vacancy .icon {
+    width: 1.5em;
+    height: 1.5em;
+  }
+
+  .victory {
+    display: block;
+  }
+
   .champions {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    height: 68vw;
+    clip-path: none;
   }
-  .arena .session .race-bar {
-    padding-inline: var(--space-3);
+
+  .champions h2 {
+    font-size: min(3rem, 165cqi / var(--letters));
+  }
+
+  .placements {
+    padding: var(--space-4) 5vw var(--space-5);
+  }
+
+  .results:has(> :nth-child(8)) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .host-tools {
+    transition: opacity 0.15s;
+  }
+
+  .lanes > li {
+    animation: lane-in 0.46s cubic-bezier(0.15, 0.83, 0.3, 1) backwards;
+  }
+
+  .lanes > li:nth-child(3n + 2) {
+    animation-delay: 0.05s;
+  }
+
+  .lanes > li:nth-child(3n) {
+    animation-delay: 0.1s;
+  }
+
+  .arrival {
+    animation: arrival-fade 2s both;
+  }
+
+  .arrival-banner {
+    animation: arrival-in 0.4s ease-out both;
+  }
+
+  .arrival-banner .scene-robot {
+    animation: robot-in 0.55s 0.1s ease-out backwards;
+  }
+
+  .countdown strong {
+    animation: number-in 0.6s cubic-bezier(0.15, 0.8, 0.25, 1);
+  }
+
+  .champion .scene-robot {
+    animation: champion-in 0.6s cubic-bezier(0.15, 0.83, 0.3, 1) backwards;
+  }
+
+  .champions h2 {
+    animation: banner-in 0.45s 0.25s cubic-bezier(0.15, 0.83, 0.3, 1.1)
+      backwards;
+  }
+
+  .confetti i {
+    animation: confetti-fall 5s linear infinite;
+  }
+
+  .confetti i:nth-child(3n) {
+    animation-duration: 7s;
+  }
+}
+
+@keyframes lane-in {
+  from {
+    opacity: 0;
+    translate: 0 18%;
+  }
+}
+
+@keyframes arrival-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@keyframes arrival-in {
+  from {
+    translate: -100%;
+  }
+}
+
+@keyframes robot-in {
+  from {
+    translate: 60% -50%;
+  }
+}
+
+@keyframes number-in {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+@keyframes champion-in {
+  from {
+    translate: -50% 30%;
+  }
+}
+
+@keyframes banner-in {
+  from {
+    translate: -110%;
+  }
+}
+
+@keyframes confetti-fall {
+  from {
+    translate: 0 -70cqi;
+  }
+  to {
+    translate: 0 90cqi;
   }
 }

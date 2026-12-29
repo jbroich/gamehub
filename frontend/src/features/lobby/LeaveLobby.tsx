@@ -4,6 +4,7 @@ import type { HubError, LobbyDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Confirmation } from "../../ui/Confirmation";
+import { Dialog } from "../../ui/Dialog";
 import { lobbyTexts } from "./texts";
 
 export function LeaveLobby({
@@ -32,27 +33,29 @@ export function LeaveLobby({
   }
 
   return (
-    <div className="leave-lobby">
-      <ChangeResult error={error} />
-      {isConfirming ? (
-        <Confirmation
-          confirmLabel={texts.leaveConfirm}
-          cancelLabel={texts.stay}
-          isRunning={isDisabled}
-          onConfirm={onLeave}
-          onCancel={() => setIsConfirming(false)}
-        >
-          {describeConsequence()}
-        </Confirmation>
-      ) : (
-        <button
-          type="button"
-          disabled={isDisabled}
-          onClick={() => setIsConfirming(true)}
-        >
-          {texts.leave}
-        </button>
+    <>
+      <button
+        type="button"
+        className="plain"
+        disabled={isDisabled}
+        onClick={() => setIsConfirming(true)}
+      >
+        {texts.leave}
+      </button>
+      {isConfirming && (
+        <Dialog title={texts.leave} onClose={() => setIsConfirming(false)}>
+          <ChangeResult error={error} />
+          <Confirmation
+            confirmLabel={texts.leaveConfirm}
+            cancelLabel={texts.stay}
+            isRunning={isDisabled}
+            onConfirm={onLeave}
+            onCancel={() => setIsConfirming(false)}
+          >
+            {describeConsequence()}
+          </Confirmation>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 }

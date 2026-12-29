@@ -3,13 +3,9 @@ import { Link } from "react-router";
 
 import { getReward } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
-import { Icon } from "../../ui/Icon";
 import { useLoading } from "../../ui/useLoading";
-import {
-  achievementSymbols,
-  achievementTexts,
-  gameAchievementSymbol,
-} from "./texts";
+import { useOwnLook } from "../shop/OwnLookProvider";
+import { achievementTexts } from "./texts";
 
 /**
  * What the last game brought. Shows nothing until the hub answers, and nothing
@@ -17,31 +13,33 @@ import {
  */
 export function SessionReward({ sessionId }: { sessionId: string }) {
   const texts = useTexts(achievementTexts);
+  const { refreshBalance } = useOwnLook();
   const { loading } = useLoading(
-    useCallback(() => getReward(sessionId), [sessionId]),
+    useCallback(async () => {
+      const reward = await getReward(sessionId);
+      // The hub has counted it by now, so the header can show it as well.
+      void refreshBalance();
+      return reward;
+    }, [sessionId, refreshBalance]),
   );
   if (loading.state !== "LOADED") return null;
   const { volts, newAchievements, newGameAchievements } = loading.content;
   return (
     <div className="reward" role="status">
-      <p className="amount">
-        <Icon name="bolt" />
-        {texts.charged(String(volts))}
-      </p>
+      <strong>{texts.charged(String(volts))}</strong>
       {newAchievements.map((achievement) => (
         <p key={achievement}>
-          <span aria-hidden="true">{achievementSymbols[achievement]}</span>{" "}
-          {texts.newAchievement}:{" "}
-          <strong>{texts.descriptions[achievement].name}</strong>
+          {texts.newAchievement}: <b>{texts.descriptions[achievement].name}</b>
         </p>
       ))}
       {newGameAchievements.map(({ name, description }) => (
         <p key={`${name} ${description}`}>
-          <span aria-hidden="true">{gameAchievementSymbol}</span>{" "}
-          {texts.newAchievement}: <strong>{name}</strong> ({description})
+          {texts.newAchievement}: <b>{name}</b> ({description})
         </p>
       ))}
-      <Link to="/achievements">{texts.toAchievements}</Link>
+      <p>
+        <Link to="/achievements">{texts.toAchievements}</Link>
+      </p>
     </div>
   );
 }

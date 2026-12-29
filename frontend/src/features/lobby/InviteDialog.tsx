@@ -1,15 +1,19 @@
 import { useRef, useState, type ReactNode } from "react";
 
 import { useTexts } from "../../i18n/language";
+import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { lobbyTexts } from "./texts";
 
-export function InvitePanel({
+/** Everything that brings more players into the lobby. */
+export function InviteDialog({
   inviteCode,
   children,
   callablePlayers,
+  onClose,
 }: {
   inviteCode: string;
+  onClose: () => void;
   /** Who can come in without the link. */
   children: ReactNode;
   /** Who could come right now. */
@@ -44,17 +48,17 @@ export function InvitePanel({
   }
 
   return (
-    <section id="invite-players" tabIndex={-1} className="panel invite-panel">
-      <h2>{texts.invite}</h2>
-      {children}
+    <Dialog title={texts.invite} className="invite" onClose={onClose}>
+      {callablePlayers}
+      <h3>{texts.inviteLink}</h3>
+      <input
+        aria-label={texts.inviteLink}
+        ref={linkField}
+        value={inviteLink}
+        readOnly
+        onFocus={(event) => event.target.select()}
+      />
       <div className="row">
-        <input
-          aria-label={texts.inviteLink}
-          ref={linkField}
-          value={inviteLink}
-          readOnly
-          onFocus={(event) => event.target.select()}
-        />
         <button
           type="button"
           className="primary"
@@ -69,20 +73,18 @@ export function InvitePanel({
           </button>
         )}
       </div>
-      <details className="invite-code">
-        <summary>{texts.inviteCode}</summary>
-        <div className="row">
-          <code>{inviteCode}</code>
-          <button
-            type="button"
-            onClick={() => void copy(inviteCode, "codeCopied")}
-          >
-            {texts.copyCode}
-          </button>
-        </div>
-      </details>
-      {callablePlayers}
+      <p className="invite-code">
+        <span>{texts.inviteCode}</span> <code>{inviteCode}</code>{" "}
+        <button
+          type="button"
+          className="plain"
+          onClick={() => void copy(inviteCode, "codeCopied")}
+        >
+          {texts.copyCode}
+        </button>
+      </p>
       <p role="status">{copyResult && texts[copyResult]}</p>
-    </section>
+      {children}
+    </Dialog>
   );
 }

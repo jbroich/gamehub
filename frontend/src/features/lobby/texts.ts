@@ -2,7 +2,7 @@ import { defineTexts } from "../../i18n/language";
 
 export const lobbyTexts = defineTexts(
   {
-    title: "Lobby",
+    title: "Arena",
     toGames: "Zu den Spielen",
 
     // Getting into a lobby
@@ -24,8 +24,6 @@ export const lobbyTexts = defineTexts(
       "Du bist gerade in keiner Lobby. In einer Lobby trifft sich eure Gruppe, bevor das Spiel beginnt.",
     noLobbyHint:
       "Wähle ein Spiel für deine eigene Lobby oder öffne eine Einladung.",
-
-    close: "Schließen",
 
     // Lobbies that everybody finds
     publicLobbies: "Gerade offen",
@@ -68,24 +66,51 @@ export const lobbyTexts = defineTexts(
 
     // Members
     members: (count: number, max: number) => `Mitglieder (${count} von ${max})`,
+    memberCount: (count: number, max: number) => `${count} von ${max}`,
+    isPublic: "Öffentlich",
+    isPrivate: "Privat",
+    hasArrived: "ist in der Arena!",
+    changeLook: "Look ändern",
     host: "Host",
     ready: "Bereit",
     notReady: "Nicht bereit",
     notConnected: "Nicht verbunden",
     inTheGame: "Im Spiel",
     you: "Du",
-    inGame:
-      "Gerade läuft ein Spiel. Wer jetzt dazukommt, wartet auf das nächste.",
-    notPlayable:
-      "Dieses Spiel kann gerade nicht gespielt werden. Der Host muss ein anderes aussuchen.",
-    tooFew: (missing: number) =>
-      missing === 1
-        ? "Es fehlt noch mindestens 1 Spieler."
-        : `Es fehlen noch mindestens ${missing} Spieler.`,
-    tooMany: (max: number) =>
-      `Für dieses Spiel seid ihr zu viele, es erlaubt höchstens ${max} Spieler.`,
-    notEveryoneReady: "Noch sind nicht alle bereit.",
-    everyoneReady: "Alle sind bereit.",
+    status: {
+      inGame: {
+        headline: "Das Spiel läuft",
+        details: "Wer jetzt dazukommt, wartet auf das nächste.",
+      },
+      notPlayable: {
+        headline: "Spiel nicht verfügbar",
+        details:
+          "Dieses Spiel kann gerade nicht gespielt werden. Der Host muss ein anderes aussuchen.",
+      },
+      tooFew: (missing: number) => ({
+        headline: "Noch zu wenige",
+        details:
+          missing === 1
+            ? "Es fehlt noch mindestens 1 Spieler."
+            : `Es fehlen noch mindestens ${missing} Spieler.`,
+      }),
+      tooMany: (max: number) => ({
+        headline: "Ihr seid zu viele",
+        details: `Dieses Spiel erlaubt höchstens ${max} Spieler.`,
+      }),
+      notEveryoneReady: {
+        headline: "Gleich geht’s los",
+        details: "Noch sind nicht alle bereit.",
+      },
+      everyoneReady: {
+        headline: "Alle bereit!",
+        details: "Der Host gibt das Startsignal.",
+      },
+      everyoneReadyForHost: {
+        headline: "Alle bereit!",
+        details: "Du bist Host. Gib das Startsignal!",
+      },
+    },
     getReady: "Ich bin bereit",
     getUnready: "Doch nicht bereit",
     remove: "Entfernen",
@@ -121,8 +146,9 @@ export const lobbyTexts = defineTexts(
     gameChanged: "Das Spiel ist gewechselt.",
 
     // Invitation
-    vacancy: "Platz frei · Einladen",
-    invite: "Mitspieler einladen",
+    vacancy: "Platz frei",
+    vacancyHint: "Einladen",
+    invite: "Freunde einladen",
     inviteLink: "Einladungslink",
     copyCode: "Code kopieren",
     copyLink: "Link kopieren",
@@ -132,7 +158,7 @@ export const lobbyTexts = defineTexts(
       "Dein Browser hat das Kopieren nicht erlaubt. Markiere den Link und kopiere ihn selbst.",
   },
   {
-    title: "Lobby",
+    title: "Arena",
     toGames: "To the games",
 
     create: "Create lobby",
@@ -153,8 +179,6 @@ export const lobbyTexts = defineTexts(
       "You are not in a lobby at the moment. A lobby is where your group meets before the game starts.",
     noLobbyHint:
       "Choose a game to create your own lobby or open an invitation.",
-
-    close: "Close",
 
     publicLobbies: "Open right now",
     playerCount: (count: number, max: number) => `${count} of ${max} players`,
@@ -194,24 +218,51 @@ export const lobbyTexts = defineTexts(
     toCurrentLobby: "To my current lobby",
 
     members: (count: number, max: number) => `Members (${count} of ${max})`,
+    memberCount: (count: number, max: number) => `${count} of ${max}`,
+    isPublic: "Public",
+    isPrivate: "Private",
+    hasArrived: "is in the arena!",
+    changeLook: "Change look",
     host: "Host",
     ready: "Ready",
     notReady: "Not ready",
     notConnected: "Not connected",
     inTheGame: "In the game",
     you: "You",
-    inGame:
-      "A game is running at the moment. Whoever joins now waits for the next one.",
-    notPlayable:
-      "This game cannot be played at the moment. The host has to choose another one.",
-    tooFew: (missing: number) =>
-      missing === 1
-        ? "At least 1 more player is needed."
-        : `At least ${missing} more players are needed.`,
-    tooMany: (max: number) =>
-      `You are too many for this game, it allows at most ${max} players.`,
-    notEveryoneReady: "Not everyone is ready yet.",
-    everyoneReady: "Everyone is ready.",
+    status: {
+      inGame: {
+        headline: "The game is on",
+        details: "Whoever joins now waits for the next one.",
+      },
+      notPlayable: {
+        headline: "Game not available",
+        details:
+          "This game cannot be played at the moment. The host has to choose another one.",
+      },
+      tooFew: (missing: number) => ({
+        headline: "Not enough players",
+        details:
+          missing === 1
+            ? "At least 1 more player is needed."
+            : `At least ${missing} more players are needed.`,
+      }),
+      tooMany: (max: number) => ({
+        headline: "Too many players",
+        details: `This game allows at most ${max} players.`,
+      }),
+      notEveryoneReady: {
+        headline: "Almost there",
+        details: "Not everyone is ready yet.",
+      },
+      everyoneReady: {
+        headline: "Everyone is ready!",
+        details: "The host gives the signal to start.",
+      },
+      everyoneReadyForHost: {
+        headline: "Everyone is ready!",
+        details: "You are the host. Give the signal!",
+      },
+    },
     getReady: "I am ready",
     getUnready: "Not ready after all",
     remove: "Remove",
@@ -243,8 +294,9 @@ export const lobbyTexts = defineTexts(
     noOtherGame: "There is no other game at the moment.",
     gameChanged: "The game is changed.",
 
-    vacancy: "Open slot · Invite",
-    invite: "Invite players",
+    vacancy: "Open slot",
+    vacancyHint: "Invite",
+    invite: "Invite friends",
     inviteLink: "Invite link",
     copyCode: "Copy code",
     copyLink: "Copy link",

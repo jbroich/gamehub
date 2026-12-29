@@ -40,7 +40,9 @@ test("the language can be changed here, too", async () => {
   fireEvent.change(await screen.findByRole("combobox"), {
     target: { value: "DE" },
   });
-  expect(screen.getByRole("heading", { name: "Profil" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Mein Profil" }),
+  ).toBeInTheDocument();
   await waitFor(() => expect(hub.profile?.language).toBe("DE"));
 });
 

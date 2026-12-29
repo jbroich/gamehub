@@ -14,6 +14,17 @@ import {
 const monthCall = "GET /leaderboard?period=MONTH";
 const allCall = "GET /leaderboard?period=ALL";
 
+/** Whoever is not among the best three. */
+const ben = {
+  rank: 4,
+  displayName: "Ben",
+  look: {},
+  points: 3,
+  wins: 1,
+  sessions: 8,
+  you: false,
+};
+
 const leaderboard: Leaderboard = {
   games: [
     { slug: "chess", name: "Chess" },
@@ -47,6 +58,7 @@ const leaderboard: Leaderboard = {
       sessions: 9,
       you: false,
     },
+    ben,
   ],
 };
 
@@ -57,11 +69,10 @@ function startHubWithLeaderboard() {
   return hub;
 }
 
-const findRows = async () =>
-  within(await screen.findByRole("table"))
-    .getAllByRole("row")
-    .slice(1)
-    .map((row) => row.textContent);
+const findPodium = async (name = "The best three") =>
+  within(await screen.findByRole("list", { name }))
+    .getAllByRole("listitem")
+    .map((place) => place.textContent.replace(/\s+/g, " "));
 
 describe("the leaderboard", () => {
   test("shows this month first", async () => {
@@ -69,15 +80,15 @@ describe("the leaderboard", () => {
     openPage("/");
     fireEvent.click(await screen.findByRole("link", { name: "Leaderboard" }));
 
-    expect(await findRows()).toEqual([
-      "1.JonasLucky one1,20049",
-      "2.Mia (you)729",
-      "2.Lea729",
+    expect(await findPodium()).toEqual([
+      "1. Jonas 1,200 Points 4 Wins · 9 Sessions",
+      "2. Mia you 7 Points 2 Wins · 9 Sessions",
+      "2. Lea 7 Points 2 Wins · 9 Sessions",
     ]);
-    const badges = document.querySelectorAll(".top-three .badge");
-    expect(
-      [...badges].map((badge) => badge.textContent?.split(".")[0]),
-    ).toEqual(["1", "2", "2"]);
+    const [, benInTable] = within(screen.getByRole("table")).getAllByRole(
+      "row",
+    );
+    expect(benInTable).toHaveTextContent("4Ben183");
     expect(getButton("This month")).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -90,8 +101,11 @@ describe("the leaderboard", () => {
       target: { value: "quiz" },
     });
     await waitFor(async () =>
-      expect(await findRows()).toEqual(["2.Mia (you)729"]),
+      expect(await findPodium()).toEqual([
+        "2. Mia you 7 Points 2 Wins · 9 Sessions",
+      ]),
     );
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Game")).toHaveValue("quiz");
   });
 
@@ -115,7 +129,7 @@ describe("the leaderboard", () => {
     );
     hub.answers[monthCall] = () => Response.json(leaderboard);
     fireEvent.click(getButton("Try again"));
-    expect(await findRows()).toHaveLength(3);
+    expect(await findPodium()).toHaveLength(3);
   });
 
   test("visitors have to log in", async () => {
@@ -132,7 +146,9 @@ describe("the leaderboard", () => {
     const hub = startHubWithLeaderboard();
     if (hub.profile) hub.profile.language = "DE";
     openPage("/leaderboard");
-    expect(await findRows()).toContain("1.JonasGlückspilz1.20049");
+    expect(await findPodium("Die besten drei")).toContain(
+      "1. Jonas 1.200 Punkte 4 Siege · 9 Runden",
+    );
   });
 });
 

@@ -386,6 +386,18 @@ In the suggested order, to be broken down after acceptance:
 - [x] Apply arcade typography, buttons and portraits to home, game details, rankings and achievements in both themes. Keep the rotating robot on home only.
 - [x] Feature the top three in rankings. Keep administrative and account pages restrained.
 
+### 9.9 One look for the whole hub (L), after 9.8
+
+Replaces the first look of phase 9 with the design of the project owner: slanted shapes, condensed italic type, dark by default.
+
+- [x] The same tabs for everybody: games, arena, leaderboard, achievements, workshop. Volts, profile, language, theme and the pages of developers and admins are in the header next to them.
+- [x] The start page greets the player, shows who is waiting in their lobby and leads into a new one. The robot can be turned with a mouse, a finger or buttons and needs no 3D library anymore.
+- [x] A page of its own for a new lobby: game, public or private, then open it.
+- [x] The arena fits on a screen with the start button, for one to more than twelve players. Inviting, changing the game and leaving open as dialogs.
+- [x] The winners get the whole stage until the player wants another game.
+- [x] Leaderboard, achievements, profile, workshop, developer and admin pages and the login page share the same design. Checked with sample data from 320 to 1440 pixels.
+- [ ] Both local Playwright flows and the login tests pass with the new design.
+
 ## Progress
 
 | Phase | Status |
@@ -400,4 +412,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | Implemented in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
+| 9 | 9.1 to 9.8 done, 9.9 waits for the flows with a real hub. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |

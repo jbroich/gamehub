@@ -92,7 +92,10 @@ async function openLobby(
     });
   const lobbySocket = startLobbySocket(lobby);
   const { leaveTo } = openPage("/lobby", { isStrict });
-  await screen.findByRole("heading", { name: /^Members/ });
+  // Or the end of the last game.
+  await screen.findByRole("heading", {
+    name: /^Members|wins!$|win!$|winners!$/,
+  });
   await waitFor(() => expect(lobbySocket.countOpen()).toBe(1));
   return { hub, lobbySocket, leaveTo };
 }
@@ -116,17 +119,17 @@ describe("starting a game", () => {
     [
       "somebody is not ready",
       { members: [createMembers()[0], createMember("jonas")] },
-      "Not everyone is ready yet.",
+      "Almost there Not everyone is ready yet.",
     ],
     [
       "somebody is missing",
       { members: createMembers().slice(0, 1) },
-      "At least 1 more player is needed.",
+      "Not enough players At least 1 more player is needed.",
     ],
     [
       "the game is disabled",
       { game: { ...createLobbyDetails().game, playable: false } },
-      "This game cannot be played at the moment. The host has to choose another one.",
+      "Game not available This game cannot be played at the moment. The host has to choose another one.",
     ],
   ] as [string, Partial<LobbyDetails>, string][])(
     "it is not possible while %s",
@@ -356,19 +359,41 @@ describe("after a game", () => {
         ],
       }),
     });
-    const panel = screen.getByRole("heading", { name: "Last game" })
+    expect(
+      screen.getByRole("heading", { name: "jonas wins!" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1,987 points")).toBeInTheDocument();
+    const placements = screen.getByRole("heading", { name: "Placements" })
       .parentElement as HTMLElement;
     expect(
-      within(panel)
+      within(placements)
         .getAllByRole("listitem")
         .map((place) => place.textContent),
-    ).toEqual([
-      "1.jonas1,987 points",
-      "2.mia(you)0 points",
-      "2.Deleted playerDid not finish",
-    ]);
+    ).toEqual(["2mia you · 0 points", "2Deleted player Did not finish"]);
+
     // The next game can start right away.
+    fireEvent.click(getButton("Play again!"));
     expect(getButton("Start game")).toBeEnabled();
+    fireEvent.click(getButton("Show last game"));
+    expect(
+      screen.getByRole("heading", { name: "jonas wins!" }),
+    ).toBeInTheDocument();
+  });
+
+  test("the end is only celebrated once, also after a visit elsewhere", async () => {
+    await openLobby({
+      session: createSession({
+        status: "COMPLETED",
+        results: [createResult("jonas")],
+      }),
+    });
+    fireEvent.click(getButton("Play again!"));
+    fireEvent.click(screen.getByRole("link", { name: "Achievements" }));
+    fireEvent.click(screen.getByRole("link", { name: "Arena" }));
+    expect(
+      await screen.findByRole("heading", { name: /^Members/ }),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".champions")).toBeNull();
   });
 
   const createResult = (name: string) => ({
@@ -385,12 +410,11 @@ describe("after a game", () => {
         results: [createResult("mia"), createResult("jonas")],
       }),
     });
-    expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
-    expect(document.querySelectorAll(".champions .lane")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Play again!" })).toHaveAttribute(
-      "href",
-      "#play-again",
-    );
+    expect(await screen.findByText("+65 volts for you")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "mia & jonas win!" }),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll(".champion")).toHaveLength(2);
     expect(screen.getByText("First win")).toBeInTheDocument();
     expect(screen.getByText("Know-it-all")).toBeInTheDocument();
   });
@@ -412,22 +436,18 @@ describe("after a game", () => {
         ],
       },
     );
+    const readRobots = () =>
+      [...document.querySelectorAll("main .scene-robot")].map((robot) =>
+        robot.getAttribute("src"),
+      );
+    const robots = ["/robots/classic.svg", "/robots/in-love.svg"];
+    await waitFor(() => expect(readRobots()).toEqual(robots));
+
+    fireEvent.click(getButton("Play again!"));
     expect(
-      await screen.findByText("Night owl", {
-        selector: ".lanes .player-title",
-      }),
+      screen.getByText("Night owl", { selector: ".lanes .player-title" }),
     ).toBeInTheDocument();
-    const pictures = [
-      ...document.querySelectorAll(
-        "main .player-picture img, main .lanes .lane-scene > img",
-      ),
-    ];
-    expect(pictures.map((picture) => picture.getAttribute("src"))).toEqual([
-      "/robots/classic.svg",
-      "/robots/in-love.svg",
-      "/robots/classic.svg",
-      "/robots/in-love.svg",
-    ]);
+    expect(readRobots()).toEqual(robots);
   });
 
   test("the lobby shows the last round while the game goes on", async () => {
@@ -488,7 +508,7 @@ describe("after a game", () => {
     });
     expect(document.querySelector(".champions")).toBeNull();
     expect(screen.getByText("The host ended the game.")).toBeInTheDocument();
-    expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
+    expect(await screen.findByText("+65 volts for you")).toBeInTheDocument();
   });
 
   test("whoever only watched the lobby gets nothing", async () => {

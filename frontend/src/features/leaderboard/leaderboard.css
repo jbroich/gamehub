@@ -1,0 +1,181 @@
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2vw;
+  margin: 0 0 clamp(var(--space-3), 2vw, var(--space-8));
+  padding: 0;
+  list-style: none;
+}
+
+.podium li {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: clamp(10.5rem, 23vw, 22rem);
+  padding: 0 var(--space-2) clamp(var(--space-2), 1.5vw, var(--space-5));
+  clip-path: var(--corner);
+  color: var(--paper);
+  color-scheme: dark;
+  text-align: center;
+}
+
+.podium .scene {
+  z-index: -1;
+}
+
+.podium .scene-robot {
+  top: 45%;
+  width: min(64%, 20rem);
+  max-height: 92%;
+  mask-image: linear-gradient(black 70%, transparent);
+}
+
+.podium .scene-shade {
+  background: linear-gradient(transparent 25%, #10101b 92%);
+}
+
+.podium .tag {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  background: #14121ec9;
+  color: var(--paper);
+}
+
+.podium .tag.you {
+  right: var(--space-3);
+  left: auto;
+  background: var(--pale);
+  color: var(--ink);
+}
+
+.podium .player-name {
+  max-width: 100%;
+  font: italic 900 clamp(1rem, min(3vw, 150cqi / var(--letters)), 2.3rem) / 1.05
+    var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.podium small {
+  font-size: clamp(0.75rem, 1.2vw, 1rem);
+}
+
+.podium small span {
+  display: block;
+  color: #cfc6e4;
+}
+
+.ranks {
+  padding: var(--space-1) clamp(var(--space-3), 2.2vw, var(--space-8));
+  background: var(--color-surface);
+  clip-path: var(--corner);
+}
+
+.ranks table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ranks th,
+.ranks td {
+  padding: var(--space-3) var(--space-2);
+  text-align: left;
+}
+
+.ranks tr > :first-child {
+  width: 3.5rem;
+  padding-left: 0;
+}
+
+.ranks tr > :last-child {
+  padding-right: 0;
+}
+
+.ranks tbody tr + tr {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ranks tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.ranks thead th {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ranks .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranks .you {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-selected) 12% 88%,
+    transparent
+  );
+}
+
+.ranked-player {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--space-3), 1.6vw, var(--space-5));
+  min-width: 0;
+}
+
+.ranking-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ranking-note {
+  margin-top: var(--space-5);
+}
+
+@media (width <= 42rem) {
+  .ranks .detail {
+    display: none;
+  }
+
+  .ranks th,
+  .ranks td {
+    padding-inline: var(--space-1);
+  }
+
+  .ranks tr > :first-child {
+    width: 2rem;
+  }
+
+  .podium li {
+    height: clamp(8.5rem, 42vw, 15rem);
+  }
+
+  .podium .scene-robot {
+    top: 38%;
+    width: 88%;
+  }
+
+  .podium .tag {
+    top: var(--space-1);
+    left: var(--space-1);
+  }
+
+  .podium .tag.you {
+    right: var(--space-1);
+  }
+
+  .podium small span {
+    display: none;
+  }
+}

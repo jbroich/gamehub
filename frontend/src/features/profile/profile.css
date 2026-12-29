@@ -1,0 +1,128 @@
+.own-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(16rem, 31vw, 27rem);
+  border-left: 5px solid var(--violet-bright);
+  clip-path: var(--corner);
+  color: var(--paper);
+  color-scheme: dark;
+}
+
+.own-card .scene {
+  z-index: -1;
+}
+
+.own-card .scene-robot {
+  top: auto;
+  right: 7%;
+  bottom: -3%;
+  left: auto;
+  width: 38%;
+  height: 100%;
+  max-height: none;
+  object-position: center bottom;
+  translate: none;
+}
+
+.own-card .scene-shade {
+  background: linear-gradient(90deg, #12101ff0, #14112688 55%, transparent 90%);
+}
+
+.own-card > div:not(.scene) {
+  width: 62%;
+  padding: 4vw;
+}
+
+.own-card .player-title {
+  color: white;
+  font-size: clamp(0.75rem, 1.15vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.own-card p {
+  margin: 0.3em 0 0.5em;
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.settings {
+  columns: 2 26rem;
+  column-gap: var(--space-5);
+}
+
+.settings > * {
+  break-inside: avoid;
+  margin-bottom: var(--space-5);
+}
+
+.showcase-settings {
+  margin-top: var(--space-4);
+}
+
+.showcase-settings fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.showcase-settings label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.showcase-settings [type="checkbox"] {
+  width: var(--space-5);
+  height: var(--space-5);
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--violet);
+}
+
+/* The card of another player */
+
+.player-card .card-scene {
+  position: relative;
+  height: 17rem;
+  margin-bottom: var(--space-4);
+}
+
+.player-card .scene-robot {
+  top: 52%;
+  height: 100%;
+  max-height: none;
+  mask-image: linear-gradient(black 80%, transparent);
+}
+
+.player-card h3 {
+  margin-bottom: var(--space-2);
+}
+
+.player-card .board {
+  background: #140a32;
+}
+
+.player-card .board > li {
+  min-height: 3.5rem;
+}
+
+@media (width <= 42rem) {
+  .own-card .scene-robot {
+    right: -2%;
+    width: 52%;
+    height: 85%;
+  }
+
+  .own-card > div:not(.scene) {
+    width: 66%;
+  }
+}

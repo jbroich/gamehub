@@ -40,18 +40,22 @@ export const playTexts = defineTexts(
   {
     start: "Spiel starten",
     started: "Das Spiel startet.",
-    victory: "Sieg!",
+    wins: (names: string[]) =>
+      names.length === 1
+        ? `${names[0]} gewinnt!`
+        : names.length === 2
+          ? `${names.join(" & ")} gewinnen!`
+          : `${names.length} Sieger!`,
+    placements: "Platzierungen",
+    roundOver: "Runde vorbei!",
     replay: "Nochmal!",
-    workshop: "Zur Werkstatt",
+    workshop: "Werkstatt",
+    showLastGame: "Letztes Spiel ansehen",
     go: "Los!",
-    currentGame: "Laufendes Spiel",
-    lastGame: "Letztes Spiel",
     starting:
-      "Das Spiel wird gestartet. Beim ersten Mal kann das ein paar Minuten dauern. Sobald es bereit ist, kommst du automatisch hinein.",
-    startingWithoutYou: "Das Spiel wird gestartet.",
+      "Beim ersten Mal kann das ein paar Minuten dauern. Sobald es bereit ist, kommst du automatisch hinein.",
     running: "Das Spiel läuft.",
-    runningWithoutYou:
-      "Das Spiel läuft schon. Beim nächsten bist du wieder dabei.",
+    runningWithoutYou: "Beim nächsten bist du wieder dabei.",
     entering: "Du kommst jetzt ins Spiel…",
     enter: "Ins Spiel",
     enterAgain: "Zurück ins Spiel",
@@ -76,18 +80,22 @@ export const playTexts = defineTexts(
   {
     start: "Start game",
     started: "The game is starting.",
-    victory: "Victory!",
+    wins: (names: string[]) =>
+      names.length === 1
+        ? `${names[0]} wins!`
+        : names.length === 2
+          ? `${names.join(" & ")} win!`
+          : `${names.length} winners!`,
+    placements: "Placements",
+    roundOver: "The round is over!",
     replay: "Play again!",
     workshop: "Workshop",
+    showLastGame: "Show last game",
     go: "Go!",
-    currentGame: "Current game",
-    lastGame: "Last game",
     starting:
-      "The game is starting. The first time, this can take a few minutes. As soon as it is ready, you get into it automatically.",
-    startingWithoutYou: "The game is starting.",
+      "The first time, this can take a few minutes. As soon as it is ready, you get into it automatically.",
     running: "The game is running.",
-    runningWithoutYou:
-      "The game is running already. You can take part in the next one.",
+    runningWithoutYou: "You can take part in the next one.",
     entering: "You are getting into the game now…",
     enter: "Enter the game",
     enterAgain: "Back to the game",

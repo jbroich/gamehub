@@ -44,8 +44,9 @@ test("shows what was achieved and what is still missing", async () => {
   await findButton("Log out");
   fireEvent.click(screen.getByRole("link", { name: "Achievements" }));
 
-  expect(await screen.findByText("1,234 volts")).toBeInTheDocument();
-  expect(screen.getByText("1 of 2 achieved")).toBeInTheDocument();
+  expect(
+    await screen.findByText("1 of 2 achieved · 1,234 volts earned"),
+  ).toBeInTheDocument();
   const [achieved, missing] = within(screen.getByRole("main")).getAllByRole(
     "listitem",
   );
@@ -76,7 +77,7 @@ test("shows the achievements of games", async () => {
   openPage("/achievements");
   const section = (
     await screen.findByRole("heading", { name: "Achievements in Quiz Battle" })
-  ).parentElement as HTMLElement;
+  ).closest("section") as HTMLElement;
 
   expect(section).toHaveTextContent("1 of 2 achieved");
   expect(section).toHaveTextContent("Each one brings 50 volts");
@@ -86,11 +87,31 @@ test("shows the achievements of games", async () => {
   expect(missing).not.toHaveTextContent("Achieved");
 });
 
+test("can be limited to what is still missing", async () => {
+  startHubWithAchievements();
+  openPage("/achievements");
+  await screen.findByRole("heading", { name: "First win" });
+
+  fireEvent.click(getButton("Open"));
+  expect(
+    screen.queryByRole("heading", { name: "First win" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Regular" })).toBeInTheDocument();
+
+  fireEvent.click(getButton("Achieved"));
+  expect(
+    screen.getByRole("heading", { name: "First win" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Regular" }),
+  ).not.toBeInTheDocument();
+});
+
 test("exists in German", async () => {
   const hub = startHubWithAchievements();
   if (hub.profile) hub.profile.language = "DE";
   openPage("/achievements");
-  expect(await screen.findByText("1.234 Volt")).toBeInTheDocument();
+  expect(await screen.findByText(/1\.234 Volt verdient/)).toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "Stammgast" }),
   ).toBeInTheDocument();
@@ -106,5 +127,5 @@ test("a lost connection can be tried again", async () => {
   );
   if (answer) hub.answers[achievementsCall] = answer;
   fireEvent.click(getButton("Try again"));
-  expect(await screen.findByText("1,234 volts")).toBeInTheDocument();
+  expect(await screen.findByText(/1,234 volts earned/)).toBeInTheDocument();
 });

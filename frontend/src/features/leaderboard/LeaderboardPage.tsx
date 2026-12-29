@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
 import {
@@ -7,58 +7,80 @@ import {
   type LeaderboardPeriod,
 } from "../../api/hub";
 import { useLanguage, useTexts } from "../../i18n/language";
+import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
-import { PlayerLane } from "../shop/PlayerLane";
-import { PlayerName, PlayerPicture, PlayerTitle } from "../shop/PlayerLook";
+import { PlayerScene } from "../shop/PlayerLane";
+import { PlayerName } from "../shop/PlayerLook";
+import "./leaderboard.css";
+import { Ranks } from "./Ranks";
 import { leaderboardTexts } from "./texts";
 
 const periods: LeaderboardPeriod[] = ["MONTH", "ALL"];
+const podiumSize = 3;
 
 export function LeaderboardPage() {
   const texts = useTexts(leaderboardTexts);
+  const { login } = useLogin();
+  const [period, setPeriod] = useState<LeaderboardPeriod>("MONTH");
   return (
     <>
-      <h1>{texts.title}</h1>
-      <RequireLogin>{() => <Ranking />}</RequireLogin>
+      <div className="heading">
+        <h1>{texts.title}</h1>
+        {login.state === "LOGGED_IN" && (
+          <div className="split" role="group" aria-label={texts.period}>
+            {periods.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-pressed={period === choice}
+                onClick={() => setPeriod(choice)}
+              >
+                {texts[choice]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <RequireLogin>
+        {/* Maybe nobody played the chosen game in the other period. */}
+        {() => <Ranking key={period} period={period} />}
+      </RequireLogin>
     </>
   );
 }
 
-function Ranking() {
+function Ranking({ period }: { period: LeaderboardPeriod }) {
   const texts = useTexts(leaderboardTexts);
-  const [period, setPeriod] = useState<LeaderboardPeriod>("MONTH");
   /** Empty for all games together. */
   const [gameSlug, setGameSlug] = useState("");
   const leaderboard = useLoading(
     useCallback(() => getLeaderboard(period, gameSlug), [period, gameSlug]),
   );
-
   return (
-    <div className="panel leaderboard">
-      <p className="muted">{texts.explanation}</p>
-      <div className="row periods" role="group" aria-label={texts.period}>
-        {periods.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            aria-pressed={period === choice}
-            onClick={() => {
-              setPeriod(choice);
-              // Maybe nobody played this game in the other period.
-              setGameSlug("");
-            }}
-          >
-            {texts[choice]}
-          </button>
-        ))}
-      </div>
-      <LoadedContent {...leaderboard}>
-        {(content) => (
-          <>
-            {content.games.length > 0 && (
-              <>
+    <LoadedContent {...leaderboard}>
+      {({ games, entries }) => (
+        <>
+          {entries.length === 0 ? (
+            <EmptyMessage>
+              <p>{texts.empty}</p>
+              <Link className="button" to="/">
+                {texts.toGames}
+              </Link>
+            </EmptyMessage>
+          ) : (
+            <>
+              <Podium entries={entries.slice(0, podiumSize)} />
+              {entries.length > podiumSize && (
+                <Ranks entries={entries.slice(podiumSize)} hasDetails />
+              )}
+            </>
+          )}
+          <div className="heading ranking-note">
+            <p className="muted">{texts.explanation}</p>
+            {games.length > 0 && (
+              <div className="ranking-filter">
                 <label htmlFor="ranked-game">{texts.game}</label>
                 <select
                   id="ranked-game"
@@ -66,96 +88,51 @@ function Ranking() {
                   onChange={(event) => setGameSlug(event.target.value)}
                 >
                   <option value="">{texts.allGames}</option>
-                  {content.games.map(({ slug, name }) => (
+                  {games.map(({ slug, name }) => (
                     <option key={slug} value={slug}>
                       {name}
                     </option>
                   ))}
                 </select>
-              </>
+              </div>
             )}
-            <Entries entries={content.entries} />
-          </>
-        )}
-      </LoadedContent>
-    </div>
+          </div>
+        </>
+      )}
+    </LoadedContent>
   );
 }
 
-function Entries({ entries }: { entries: Leaderboard["entries"] }) {
+function Podium({ entries }: { entries: Leaderboard["entries"] }) {
   const texts = useTexts(leaderboardTexts);
   const { language } = useLanguage();
   const numbers = new Intl.NumberFormat(language);
-  if (entries.length === 0) {
-    return (
-      <EmptyMessage>
-        <p>{texts.empty}</p>
-        <Link className="button" to="/">
-          {texts.toGames}
-        </Link>
-      </EmptyMessage>
-    );
-  }
   return (
-    <>
-      <div className="top-three">
-        {entries.slice(0, 3).map((entry, index) => (
-          <PlayerLane
-            key={index}
-            name={entry.displayName}
-            look={entry.look}
-            badges={
-              <span className="badge">
-                {entry.rank}.{" "}
-                <span className="podium-points">
-                  {" "}
-                  · {numbers.format(entry.points)} {texts.points}
-                </span>
-              </span>
-            }
-          />
-        ))}
-      </div>
-      <table aria-label={texts.title}>
-        <thead>
-          <tr>
-            <th scope="col">{texts.rank}</th>
-            <th scope="col">{texts.player}</th>
-            <th scope="col" className="number">
-              {texts.points}
-            </th>
-            <th scope="col" className="number">
-              {texts.wins}
-            </th>
-            <th scope="col" className="number">
-              {texts.sessions}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry, index) => (
-            // Two players can have the same name, and nothing moves.
-            <tr key={index} className={entry.you ? "you" : undefined}>
-              <td>{entry.rank}.</td>
-              <th scope="row">
-                <div className="ranked-player">
-                  <PlayerPicture look={entry.look} />
-                  <div>
-                    <PlayerName name={entry.displayName} look={entry.look} />
-                    {entry.you && ` (${texts.you})`}
-                    <PlayerTitle look={entry.look} />
-                  </div>
-                </div>
-              </th>
-              <td className="number">
-                <strong>{numbers.format(entry.points)}</strong>
-              </td>
-              <td className="number">{numbers.format(entry.wins)}</td>
-              <td className="number">{numbers.format(entry.sessions)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    <ul className="podium" aria-label={texts.podium}>
+      {entries.map((entry, index) => (
+        // Two players can have the same name, and nothing moves.
+        <li
+          key={index}
+          style={
+            {
+              "--letters": Math.max([...entry.displayName].length, 3),
+            } as CSSProperties
+          }
+        >
+          <PlayerScene look={entry.look} />
+          {/* Several players can share a place. */}
+          <span className="tag">{entry.rank}.</span>{" "}
+          <PlayerName name={entry.displayName} look={entry.look} />{" "}
+          {entry.you && <span className="tag you">{texts.you}</span>}{" "}
+          <small>
+            {numbers.format(entry.points)} {texts.points}{" "}
+            <span>
+              {numbers.format(entry.wins)} {texts.wins} ·{" "}
+              {numbers.format(entry.sessions)} {texts.sessions}
+            </span>
+          </small>
+        </li>
+      ))}
+    </ul>
   );
 }

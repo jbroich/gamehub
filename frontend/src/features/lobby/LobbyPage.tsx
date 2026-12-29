@@ -2,31 +2,39 @@ import "./arena.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
-import { findCurrentLobby, leaveLobby, type LobbyDetails } from "../../api/hub";
+import {
+  findCurrentLobby,
+  leaveLobby,
+  type LobbyDetails,
+  type Look,
+} from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { CallablePlayers } from "../calls/CallablePlayers";
-import { PlayerLane } from "../shop/PlayerLane";
+import { focusOnce } from "../../ui/Confirmation";
+import { PlayerScene } from "../shop/PlayerLane";
+import { PlayerName, PlayerTitle } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
-import { GamePanel } from "./GamePanel";
+import { ArenaBar } from "./ArenaBar";
+import { ArenaHead } from "./ArenaHead";
 import { InviteCodeForm } from "./InviteCodeForm";
-import { InvitePanel } from "./InvitePanel";
+import { InviteDialog } from "./InviteDialog";
 import { LeaveLobby } from "./LeaveLobby";
 import { LobbyEnded } from "./LobbyEnded";
-import { LobbyStatus } from "./LobbyStatus";
 import { LobbyVisibility } from "./LobbyVisibility";
 import { MemberList } from "./MemberList";
 import { PublicLobbies } from "./PublicLobbies";
-import { ReadyButton } from "./ReadyButton";
-import { SessionPanel } from "./SessionPanel";
-import { StartGame } from "./StartGame";
+import { playTexts } from "./playTexts";
+import { SessionNotice } from "./SessionNotice";
 import { lobbyTexts } from "./texts";
 import { useGameEntry } from "./useGameEntry";
 import { useLobbyConnection } from "./useLobbyConnection";
-import { useLobbyNews } from "./useLobbyNews";
+import { useLobbyNews, type LobbyNews } from "./useLobbyNews";
+import { useSeenResult } from "./useSeenResult";
+import { findWinners, VictoryView } from "./VictoryView";
 
 export function LobbyPage({
   leaveTo,
@@ -39,12 +47,12 @@ export function LobbyPage({
   // may have called the player into another lobby while they were in this one.
   const { key } = useLocation();
   return (
-    <>
+    <div className="stage-page">
       <h1>{texts.title}</h1>
       <RequireLogin>
         {() => <CurrentLobby key={key} leaveTo={leaveTo} />}
       </RequireLogin>
-    </>
+    </div>
   );
 }
 
@@ -145,89 +153,135 @@ function LobbyContent({
   children: ReactNode;
 }) {
   const texts = useTexts(lobbyTexts);
+  const play = useTexts(playTexts);
   const news = useLobbyNews(lobby);
-  const arrival = news.findLast(({ about }) => about === "JOINED");
-  const [dismissed, setDismissed] = useState<typeof arrival>();
-  useEffect(() => {
-    if (!arrival) return;
-    const timer = window.setTimeout(() => setDismissed(arrival), 2000);
-    return () => window.clearTimeout(timer);
-  }, [arrival]);
   const looks = useLooks(lobby.members.map((member) => member.userId));
-  // Not in the panel, which only appears together with the game. It could not
-  // tell a game that just got ready from one the player came back from.
+  // Not in the bar, which changes together with the game. It could not tell a
+  // game that just got ready from one the player came back from.
   const gameEntry = useGameEntry(lobby, leaveTo);
-  const you = lobby.members.find((member) => member.you);
-  const isHost = you?.host ?? false;
+  const [isInviting, setIsInviting] = useState(false);
+  const isHost = lobby.members.some((member) => member.you && member.host);
+  const { session } = lobby;
+  const { isResultSeen, hideResult, showResult } = useSeenResult(session);
+  const [hasCelebrated, setHasCelebrated] = useState(false);
+  const hasWinner = session !== undefined && findWinners(session).length > 0;
   return (
-    <div className="arena">
+    <div className="stage-content">
       {/* Always there, because screen readers only notice changes in them. */}
-      <div role="status">
+      <div role="status" className="stage-note">
         {isInterrupted && <p className="notice">{texts.interrupted}</p>}
       </div>
-      <p role="status" className="lobby-news">
+      <p role="status" className="visually-hidden">
         {news.map(({ about, name }) => texts.news[about](name)).join(" ")}
       </p>
-      {arrival?.userId &&
-        arrival !== dismissed &&
-        gameEntry.countdown === undefined && (
-          <div className="arrival" key={arrival.userId} aria-hidden="true">
-            <PlayerLane name={arrival.name} look={looks[arrival.userId]} />
-          </div>
-        )}
-      {lobby.session && (
-        <SessionPanel
-          lobby={lobby}
-          session={lobby.session}
-          isHost={isHost}
-          isInterrupted={isInterrupted}
-          gameEntry={gameEntry}
-        />
-      )}
-      <div className="arena-head">
-        <div>
-          <GamePanel
-            lobby={lobby}
-            isHost={isHost}
-            isInterrupted={isInterrupted}
-          />
-          <h2>{texts.members(lobby.members.length, lobby.game.maxPlayers)}</h2>
+      {gameEntry.countdown === undefined ? (
+        <Arrival news={news} looks={looks} />
+      ) : (
+        <div className="countdown" role="status">
+          <strong key={gameEntry.countdown}>
+            {gameEntry.countdown || play.go}
+          </strong>
         </div>
-        <a className="button" href="#invite-players">
-          {texts.invite}
-        </a>
-      </div>
-      <MemberList
-        looks={looks}
-        lobby={lobby}
-        isHost={isHost}
-        isInterrupted={isInterrupted}
-      />
-      <div className="race-bar" id="play-again" tabIndex={-1}>
-        <LobbyStatus lobby={lobby} />
-        {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
-        {you && !isHost && (
-          <ReadyButton
-            lobbyId={lobby.id}
-            isReady={you.ready}
-            isInterrupted={isInterrupted}
-          />
-        )}
-      </div>
-      <div className="arena-controls">
-        {children}
-        <InvitePanel
-          inviteCode={lobby.inviteCode}
-          callablePlayers={
-            <CallablePlayers lobbyId={lobby.id} isInterrupted={isInterrupted} />
-          }
+      )}
+      {hasWinner && !isResultSeen ? (
+        <VictoryView
+          lobby={lobby}
+          session={session}
+          onPlayAgain={() => {
+            hideResult();
+            setHasCelebrated(true);
+          }}
+        />
+      ) : (
+        // The button to play again is gone, so the focus continues here.
+        <div
+          className="arena"
+          tabIndex={-1}
+          ref={hasCelebrated ? focusOnce : undefined}
         >
-          <LobbyVisibility
+          <ArenaHead
             lobby={lobby}
             isHost={isHost}
             isInterrupted={isInterrupted}
+            onInvite={() => setIsInviting(true)}
+          >
+            {hasWinner && (
+              <button type="button" className="plain" onClick={showResult}>
+                {play.showLastGame}
+              </button>
+            )}
+            {children}
+          </ArenaHead>
+          {session && <SessionNotice lobby={lobby} session={session} />}
+          <MemberList
+            looks={looks}
+            lobby={lobby}
+            isHost={isHost}
+            isInterrupted={isInterrupted}
+            onInvite={() => setIsInviting(true)}
           />
-        </InvitePanel>
+          <ArenaBar
+            lobby={lobby}
+            isInterrupted={isInterrupted}
+            gameEntry={gameEntry}
+          />
+          {isInviting && (
+            <InviteDialog
+              inviteCode={lobby.inviteCode}
+              callablePlayers={
+                <CallablePlayers
+                  lobbyId={lobby.id}
+                  isInterrupted={isInterrupted}
+                />
+              }
+              onClose={() => setIsInviting(false)}
+            >
+              <LobbyVisibility
+                lobby={lobby}
+                isHost={isHost}
+                isInterrupted={isInterrupted}
+              />
+            </InviteDialog>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const arrivalDuration = 2000;
+
+/** Announces whoever came in last, for a moment. */
+function Arrival({
+  news,
+  looks,
+}: {
+  news: LobbyNews[];
+  looks: Record<string, Look>;
+}) {
+  const texts = useTexts(lobbyTexts);
+  const arrival = news.findLast(({ about }) => about === "JOINED");
+  const [dismissed, setDismissed] = useState<LobbyNews>();
+  useEffect(() => {
+    if (!arrival) return;
+    const timer = window.setTimeout(
+      () => setDismissed(arrival),
+      arrivalDuration,
+    );
+    return () => window.clearTimeout(timer);
+  }, [arrival]);
+  if (!arrival?.userId || arrival === dismissed) return null;
+  const look = looks[arrival.userId];
+  return (
+    // The news are read out anyway.
+    <div className="arrival" key={arrival.userId} aria-hidden="true">
+      <div className="arrival-banner" data-frame={look?.frame ?? "NONE"}>
+        <PlayerScene look={look} />
+        <strong>
+          <PlayerName name={arrival.name} look={look} />
+        </strong>
+        <span>{texts.hasArrived}</span>
+        <PlayerTitle look={look} />
       </div>
     </div>
   );

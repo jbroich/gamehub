@@ -2,7 +2,9 @@ import { defineTexts } from "../../i18n/language";
 
 export const profileTexts = defineTexts(
   {
-    title: "Profil",
+    title: "Mein Profil",
+    changeLook: "Look ändern",
+    settings: "Einstellungen",
     displayName: "Anzeigename",
     nameHint:
       "Diesen Namen sehen andere Spieler. Entwickelst du ein Spiel, steht er auch im öffentlichen Katalog. Zum Anmelden dient weiterhin dein Benutzername.",
@@ -16,7 +18,9 @@ export const profileTexts = defineTexts(
     keepAccount: "Konto behalten",
   },
   {
-    title: "Profile",
+    title: "My profile",
+    changeLook: "Change look",
+    settings: "Settings",
     displayName: "Display name",
     nameHint:
       "Other players see this name. If you develop a game, it also appears in the public catalog. You still log in with your username.",

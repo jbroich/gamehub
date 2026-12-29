@@ -68,7 +68,7 @@ describe("what everyone sees", () => {
       screen.getByRole("heading", { name: "Members (3 of 8)" }),
     ).toBeInTheDocument();
     const [first, second, third] = getMembers();
-    expect(first).toHaveTextContent("mia You Host Ready");
+    expect(first).toHaveTextContent("mia Host You Ready");
     expect(first).not.toHaveTextContent("Not connected");
     expect(second).toHaveTextContent("jonas Not ready Not connected");
     expect(third).toHaveTextContent("eva Ready");
@@ -79,23 +79,23 @@ describe("what everyone sees", () => {
     expect(
       screen.getByRole("heading", { name: "Quiz Battle" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("2 to 8 players")).toBeInTheDocument();
+    expect(screen.getByText("2 of 8")).toBeInTheDocument();
   });
 
   test.each<[string, Partial<LobbyDetails>]>([
     ["Not everyone is ready yet.", {}],
     ["At least 1 more player is needed.", { members: [mia] }],
     [
-      "Everyone is ready.",
+      "You are the host. Give the signal!",
       { members: [mia, createMember("jonas", { ready: true })] },
     ],
-    ["A game is running at the moment.", { status: "IN_GAME" }],
+    ["Whoever joins now waits for the next one.", { status: "IN_GAME" }],
     [
       "This game cannot be played at the moment.",
       { game: { ...createLobbyDetails().game, playable: false } },
     ],
     [
-      "You are too many for this game",
+      "This game allows at most 1 players.",
       { game: { ...createLobbyDetails().game, minPlayers: 1, maxPlayers: 1 } },
     ],
   ])("the status: %s", async (status, changes) => {
@@ -162,7 +162,7 @@ describe("what everyone sees", () => {
     const hub = startHub();
     hub.answers["GET /me/lobby"] = () => createProblem(404, "NOT_IN_LOBBY");
     openPage("/");
-    fireEvent.click(await screen.findByRole("link", { name: "Lobby" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Arena" }));
     expect(
       await screen.findByText(/You are not in a lobby at the moment/),
     ).toBeInTheDocument();
@@ -185,7 +185,9 @@ describe("what everyone sees", () => {
     ).toBeInTheDocument();
     expect(getMembers()[1]).toHaveTextContent("mia Du Nicht bereit");
     expect(getButton("Ich bin bereit")).toBeEnabled();
+    fireEvent.click(getButton("Freunde einladen"));
     expect(screen.getByLabelText("Einladungslink")).toBeInTheDocument();
+    fireEvent.click(getButton("Schließen"));
     fireEvent.click(getButton("Lobby verlassen"));
     expect(screen.getByText(/mit dem Einladungscode wieder/)).toHaveFocus();
   });
@@ -202,6 +204,11 @@ describe("the invitation", () => {
     return clipboard;
   }
 
+  async function openInvitation() {
+    await openLobby();
+    fireEvent.click(getButton("Invite friends"));
+  }
+
   afterEach(() => {
     Reflect.deleteProperty(navigator, "clipboard");
     Reflect.deleteProperty(navigator, "share");
@@ -216,7 +223,7 @@ describe("the invitation", () => {
       configurable: true,
       value: share,
     });
-    await openLobby();
+    await openInvitation();
     fireEvent.click(getButton("Share link"));
     expect(share).toHaveBeenCalledWith({
       title: "GameHub",
@@ -227,8 +234,7 @@ describe("the invitation", () => {
 
   test("code and link can be copied", async () => {
     const clipboard = stubClipboard(() => Promise.resolve());
-    await openLobby();
-    fireEvent.click(screen.getByText("Invite code"));
+    await openInvitation();
     expect(screen.getByText("ABCD2345")).toBeInTheDocument();
 
     fireEvent.click(getButton("Copy code"));
@@ -253,7 +259,7 @@ describe("the invitation", () => {
     ["has no clipboard", () => undefined],
   ])("the link can be selected if the browser %s", async (_, prepare) => {
     prepare();
-    await openLobby();
+    await openInvitation();
     fireEvent.click(getButton("Copy link"));
     expect(
       await screen.findByText(/Your browser did not allow copying/),
@@ -440,6 +446,14 @@ describe("what the host can do", () => {
     );
   });
 
+  /** The button in the dialog, not the one that opens it. */
+  const submitGame = () =>
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Change game",
+      }),
+    );
+
   test("choosing another game", async () => {
     const { hub } = await openLobby();
     const quiz = { ...chess, slug: "quiz", name: "Quiz Battle" };
@@ -447,19 +461,19 @@ describe("what the host can do", () => {
     hub.answers["GET /games"] = () => Response.json([quiz, chess, bingo]);
     hub.answers[gameCall] = createEmptyAnswer;
     fireEvent.click(getButton("Change game"));
-    const choice = await screen.findByLabelText("New game");
-    expect(choice).toHaveFocus();
+    const choice = await screen.findByRole("group", { name: "New game" });
     expect(choice).toHaveAccessibleDescription(/ready again/);
     // Not the current one.
     expect(
       within(choice)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Chess (2 players)", "Bingo (2 to 20 players)"]);
+        .getAllByRole("radio")
+        .map((radio) => radio.closest("label")?.textContent),
+    ).toEqual(["CChess 2 players", "BBingo 2–20 players"]);
 
-    fireEvent.change(choice, { target: { value: "bingo" } });
-    fireEvent.click(getButton("Change game"));
+    fireEvent.click(screen.getByRole("radio", { name: /Bingo/ }));
+    submitGame();
     expect(await screen.findByText("The game is changed.")).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(hub.bodies[gameCall]).toEqual({ gameSlug: "bingo" });
   });
 
@@ -469,13 +483,13 @@ describe("what the host can do", () => {
     hub.answers["GET /games"] = () => Response.json([chess, bingo]);
     hub.answers[gameCall] = createEmptyAnswer;
     fireEvent.click(getButton("Change game"));
-    expect(await screen.findByLabelText("New game")).toHaveValue("chess");
+    expect(await screen.findByRole("radio", { name: /Chess/ })).toBeChecked();
 
     // The host has already chosen it in another tab.
     const game = { ...lobbySocket.lobby.game, slug: "chess", name: "Chess" };
     await lobbySocket.send({ game });
-    expect(screen.getByLabelText("New game")).toHaveValue("bingo");
-    fireEvent.click(getButton("Change game"));
+    expect(screen.getByRole("radio", { name: /Bingo/ })).toBeChecked();
+    submitGame();
     await screen.findByText("The game is changed.");
     expect(hub.bodies[gameCall]).toEqual({ gameSlug: "bingo" });
   });
@@ -484,12 +498,12 @@ describe("what the host can do", () => {
     const { hub } = await openLobby();
     hub.answers[gameCall] = () => createProblem(409, "TOO_MANY_PLAYERS");
     fireEvent.click(getButton("Change game"));
-    const choice = await screen.findByLabelText("New game");
-    fireEvent.click(getButton("Change game"));
+    const choice = await screen.findByRole("group", { name: "New game" });
+    submitGame();
     await screen.findByRole("alert");
     expect(choice).toHaveAccessibleDescription(/too many players/);
 
-    fireEvent.click(getButton("Cancel"));
+    fireEvent.click(getButton("Close"));
     expect(choice).not.toBeInTheDocument();
     expect(getButton("Change game")).toBeEnabled();
   });
@@ -514,17 +528,16 @@ describe("what the host can do", () => {
   });
 });
 
-test("a vacant lane links to invitations until the lobby fills up", async () => {
+test("a vacant lane opens the invitation until the lobby fills up", async () => {
   const { lobbySocket } = await openLobby();
-  expect(screen.getByRole("link", { name: /Open slot/ })).toHaveAttribute(
-    "href",
-    "#invite-players",
-  );
+  fireEvent.click(getButton("Open slot Invite"));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Invite friends");
+  fireEvent.click(getButton("Close"));
   await lobbySocket.send({
     members: Array.from({ length: 8 }, (_, index) =>
       index === 0 ? mia : createMember("player" + index),
     ),
   });
-  expect(screen.queryByRole("link", { name: /Open slot/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Open slot/ })).toBeNull();
   expect(getMembers()).toHaveLength(8);
 });

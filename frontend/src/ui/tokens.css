@@ -1,41 +1,103 @@
+/* The palette of the arcade. Dark is the default, light is a choice. */
 :root {
-  color-scheme: light dark;
-  --color-bg: light-dark(#f8f9ff, #0c0d1a);
-  --color-sidebar: light-dark(#f6f7ff, #101222);
-  --color-surface: light-dark(white, #17192c);
-  --color-surface-raised: light-dark(#f1eeff, #282945);
-  --color-border: light-dark(#d6d8e8, #414361);
-  --color-border-subtle: light-dark(#e5e5f1, #2b2e49);
-  --color-text: light-dark(#191833, #f7f6ff);
-  --color-text-muted: light-dark(#5d5e79, #c0c1db);
-  --color-accent: light-dark(#5c3ce1, #baabff);
-  --color-accent-deep: light-dark(#4d2ecf, #5735d8);
-  --color-ink: white;
-  --color-error: light-dark(#bd2e60, #ff98ac);
-  --color-success: light-dark(#0b7563, #64ebcd);
-  --color-warning: light-dark(#bf1f58, #ff82aa);
-  --color-glass: light-dark(#ffffffde, #141530e6);
-  --color-shadow: light-dark(#3223730d, #03041440);
-  --color-rim: light-dark(#27213912, #c9ceff1c);
-  --color-violet: light-dark(#edeaff, #252044);
-  --color-sky: light-dark(#e8e4ff, #201d46);
-  --color-cloud: light-dark(#d9e3ff, #141a3b);
-  --color-mist: light-dark(#e6e3ffde, #211e49e6);
-  --color-caption: light-dark(#554f80, #d2ceff);
-  --color-ready: light-dark(#d7f6ec, #143b40);
-  --color-scrim: light-dark(#211b4870, #020415ac);
-  --color-chip: #8654f9;
-  --color-coral: #ff4764;
-  --color-aqua: #00bfb9;
-  --color-blue: #367cf9;
-  --color-ocean: #2977ec;
-  --color-berry: #bd3194;
+  color-scheme: dark;
+
+  /* The same in both themes */
+  --ink: #100728;
+  --ink-soft: #1a0d39;
+  --shade: #0b0523;
+  --paper: #faf8ff;
+  --pale: #f5f2ff;
+  --violet: #7234f5;
+  --violet-deep: #5633a3;
+  --violet-dark: #442082;
+  --violet-bright: #aa77ff;
+  --violet-rim: #7647d3;
+  --pink: #ff2e67;
+  --yellow: #ffe23f;
+  --yellow-soft: #fff07f;
+  --mint: #63ffcf;
+  --lavender: #d2baff;
+  --blocked: #440f4c;
+  --blocked-text: #ffe7f9;
+  --scrim: #0d0420c4;
+  --veil: #130b26cb;
+  --dot: #ffffff22;
+  --hairline-on-dark: #ffffff2e;
+
+  /* Change with the theme */
+  --color-bg: light-dark(#f6f3ff, var(--ink));
+  --color-surface: light-dark(#ffffff, #26164d);
+  --color-surface-raised: light-dark(#f0eaff, #362066);
+  --color-field: light-dark(#ffffff, #170b34);
+  --color-border: light-dark(#bcaede, #6b4aa5);
+  --color-border-subtle: light-dark(#ddd3f4, #cdbfff26);
+  --color-text: light-dark(#1d0f3d, var(--paper));
+  --color-text-muted: light-dark(#5d5280, #b7afcd);
+  --color-accent: light-dark(#6825be, #b995ff);
+  --color-gold: light-dark(#88400d, var(--yellow));
+  --color-error: light-dark(#b01746, #ff9bb0);
+  --color-success: light-dark(#0a6b52, var(--mint));
+  --color-warning: light-dark(#9a4100, #ffbe7a);
+  --color-selected: light-dark(#efe6ff, #9861ff2e);
+  --page-glow:
+    radial-gradient(
+      ellipse 90rem 44rem at 68% 0,
+      light-dark(#d9c8ff80, #6422c073),
+      transparent 72%
+    ),
+    linear-gradient(112deg, light-dark(#ebe3ff, #4415824d), transparent 60%);
+
+  /* Shapes */
+  --slant: 7deg;
+  --cut: polygon(0.6875rem 0, 100% 0, calc(100% - 0.6875rem) 100%, 0 100%);
+  --cut-small: polygon(0.25rem 0, 100% 0, calc(100% - 0.25rem) 100%, 0 100%);
+  --corner: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 0.75rem),
+    calc(100% - 0.75rem) 100%,
+    0 100%
+  );
+  --dots: radial-gradient(var(--dot) 1px, transparent 1.5px) 0 0/6px 6px;
+  --stripes: repeating-linear-gradient(
+    110deg,
+    transparent 0 42px,
+    #e6a1ff0a 43px 45px
+  );
+  --bar: linear-gradient(
+    107deg,
+    #401483 0%,
+    var(--violet) 61%,
+    #2b0d5d 61.1% 62%,
+    var(--pink) 62.1% 63%,
+    #2d105d 63.1% 64%,
+    var(--pink) 64.1%
+  );
+  --dialog: linear-gradient(130deg, #402180, var(--ink-soft));
+  --pedestal: linear-gradient(145deg, #493377, #1a0e37);
+  --vacancy:
+    repeating-linear-gradient(-50deg, transparent 0 14px, #ffffff05 14px 17px),
+    linear-gradient(0deg, #1d0d44, #411983);
+  --countdown: radial-gradient(ellipse at 50% 40%, #8240fe, var(--ink-soft));
+  --rays: repeating-conic-gradient(
+    from 6deg at 50% 50%,
+    transparent 0deg 10deg,
+    #ffffff23 10deg 16deg
+  );
+  --neon-ring: #ff9eff;
+  --neon-glow: 0 0 8px #f18df7, 0 0 30px #7426fd, inset 0 0 9px #b15fea;
+  --floating: 0 1.125rem 5.5rem #070019a0;
+
+  /* Type */
+  --font: Outfit, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
 
   /* Names of players, readable on every surface in both themes. */
-  --name-violet: light-dark(#5c3ce1, #baabff);
-  --name-coral: light-dark(#c02045, #ff98ac);
-  --name-mint: light-dark(#0a6b5a, #64ebcd);
-  --name-ocean: light-dark(#1d56c9, #8ec5ff);
+  --name-violet: light-dark(#5c3ce1, #d2baff);
+  --name-coral: light-dark(#c02045, #ff9fc0);
+  --name-mint: light-dark(#0a6b5a, #71ffda);
+  --name-ocean: light-dark(#1d56c9, #9dccff);
   --name-sunrise: linear-gradient(
     90deg,
     light-dark(#a84300, #ffb75e),
@@ -52,35 +114,33 @@
   );
   --name-gold: linear-gradient(
     180deg,
-    light-dark(#8a5600, #ffe58a),
-    light-dark(#7a4a00, #f5b942)
+    light-dark(#8a5600, #fff0a0),
+    light-dark(#7a4a00, #ffd24a)
   );
 
-  /* Around the pictures of players. */
-  --frame-violet: #7c5cff;
-  --frame-coral: #ff6b7d;
-  --frame-sunrise: linear-gradient(135deg, #ffb347, #ff4f8b 55%, #7c3aed);
-  --frame-pixel: repeating-conic-gradient(#7c5cff 0 15deg, #ffd23f 15deg 30deg);
-  --frame-neon: #0ff0e0;
-  --frame-rainbow: conic-gradient(
+  /* Around players: a lane has straight edges, a small picture is round. */
+  --frame-none: #6a4a9e;
+  --frame-violet: #a989ff;
+  --frame-coral: #ff5888;
+  --frame-sunrise: linear-gradient(180deg, #ffb347, #ff4f8b 55%, #7c3aed);
+  --frame-pixel: repeating-linear-gradient(
+    180deg,
+    #7c5cff 0 0.75rem,
+    #ffd23f 0.75rem 1.5rem
+  );
+  --frame-neon: #23f0da;
+  --frame-rainbow: linear-gradient(
+    180deg,
     #ff4d6d,
     #ffb84d,
     #f9f871,
     #4ade80,
     #38bdf8,
-    #a78bfa,
-    #ff4d6d
+    #a78bfa
   );
-  --frame-gold: conic-gradient(
-    #fff1b8,
-    #e29a12,
-    #fff1b8,
-    #c97f08,
-    #ffe58a,
-    #e29a12,
-    #fff1b8
-  );
-  --frame-gold-glow: #ffc83d88;
+  --frame-gold: linear-gradient(180deg, #fff1b8, #ffd65e 30%, #e29a12);
+
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -90,91 +150,13 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
-  --radius: 0.85rem;
-  --radius-large: 1.45rem;
-  --round: 100vmax;
-  --page-width: 98rem;
 
-  --header-height: 4.875rem;
-  --edge-space: max(
-    var(--gutter),
-    calc((100vw - var(--page-width)) / 2 + var(--gutter))
-  );
-  --text-width: 42rem;
-  --tile-width: 14rem;
-  --gutter: clamp(var(--space-4), 5.75vw, 6rem);
-  --shadow: 0 var(--space-2) var(--space-6) var(--color-shadow);
-  --raised: 0 var(--space-2) var(--space-4) light-dark(#5732ed25, #05031952);
-  --button-face: light-dark(#6343ed, #7050f0);
+  /* Up to here, pages grow with the window. */
+  --page-width: 100rem;
+  --page-edge: max(3.55vw, (100vw - var(--page-width)) / 2);
+  --text-width: 46rem;
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-}
+
 :root[data-theme="light"] {
   color-scheme: light;
-}
-@media (width < 62rem) {
-  :root {
-    --gutter: max(var(--space-4), 3.6vw);
-  }
-}
-
-:root {
-  --race-font: "Barlow Condensed", Impact, sans-serif;
-  --race-midnight: #100824;
-  --race-purple: #432080;
-  --race-panel: #28154b;
-  --race-edge: #573383;
-  --race-accent: #ab83ff;
-  --race-light: #f6f1ff;
-  --race-yellow: #ffe347;
-  --race-pink: #ff3165;
-  --race-mint: #63ffda;
-  --race-shade: #100824e8;
-  --race-lines: repeating-linear-gradient(
-    112deg,
-    transparent 0 2.5rem,
-    #ffffff08 2.5rem calc(2.5rem + 2px)
-  );
-  --race-sky: radial-gradient(
-    ellipse at 60% 0%,
-    #38166f,
-    var(--race-midnight) 80%
-  );
-  --race-stage: linear-gradient(165deg, #452296, #7d4be4 48%, #261449 75%);
-  --race-dots: radial-gradient(#13092633 1px, transparent 1.5px) 0 0/6px 6px;
-  --race-bar: linear-gradient(
-    108deg,
-    var(--race-purple),
-    #8251ec 60%,
-    var(--race-panel) 60% 61%,
-    var(--race-pink) 61% 62%,
-    var(--race-panel) 62% 63%,
-    var(--race-pink) 63%
-  );
-  --race-fade: linear-gradient(
-    transparent,
-    var(--race-shade) 55%,
-    var(--race-midnight)
-  );
-  --race-cut: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--space-3)),
-    calc(100% - var(--space-3)) 100%,
-    0 100%
-  );
-}
-
-:root {
-  --arcade-surface: light-dark(#fff, var(--race-panel));
-  --arcade-bg: light-dark(#f4f1ff, #180c36);
-  --arcade-tint: linear-gradient(
-    90deg,
-    #180c36f5 0%,
-    #24133ec9 36%,
-    transparent 75%
-  );
-  --arcade-active: light-dark(#5630be, var(--race-accent));
-  --arcade-ink: light-dark(#230f49, var(--race-light));
 }

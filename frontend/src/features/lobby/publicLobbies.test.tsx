@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { LobbyDetails, PublicLobby } from "../../api/hub";
 import {
@@ -48,18 +48,8 @@ const findLobbies = async () =>
   (await screen.findByRole("heading", { name: "Open right now" }))
     .parentElement as HTMLElement;
 
-beforeEach(() => {
-  // jsdom does not implement native dialogs.
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = true;
-    },
-  });
-  return () => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    vi.useRealTimers();
-  };
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("the start page", () => {
@@ -199,6 +189,7 @@ describe("the lobby", () => {
 
   test("the host makes it private", async () => {
     const { hub, lobby, lobbySocket } = await openLobby();
+    fireEvent.click(getButton("Invite friends"));
     const choice = screen.getByRole("checkbox", { name: /^Open lobby/ });
     expect(choice).toBeChecked();
 
@@ -218,6 +209,8 @@ describe("the lobby", () => {
         createMember("mia", { you: true }),
       ],
     });
+    expect(screen.getByText("Public")).toBeInTheDocument();
+    fireEvent.click(getButton("Invite friends"));
     expect(screen.getByText(/^Open lobby: everybody/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import {
   handOverHost,
@@ -10,25 +11,33 @@ import {
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
-import { Icon } from "../../ui/Icon";
 import { Confirmation } from "../../ui/Confirmation";
+import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
 import { PlayerCard } from "../profile/Showcase";
 import { PlayerLane } from "../shop/PlayerLane";
 import { lobbyTexts } from "./texts";
 
 type HostAction = "REMOVE" | "HAND_OVER";
 
+/** More lanes next to each other would be too narrow for a robot. */
+const maxLanesInRow = 6;
+/** With more members, a free slot would take too much room from them. */
+const maxMembersWithVacancy = 4;
+
 export function MemberList({
   looks,
   lobby,
   isHost,
   isInterrupted,
+  onInvite,
 }: {
   looks: Record<string, Look>;
   lobby: LobbyDetails;
   /** Whether the player may decide about the others. */
   isHost: boolean;
   isInterrupted: boolean;
+  onInvite: () => void;
 }) {
   const texts = useTexts(lobbyTexts);
   const { isRunning, error, run } = useAction();
@@ -37,7 +46,11 @@ export function MemberList({
     userId: string;
   }>();
   const [done, setDone] = useState<{ action: HostAction; name: string }>();
-  const isDisabled = isRunning || isInterrupted;
+  const { members, game } = lobby;
+  // Gone together with the member it is about.
+  const questionedMember = isHost
+    ? members.find(({ userId }) => userId === question?.userId)
+    : undefined;
 
   async function decide(action: HostAction, member: LobbyMember) {
     setDone(undefined);
@@ -56,25 +69,45 @@ export function MemberList({
       : texts.handedOver(done.name);
   }
 
+  const rowCount = Math.ceil(members.length / maxLanesInRow);
+  const style = {
+    "--lanes-in-row": Math.ceil(members.length / rowCount),
+    "--lane-count": members.length,
+  } as CSSProperties;
   return (
-    <>
-      <ChangeResult error={error}>{describeDone()}</ChangeResult>
-      <div className="starting-grid" data-large={lobby.members.length > 5}>
+    <section>
+      <h2 className="visually-hidden">
+        {texts.members(members.length, game.maxPlayers)}
+      </h2>
+      <div className="stage-note">
+        <ChangeResult error={error}>{describeDone()}</ChangeResult>
+      </div>
+      <div
+        className={rowCount > 1 ? "starting-grid crowded" : "starting-grid"}
+        style={style}
+      >
         <ul className="lanes">
-          {lobby.members.map((member) => (
+          {members.map((member) => (
             <li key={member.userId}>
-              <div className="driver">
-                <MemberDescription
-                  member={member}
-                  look={looks[member.userId]}
-                />
+              <MemberLane member={member} look={looks[member.userId]}>
+                {member.you && (
+                  <Link
+                    className="lane-tool change-look"
+                    to="/shop"
+                    title={texts.changeLook}
+                    aria-label={texts.changeLook}
+                  >
+                    <Icon name="wrench" />
+                  </Link>
+                )}
                 {isHost && !member.you && (
-                  <div className="driver-tools">
+                  <div className="host-tools">
                     <button
                       type="button"
+                      className="lane-tool"
                       title={texts.handOver}
                       aria-label={texts.handOverName(member.displayName)}
-                      disabled={isDisabled}
+                      disabled={isRunning || isInterrupted}
                       onClick={() =>
                         setQuestion({
                           about: "HAND_OVER",
@@ -86,9 +119,10 @@ export function MemberList({
                     </button>
                     <button
                       type="button"
+                      className="lane-tool"
                       title={texts.remove}
                       aria-label={texts.removeName(member.displayName)}
-                      disabled={isDisabled}
+                      disabled={isRunning || isInterrupted}
                       onClick={() =>
                         setQuestion({ about: "REMOVE", userId: member.userId })
                       }
@@ -97,49 +131,63 @@ export function MemberList({
                     </button>
                   </div>
                 )}
-              </div>
-              {isHost && question?.userId === member.userId && (
-                <Confirmation
-                  // Another question about the same member takes the focus, too.
-                  key={question.about}
-                  confirmLabel={
-                    question.about === "REMOVE"
-                      ? texts.removeName(member.displayName)
-                      : texts.handOverName(member.displayName)
-                  }
-                  isRunning={isDisabled}
-                  onConfirm={() => void decide(question.about, member)}
-                  onCancel={() => setQuestion(undefined)}
-                >
-                  {question.about === "REMOVE"
-                    ? texts.removeWarning(member.displayName)
-                    : texts.handOverWarning(member.displayName)}
-                </Confirmation>
-              )}
+              </MemberLane>
             </li>
           ))}
         </ul>
-        {lobby.members.length < lobby.game.maxPlayers && (
-          <a className="vacancy" href="#invite-players">
-            <span aria-hidden="true">+</span>
-            {texts.vacancy}
-          </a>
-        )}
+        {members.length < game.maxPlayers &&
+          members.length <= maxMembersWithVacancy && (
+            <button type="button" className="vacancy" onClick={onInvite}>
+              <span>
+                <Icon name="plus" />
+                {texts.vacancy} <small>{texts.vacancyHint}</small>
+              </span>
+            </button>
+          )}
       </div>
-    </>
+      {question && questionedMember && (
+        <Dialog
+          title={
+            question.about === "REMOVE"
+              ? texts.removeName(questionedMember.displayName)
+              : texts.handOverName(questionedMember.displayName)
+          }
+          onClose={() => setQuestion(undefined)}
+        >
+          <Confirmation
+            confirmLabel={
+              question.about === "REMOVE"
+                ? texts.removeName(questionedMember.displayName)
+                : texts.handOverName(questionedMember.displayName)
+            }
+            isRunning={isRunning || isInterrupted}
+            onConfirm={() => void decide(question.about, questionedMember)}
+            onCancel={() => setQuestion(undefined)}
+          >
+            {question.about === "REMOVE"
+              ? texts.removeWarning(questionedMember.displayName)
+              : texts.handOverWarning(questionedMember.displayName)}
+          </Confirmation>
+        </Dialog>
+      )}
+    </section>
   );
 }
 
-function MemberDescription({
+function MemberLane({
   member,
   look,
+  children,
 }: {
   member: LobbyMember;
   look: Look | undefined;
+  children: ReactNode;
 }) {
   const texts = useTexts(lobbyTexts);
   return (
     <PlayerLane
+      name={member.displayName}
+      look={look}
       nameAction={
         <PlayerCard
           userId={member.userId}
@@ -147,24 +195,35 @@ function MemberDescription({
           look={look}
         />
       }
-      name={member.displayName}
-      look={look}
       badges={
         <>
-          {member.you && <span className="badge">{texts.you}</span>}{" "}
-          {member.host && <span className="badge">{texts.host}</span>}{" "}
-          <span className={member.ready ? "badge ready" : "badge"}>
-            {member.ready ? texts.ready : texts.notReady}
-          </span>{" "}
+          {member.host && (
+            <span className="tag host">
+              <Icon name="crown" />
+              {texts.host}
+            </span>
+          )}{" "}
+          {member.you && <span className="tag">{texts.you}</span>}{" "}
+          {member.ready ? (
+            // The host always counts as ready, so that is nothing to show.
+            <span className={member.host ? "visually-hidden" : "tag ready"}>
+              <Icon name="check" />
+              <span className="visually-hidden">{texts.ready}</span>
+            </span>
+          ) : (
+            <span className="tag waiting">{texts.notReady}</span>
+          )}{" "}
           {!member.connected &&
             // The game opens in the same tab, so players leave the lobby for it.
             (member.participation === "ENTERED" ? (
-              <span className="badge">{texts.inTheGame}</span>
+              <span className="tag">{texts.inTheGame}</span>
             ) : (
-              <span className="badge not-connected">{texts.notConnected}</span>
+              <span className="tag not-connected">{texts.notConnected}</span>
             ))}
         </>
       }
-    />
+    >
+      {children}
+    </PlayerLane>
   );
 }

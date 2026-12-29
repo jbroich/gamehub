@@ -4,6 +4,7 @@ import { cancelSession, type SessionDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { Confirmation } from "../../ui/Confirmation";
+import { Dialog } from "../../ui/Dialog";
 import { ErrorMessage } from "../../ui/states";
 import { playTexts } from "./playTexts";
 
@@ -24,24 +25,13 @@ export function CancelGame({
     setIsConfirming(false);
   }
 
-  if (isConfirming) {
-    return (
-      <Confirmation
-        confirmLabel={texts.cancelConfirm}
-        cancelLabel={texts.cancelStay}
-        isRunning={isRunning || isInterrupted}
-        onConfirm={() => void cancel()}
-        onCancel={() => setIsConfirming(false)}
-      >
-        {session.rounds > 0 ? texts.endWarning : texts.cancelWarning}
-      </Confirmation>
-    );
-  }
+  const label = session.rounds > 0 ? texts.end : texts.cancel;
   return (
     <>
       {error && <ErrorMessage error={error} />}
       <button
         type="button"
+        className="pale"
         disabled={isRunning || isInterrupted}
         onClick={() => {
           // While it is starting, nobody loses anything yet.
@@ -49,8 +39,21 @@ export function CancelGame({
           else setIsConfirming(true);
         }}
       >
-        {session.rounds > 0 ? texts.end : texts.cancel}
+        {label}
       </button>
+      {isConfirming && (
+        <Dialog title={label} onClose={() => setIsConfirming(false)}>
+          <Confirmation
+            confirmLabel={texts.cancelConfirm}
+            cancelLabel={texts.cancelStay}
+            isRunning={isRunning || isInterrupted}
+            onConfirm={() => void cancel()}
+            onCancel={() => setIsConfirming(false)}
+          >
+            {session.rounds > 0 ? texts.endWarning : texts.cancelWarning}
+          </Confirmation>
+        </Dialog>
+      )}
     </>
   );
 }

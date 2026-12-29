@@ -15,11 +15,12 @@ import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Icon } from "../../ui/Icon";
+import { StageBar } from "../../ui/StageBar";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { achievementTexts } from "../achievements/texts";
 import { useOwnLook } from "./OwnLookProvider";
-import { getBackgroundUrl, PlayerName, PlayerPicture } from "./PlayerLook";
+import { createPictureUrl, getBackgroundUrl, PlayerName } from "./PlayerLook";
 import { PlayerLane } from "./PlayerLane";
 import "./workshop.css";
 import { shopTexts } from "./texts";
@@ -48,12 +49,12 @@ function putOn(
 export function ShopPage() {
   const texts = useTexts(shopTexts);
   return (
-    <>
-      <h1 className="shop-loading">{texts.title}</h1>
+    <div className="stage-page">
+      <h1>{texts.title}</h1>
       <RequireLogin>
         {(profile) => <LoadedShop profile={profile} />}
       </RequireLogin>
-    </>
+    </div>
   );
 }
 
@@ -76,8 +77,9 @@ function Shelves({
   reload: () => Promise<void>;
 }) {
   const texts = useTexts(shopTexts);
-  const { setOwnLook } = useOwnLook();
+  const { setOwnLook, refreshBalance } = useOwnLook();
   const [look, setLook] = useState(shop.look);
+  const { language } = useLanguage();
   const { isRunning, error, run, clearError } = useAction();
   const { descriptions } = useTexts(achievementTexts);
   const [active, setActive] = useState<ShopItemKind>(
@@ -98,7 +100,35 @@ function Shelves({
   const locked = missing.flatMap(({ achievement }) =>
     achievement ? [descriptions[achievement].name] : [],
   );
-  const shortfall = price - Math.max(shop.balance, 0);
+  // The hub may count less than before, and nobody has debts here.
+  const balance = Math.max(shop.balance, 0);
+  const shortfall = price - balance;
+  const canWear = locked.length === 0 && shortfall <= 0;
+  const formatVolts = (volts: number) =>
+    texts.volts(new Intl.NumberFormat(language).format(volts));
+
+  function describePreview(): { headline: string; details: string } {
+    if (!preview) return texts.yourLook;
+    if (locked.length > 0) {
+      return {
+        headline: texts.lockedHeadline,
+        details: locked.map((name) => texts.locked(name)).join(" "),
+      };
+    }
+    if (price === 0) return texts.newLook;
+    return shortfall > 0
+      ? {
+          headline: texts.missing(formatVolts(shortfall)),
+          details: texts.tryingOn(names),
+        }
+      : {
+          headline: texts.total(formatVolts(price)),
+          details: `${texts.tryingOn(names)}. ${texts.remaining(formatVolts(balance - price))}`,
+        };
+  }
+
+  const message = describePreview();
+
   async function wear(outfit: Look, buy = false) {
     clearError();
     setBoughtName(undefined);
@@ -109,7 +139,7 @@ function Shelves({
       setPreview(undefined);
       if (buy) setBoughtName(names);
     }
-    if (buy) await reload();
+    if (buy) await Promise.all([reload(), refreshBalance()]);
   }
 
   function choose(details?: ShopItemDetails) {
@@ -134,24 +164,38 @@ function Shelves({
     setPreview(outfit);
   }
   return (
-    <div className="workshop">
-      <div className="arena-head">
-        <h1>{texts.title}</h1>
-        <Battery balance={shop.balance} />
-        <button
-          type="button"
-          className="shuffle"
-          disabled={isRunning}
-          onClick={shuffle}
-        >
-          {texts.shuffle}
-        </button>
+    <div className="stage-content workshop">
+      <div className="stage-head">
+        <h2>{texts.title}</h2>
+        <div className="row">
+          {preview && (
+            <button
+              type="button"
+              className="plain"
+              disabled={isRunning}
+              onClick={() => {
+                setPreview(undefined);
+                clearError();
+              }}
+            >
+              {texts.takeOff}
+            </button>
+          )}
+          <button
+            type="button"
+            className="pale"
+            aria-label={texts.shuffle}
+            disabled={isRunning}
+            onClick={shuffle}
+          >
+            <Icon name="shuffle" />
+            <span className="button-label">{texts.shuffle}</span>
+          </button>
+        </div>
       </div>
       <div className="workbench">
-        <aside>
-          <PlayerLane name={profile.displayName} look={shown} />
-        </aside>
-        <div>
+        <PlayerLane name={profile.displayName} look={shown} />
+        <div className="shelves">
           <div className="categories">
             {kinds.map((kind) => (
               <button
@@ -160,7 +204,7 @@ function Shelves({
                 aria-pressed={kind === active}
                 onClick={() => setActive(kind)}
               >
-                {texts.kinds[kind].name}
+                <span>{texts.kinds[kind].name}</span>
               </button>
             ))}
           </div>
@@ -175,68 +219,37 @@ function Shelves({
           />
         </div>
       </div>
-      <section className="race-bar" aria-label={texts.fittingRoom}>
-        <div>
-          <ChangeResult error={error}>
-            {boughtName && texts.bought(boughtName)}
-          </ChangeResult>
-          <strong>{names ? texts.tryingOn(names) : texts.yourLook}</strong>
-          <div role="status">
-            {locked.map((name) => (
-              <p key={name}>{texts.locked(name)}</p>
-            ))}
-            {shortfall > 0 && <p>{texts.missing(String(shortfall))}</p>}
-          </div>
-        </div>
-        {preview && (
-          <div className="row">
-            <button
-              type="button"
-              disabled={isRunning}
-              onClick={() => {
-                setPreview(undefined);
-                clearError();
-              }}
-            >
-              {texts.takeOff}
-            </button>
-            {!locked.length && shortfall <= 0 && (
-              <button
-                className="primary"
-                type="button"
-                disabled={isRunning}
-                onClick={() => void wear(shown, price > 0)}
-              >
-                {price ? texts.buy(String(price)) : texts.apply}
-              </button>
-            )}
-          </div>
-        )}
-        {!preview && (
-          <Link className="button arcade-action primary" to="/lobby">
-            {texts.toLobby}
+      <StageBar
+        id="look-status"
+        message={
+          <>
+            <strong>{message.headline}</strong>
+            <p>{message.details}</p>
+          </>
+        }
+      >
+        <ChangeResult error={error}>
+          {boughtName && texts.bought(boughtName)}
+        </ChangeResult>
+        {preview ? (
+          <button
+            type="button"
+            className="primary"
+            aria-describedby="look-status"
+            disabled={isRunning || !canWear}
+            onClick={() => void wear(shown, price > 0)}
+          >
+            {missing.length > 0 ? texts.buy : texts.apply}
+          </button>
+        ) : (
+          <Link className="button primary" to="/lobby">
+            {texts.toArena}
           </Link>
         )}
-      </section>
+      </StageBar>
       <p className="shop-help">
         {texts.explanation}{" "}
         <Link to="/achievements">{texts.toAchievements}</Link>
-      </p>
-    </div>
-  );
-}
-function Battery({ balance }: { balance: number }) {
-  const texts = useTexts(shopTexts);
-  const { language } = useLanguage();
-  return (
-    <div className="battery">
-      <p className="muted">{texts.balance}</p>
-      <p className="amount">
-        <Icon name="bolt" />
-        {/* The hub may count less than before, and nobody has debts here. */}
-        {texts.volts(
-          new Intl.NumberFormat(language).format(Math.max(balance, 0)),
-        )}
       </p>
     </div>
   );
@@ -280,20 +293,18 @@ function Shelf({
                 disabled={isRunning}
                 onClick={() => onChoose(details)}
               >
-                <Sample
-                  kind={kind}
-                  // Frames are shown around the picture of the player.
-                  look={putOn(
-                    kind === "FRAME" ? { picture: ownLook.picture } : {},
-                    kind,
-                    item,
-                  )}
-                  name={name}
-                />
+                <span className="sample">
+                  <Sample
+                    kind={kind}
+                    look={putOn({}, kind, item)}
+                    name={name}
+                  />
+                </span>
                 <span className="item-name">
                   {item ? texts.items[item] : texts.kinds[kind].without}
                 </span>
                 <PriceTag details={details} isWorn={item === wornItem} />
+                <Icon name="check" />
               </button>
             </li>
           );
@@ -301,7 +312,7 @@ function Shelf({
       </ul>
       {kind === "BACKGROUND" && (
         <button
-          className="clear-backdrop"
+          className="plain"
           type="button"
           disabled={isRunning}
           aria-pressed={!(triedOn ?? ownLook).background}
@@ -323,23 +334,29 @@ function Sample({
   look: Look;
   name: string;
 }) {
-  if (kind === "BACKGROUND")
-    return (
-      <span
-        className="backdrop-sample"
-        style={{ backgroundImage: getBackgroundUrl(look.background) }}
-      />
-    );
-  if (kind === "PICTURE" || kind === "FRAME") {
-    return <PlayerPicture look={look} />;
+  switch (kind) {
+    case "BACKGROUND":
+      return (
+        <span
+          className="background-sample"
+          style={{ backgroundImage: getBackgroundUrl(look.background) }}
+        />
+      );
+    case "PICTURE":
+      return <img src={createPictureUrl(look.picture)} alt="" />;
+    case "FRAME":
+      return (
+        <span className="frame-sample" data-frame={look.frame ?? "NONE"} />
+      );
+    case "NAME_COLOR":
+      return (
+        <span aria-hidden="true" className="name-sample">
+          <PlayerName name={name} look={look} />
+        </span>
+      );
+    case "TITLE":
+      return <Icon name="crown" />;
   }
-  // A title is nothing but its name, which stands below anyway.
-  if (kind === "TITLE") return null;
-  return (
-    <span aria-hidden="true" className="sample-name">
-      <PlayerName name={name} look={look} />
-    </span>
-  );
 }
 
 function PriceTag({
@@ -357,6 +374,7 @@ function PriceTag({
   if (details.achievement) {
     return (
       <span className="price">
+        <Icon name="lock" />
         {texts.onlyWith(descriptions[details.achievement].name)}
       </span>
     );

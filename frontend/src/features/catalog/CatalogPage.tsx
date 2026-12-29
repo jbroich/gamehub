@@ -1,40 +1,42 @@
-import { useRef, useState, type PointerEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+
 import { findCatalogGames, type CatalogGame } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
-import { useLoginUrl } from "../../login/useLoginUrl";
 import { GameImage } from "../../ui/GameImage";
 import { Icon } from "../../ui/Icon";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
-import { useCatalogLobby } from "./useCatalogLobby";
-import { lobbyTexts } from "../lobby/texts";
 import { PublicLobbies } from "../lobby/PublicLobbies";
-import { InviteCodeForm } from "../lobby/InviteCodeForm";
-import { HomeLobby, LobbyPicker } from "./HomeLobby";
-import { Playroom } from "./Playroom";
-import { Cartridges } from "./Cartridges";
+import "./catalog.css";
+import { HomeHero } from "./HomeHero";
 import { catalogTexts } from "./texts";
 import { useFavorites } from "./useFavorites";
-import "./catalog.css";
 
 export function CatalogPage() {
-  const texts = useTexts(catalogTexts);
   const { login, generation } = useLogin();
-  const loginUrl = useLoginUrl();
-  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <>
+      <HomeHero />
+      {login.state === "LOGGED_IN" && <PublicLobbies key={generation} />}
+      <Shelf />
+    </>
+  );
+}
+
+/** All games, or those that fit the group and the mood. */
+function Shelf() {
   const { loading, reload } = useLoading(findCatalogGames);
-  const rollButton = useRef<HTMLButtonElement>(null);
+  const games = loading.state === "LOADED" ? loading.content : [];
+  const texts = useTexts(catalogTexts);
+  const navigate = useNavigate();
   const { favorites, toggleFavorite } = useFavorites();
   const [params, setParams] = useSearchParams();
   const favoritesOnly = params.has("favorites");
-  const lobby = useTexts(lobbyTexts);
-  const { startLobby, isCreating, feedback } = useCatalogLobby();
+  const [isSearching, setIsSearching] = useState(false);
   const [search, setSearch] = useState("");
   const [groupSize, setGroupSize] = useState("");
-  const [choice, setChoice] = useState<CatalogGame>();
-  const games = loading.state === "LOADED" ? loading.content : [];
   const query = search.trim().toLowerCase();
   const matches = games.filter(
     (game) =>
@@ -44,257 +46,170 @@ export function CatalogPage() {
         (game.minPlayers <= Number(groupSize) &&
           game.maxPlayers >= Number(groupSize))),
   );
-  const suggestion = choice && matches.includes(choice) ? choice : undefined;
-  function roll() {
-    const candidates =
-      matches.length > 1
-        ? matches.filter((game) => game !== suggestion)
-        : matches;
-    setChoice(candidates[Math.floor(Math.random() * candidates.length)]);
-  }
-  function reset() {
-    if (favoritesOnly) void setParams({});
-    setGroupSize("");
-    setSearch("");
-    setChoice(undefined);
-  }
-  return (
-    <>
-      <section className="sky arcade-sky">
-        <Playroom />
-        <div className="headline">
-          {suggestion ? (
-            <div className="pick">
-              <Cartridges
-                games={matches}
-                selected={suggestion}
-                choose={setChoice}
-                close={() => {
-                  setChoice(undefined);
-                  rollButton.current?.focus();
-                }}
-              />
-              <h2 aria-live="polite">
-                <Link to={"/games/" + suggestion.slug}>{suggestion.name}</Link>
-              </h2>
-            </div>
-          ) : (
-            <>
-              <p className="greet">
-                {login.state === "LOGGED_IN"
-                  ? texts.hello(
-                      login.profile.displayName,
-                      new Date().getHours(),
-                    )
-                  : texts.welcome}
-              </p>
-              {login.state === "LOGGED_IN" ? (
-                <HomeLobby key={generation} />
-              ) : (
-                <h2>
-                  {texts.question} <em>{texts.highlight}</em>
-                </h2>
-              )}
-            </>
-          )}
-          <div className="calls">
-            {suggestion &&
-              (login.state === "LOGGED_IN" ? (
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={isCreating}
-                  onClick={() => startLobby(suggestion.slug)}
-                >
-                  <Icon name="play" />
-                  {lobby.create}
-                </button>
-              ) : (
-                <Link
-                  to={"/games/" + suggestion.slug}
-                  className="button primary"
-                >
-                  {texts.open}
-                </Link>
-              ))}
-            {!suggestion && login.state === "LOGGED_OUT" && (
-              <a className="button primary" href={loginUrl}>
-                <Icon name="play" />
-                {texts.enter}
-              </a>
-            )}
-            {!suggestion && login.state === "LOGGED_IN" && games.length > 0 && (
-              <LobbyPicker
-                games={games}
-                startLobby={startLobby}
-                disabled={isCreating}
-              />
-            )}
-            {games.length > 0 && (
-              <button
-                type="button"
-                ref={rollButton}
-                className={
-                  suggestion || login.state === "LOGGED_OUT"
-                    ? "roll"
-                    : "primary"
-                }
 
-                disabled={!matches.length}
-                onClick={roll}
-              >
-                <Icon name="dice" />
-                {suggestion ? texts.again : texts.random}
-              </button>
-            )}
-            {!suggestion && login.state === "LOGGED_IN" && (
-              <InviteCodeForm key={generation} />
-            )}
-          </div>
-        </div>
-      </section>
-      {feedback}
-      {login.state === "LOGGED_IN" && <PublicLobbies key={generation} />}
-      <div className="catalog-tools">
-        <h1>{favoritesOnly ? texts.favorites : texts.back}</h1>
-        {loading.state === "LOADED" && !games.length && (
-          <>
-            <p>{texts.empty}</p>
+  function openRandomGame() {
+    const game = matches[Math.floor(Math.random() * matches.length)];
+    if (game) void navigate(`/games/${game.slug}`);
+  }
+
+  function showAll() {
+    if (favoritesOnly) void setParams({}, { replace: true });
+    setSearch("");
+    setGroupSize("");
+  }
+
+  return (
+    <section>
+      <div className="heading shelf-heading">
+        <h2>
+          <i aria-hidden="true" />
+          {favoritesOnly ? texts.favorites : texts.allGames}
+        </h2>
+        {games.length > 0 && (
+          <div className="shelf-tools">
             <button
               type="button"
-              className="refresh"
-              aria-busy={refreshing}
-              disabled={refreshing}
-              onClick={async () => {
-                setRefreshing(true);
-                try {
-                  await reload();
-                } finally {
-                  setRefreshing(false);
+              className="plain"
+              aria-expanded={isSearching}
+              onClick={() => {
+                setIsSearching(!isSearching);
+                if (isSearching) {
+                  setSearch("");
+                  setGroupSize("");
                 }
               }}
             >
-              <Icon name="spin" />
-              {refreshing ? texts.refreshing : texts.refresh}
+              <Icon name="search" />
+              {texts.find}
             </button>
-          </>
-        )}
-        {games.length > 0 && (
-          <>
-            <span className="count" aria-live="polite">
-              {matches.length}
-            </span>
-            <div className="filters">
-              <label>
-                <Icon name="search" />
-                <input
-                  type="search"
-                  aria-label={texts.search}
-                  placeholder={texts.search}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-              <label>
-                <Icon name="people" />
-                <input
-                  type="number"
-                  min="1"
-                  inputMode="numeric"
-                  list="group-sizes"
-                  aria-label={texts.group}
-                  placeholder={texts.group}
-                  value={groupSize}
-                  onChange={(event) => setGroupSize(event.target.value)}
-                />
-              </label>
-            </div>
-            <datalist id="group-sizes">
-              {Array.from({ length: 8 }, (_, index) => (
-                <option key={index} value={index + 1} />
-              ))}
-            </datalist>
-          </>
+            <button
+              type="button"
+              className="plain"
+              aria-pressed={favoritesOnly}
+              onClick={() =>
+                void setParams(favoritesOnly ? {} : { favorites: "" }, {
+                  replace: true,
+                })
+              }
+            >
+              <Icon name="heart" />
+              {texts.favorites}
+            </button>
+            <button
+              type="button"
+              className="plain"
+              disabled={matches.length === 0}
+              onClick={openRandomGame}
+            >
+              <Icon name="dice" />
+              {texts.random}
+            </button>
+          </div>
         )}
       </div>
+      {isSearching && (
+        <div className="shelf-filters">
+          <input
+            type="search"
+            autoFocus
+            aria-label={texts.search}
+            placeholder={texts.search}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <input
+            type="number"
+            min="1"
+            inputMode="numeric"
+            aria-label={texts.group}
+            placeholder={texts.group}
+            value={groupSize}
+            onChange={(event) => setGroupSize(event.target.value)}
+          />
+        </div>
+      )}
       <LoadedContent loading={loading} reload={reload}>
-        {() =>
-          !games.length ? null : !matches.length ? (
-            <EmptyMessage>
-              <p>
-                {favoritesOnly &&
-                !games.some((game) => favorites.has(game.slug))
-                  ? texts.noFavorites
-                  : texts.noMatches}
-              </p>
-              <button type="button" onClick={reset}>
-                {texts.reset}
-              </button>
-            </EmptyMessage>
-          ) : (
-            <ul className="tiles catalog">
+        {() => {
+          if (games.length === 0) return <EmptyShelf reload={reload} />;
+          if (matches.length === 0) {
+            return (
+              <EmptyMessage>
+                <p role="status">
+                  {favoritesOnly &&
+                  !games.some(({ slug }) => favorites.has(slug))
+                    ? texts.noFavorites
+                    : texts.noMatches}
+                </p>
+                <button type="button" onClick={showAll}>
+                  {texts.reset}
+                </button>
+              </EmptyMessage>
+            );
+          }
+          return (
+            <ul className="catalog">
               {matches.map((game) => (
                 <GameTile
                   key={game.slug}
                   game={game}
-                  favorite={favorites.has(game.slug)}
-                  toggleFavorite={toggleFavorite}
-                  startLobby={
-                    login.state === "LOGGED_IN" ? startLobby : undefined
-                  }
-                  isCreating={isCreating}
+                  isFavorite={favorites.has(game.slug)}
+                  onToggleFavorite={() => toggleFavorite(game.slug)}
                 />
               ))}
             </ul>
-          )
-        }
+          );
+        }}
       </LoadedContent>
-    </>
+    </section>
   );
 }
 
-function tiltCard(event: PointerEvent<HTMLLIElement>) {
-  if (event.pointerType !== "mouse") return;
-  const card = event.currentTarget;
-  const bounds = card.getBoundingClientRect();
-  card.style.setProperty(
-    "--tilt-x",
-    `${(0.5 - (event.clientY - bounds.top) / bounds.height) * 10}deg`,
-  );
-  card.style.setProperty(
-    "--tilt-y",
-    `${((event.clientX - bounds.left) / bounds.width - 0.5) * 10}deg`,
+function EmptyShelf({ reload }: { reload: () => Promise<void> }) {
+  const texts = useTexts(catalogTexts);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  async function refresh() {
+    setIsRefreshing(true);
+    await reload();
+    setIsRefreshing(false);
+  }
+
+  return (
+    <EmptyMessage>
+      <p>{texts.empty}</p>
+      <button
+        type="button"
+        aria-busy={isRefreshing}
+        disabled={isRefreshing}
+        onClick={() => void refresh()}
+      >
+        {isRefreshing ? texts.refreshing : texts.refresh}
+      </button>
+    </EmptyMessage>
   );
 }
 
 function GameTile({
   game,
-  favorite,
-  toggleFavorite,
-  startLobby,
-  isCreating,
+  isFavorite,
+  onToggleFavorite,
 }: {
-  startLobby: ((slug: string) => void) | undefined;
-  isCreating: boolean;
   game: CatalogGame;
-  favorite: boolean;
-  toggleFavorite: (slug: string) => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 }) {
   const texts = useTexts(catalogTexts);
   return (
-    <li
-      onPointerMove={tiltCard}
-      onPointerLeave={(event) => {
-        event.currentTarget.style.removeProperty("--tilt-x");
-        event.currentTarget.style.removeProperty("--tilt-y");
-      }}
-    >
+    <li>
       <Link className="tile" to={`/games/${game.slug}`}>
         <GameImage slug={game.slug} name={game.name} hasImage={game.hasImage} />
-        <div className="tile-info">
-          <h2>{game.name}</h2>
+        <div className="tile-caption">
+          <h3>
+            {game.name}
+            <Icon name="next" />
+          </h3>
           <p className="muted">
-            <Icon name="people" />
+            <Icon name="people" />{" "}
             {texts.players(game.minPlayers, game.maxPlayers)}
             {game.developerName && ` · ${texts.by(game.developerName)}`}
           </p>
@@ -304,23 +219,11 @@ function GameTile({
         type="button"
         className="favorite"
         aria-label={texts.favorite(game.name)}
-        aria-pressed={favorite}
-        onClick={() => toggleFavorite(game.slug)}
+        aria-pressed={isFavorite}
+        onClick={onToggleFavorite}
       >
         <Icon name="heart" />
       </button>
-      {startLobby && (
-        <button
-          className="quick-play"
-          type="button"
-          aria-label={texts.createFor(game.name)}
-          title={texts.createFor(game.name)}
-          disabled={isCreating}
-          onClick={() => startLobby(game.slug)}
-        >
-          <Icon name="play" />
-        </button>
-      )}
     </li>
   );
 }

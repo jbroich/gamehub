@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import {
   chooseShowcase,
@@ -14,9 +13,13 @@ import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
-import { achievementTexts } from "../achievements/texts";
-import { PlayerLane } from "../shop/PlayerLane";
-import { PlayerName } from "../shop/PlayerLook";
+import "../achievements/achievements.css";
+import { achievementSymbols, achievementTexts } from "../achievements/texts";
+import { PlayerScene } from "../shop/PlayerLane";
+import { PlayerName, PlayerTitle } from "../shop/PlayerLook";
+import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
+import "./profile.css";
 
 const showcaseTexts = defineTexts(
   {
@@ -29,7 +32,6 @@ const showcaseTexts = defineTexts(
     save: "Spielerkarte speichern",
     saved: "Spielerkarte gespeichert",
     empty: "Keine Angaben geteilt.",
-    close: "Schließen",
     open: (name: string) => "Spielerkarte von " + name,
   },
   {
@@ -42,7 +44,6 @@ const showcaseTexts = defineTexts(
     save: "Save player card",
     saved: "Player card saved",
     empty: "No shared details.",
-    close: "Close",
     open: (name: string) => "Player card of " + name,
   },
 );
@@ -169,10 +170,6 @@ function Choices({
   );
 }
 
-function showDialog(dialog: HTMLDialogElement | null) {
-  if (dialog && !dialog.open) dialog.showModal();
-}
-
 export function PlayerCard({
   userId,
   name,
@@ -195,26 +192,20 @@ export function PlayerCard({
       >
         <PlayerName name={name} look={look} />
       </button>
-      {isOpen &&
-        createPortal(
-          <dialog
-            ref={showDialog}
-            className="invite-dialog player-card"
-            aria-label={texts.open(name)}
-            onClose={() => setOpen(false)}
-          >
-            <form method="dialog">
-              <button>{texts.close}</button>
-            </form>
-            <SharedDetails userId={userId} name={name} />
-          </dialog>,
-          document.body,
-        )}
+      {isOpen && (
+        <Dialog
+          title={name}
+          className="player-card"
+          onClose={() => setOpen(false)}
+        >
+          <SharedDetails userId={userId} />
+        </Dialog>
+      )}
     </>
   );
 }
 
-function SharedDetails({ userId, name }: { userId: string; name: string }) {
+function SharedDetails({ userId }: { userId: string }) {
   const texts = useTexts(showcaseTexts);
   const { descriptions } = useTexts(achievementTexts);
   const loading = useLoading(
@@ -232,20 +223,37 @@ function SharedDetails({ userId, name }: { userId: string; name: string }) {
     <LoadedContent {...loading}>
       {({ card, game }) => (
         <>
-          {card.look ? (
-            <PlayerLane name={name} look={card.look} />
-          ) : (
-            <h2>{name}</h2>
+          {card.look && (
+            <>
+              <div className="card-scene">
+                <PlayerScene look={card.look} />
+              </div>
+              <p>
+                <PlayerTitle look={card.look} />
+              </p>
+            </>
           )}
           {game && (
             <p>
-              {texts.favorite}{" "}
+              {texts.favorite}:{" "}
               <Link to={"/games/" + game.slug}>{game.name}</Link>
             </p>
           )}
-          {card.achievements.map((achievement) => (
-            <p key={achievement}>{descriptions[achievement].name}</p>
-          ))}
+          {card.achievements.length > 0 && (
+            <>
+              <h3>{texts.awards}</h3>
+              <ul className="board">
+                {card.achievements.map((achievement) => (
+                  <li key={achievement}>
+                    <span className="medal">
+                      <Icon name={achievementSymbols[achievement]} />
+                    </span>
+                    {descriptions[achievement].name}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {!game && !card.look && !card.achievements.length && (
             <p>{texts.empty}</p>
           )}

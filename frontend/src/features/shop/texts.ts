@@ -90,19 +90,19 @@ const english: Record<ShopItem, string> = {
 };
 
 const germanKinds: Record<ShopItemKind, { name: string; without: string }> = {
-  BACKGROUND: { name: "Hintergründe", without: "Ohne Hintergrund" },
-  PICTURE: { name: "Profilbilder", without: "Klassiker" },
+  BACKGROUND: { name: "Hintergrund", without: "Ohne Hintergrund" },
+  PICTURE: { name: "Figur", without: "Klassisch" },
   FRAME: { name: "Rahmen", without: "Ohne Rahmen" },
-  NAME_COLOR: { name: "Namensfarben", without: "Normal" },
+  NAME_COLOR: { name: "Name", without: "Weiß" },
   TITLE: { name: "Titel", without: "Ohne Titel" },
 };
 
 const englishKinds: Record<ShopItemKind, { name: string; without: string }> = {
-  BACKGROUND: { name: "Backgrounds", without: "No background" },
-  PICTURE: { name: "Pictures", without: "Classic" },
-  FRAME: { name: "Frames", without: "No frame" },
-  NAME_COLOR: { name: "Name colors", without: "Normal" },
-  TITLE: { name: "Titles", without: "No title" },
+  BACKGROUND: { name: "Background", without: "No background" },
+  PICTURE: { name: "Robot", without: "Classic" },
+  FRAME: { name: "Frame", without: "No frame" },
+  NAME_COLOR: { name: "Name", without: "White" },
+  TITLE: { name: "Title", without: "No title" },
 };
 
 export const shopTexts = defineTexts(
@@ -110,40 +110,48 @@ export const shopTexts = defineTexts(
     title: "Werkstatt",
     shuffle: "Zufallslook",
     apply: "Anziehen",
-    toLobby: "Zur Lobby",
+    toArena: "Zur Arena",
     items: german,
     kinds: germanKinds,
-    fittingRoom: "Umkleide",
-    yourLook: "So sehen dich die anderen",
+    yourLook: {
+      headline: "Dein aktueller Look",
+      details: "Wähle ein Teil zum Anprobieren.",
+    },
+    newLook: { headline: "Dein neuer Look", details: "Alles gehört dir." },
+    total: (volts: string) => `${volts} gesamt`,
+    remaining: (volts: string) => `Danach bleiben dir ${volts}.`,
     tryingOn: (name: string) => `Anprobe: ${name}`,
-    balance: "Dein Akku",
     volts: (volts: string) => `${volts} Volt`,
     explanation:
       "Tippe etwas an, um es anzuprobieren. Alles ist nur Optik und kostet niemals echtes Geld.",
     toAchievements: "So bekommst du Volt",
     free: "Gratis",
     owned: "Gehört dir",
-    worn: "Angezogen",
+    worn: "Angelegt",
     onlyWith: (achievement: string) => `Nur mit „${achievement}“`,
-    buy: (volts: string) => `Für ${volts} Volt kaufen`,
-    missing: (volts: string) =>
-      `Akku zu schwach, dir fehlen noch ${volts} Volt.`,
+    buy: "Kaufen & tragen",
+    missing: (volts: string) => `Noch ${volts} fehlen`,
+    lockedHeadline: "Erfolg erforderlich",
     locked: (achievement: string) =>
       `Das kann man nicht kaufen. Du bekommst es mit dem Erfolg „${achievement}“.`,
-    takeOff: "Anprobe beenden",
+    takeOff: "Zurücksetzen",
     bought: (name: string) => `${name} gehört jetzt dir und ist angezogen.`,
   },
   {
     title: "Workshop",
     shuffle: "Shuffle",
     apply: "Wear outfit",
-    toLobby: "To the lobby",
+    toArena: "To the arena",
     items: english,
     kinds: englishKinds,
-    fittingRoom: "Fitting room",
-    yourLook: "This is how others see you",
+    yourLook: {
+      headline: "Your current look",
+      details: "Choose something to try it on.",
+    },
+    newLook: { headline: "Your new look", details: "All of it is yours." },
+    total: (volts: string) => `${volts} in total`,
+    remaining: (volts: string) => `You then have ${volts} left.`,
     tryingOn: (name: string) => `Trying on: ${name}`,
-    balance: "Your battery",
     volts: (volts: string) => `${volts} volts`,
     explanation:
       "Tap something to try it on. Everything is only decoration and never costs real money.",
@@ -152,12 +160,12 @@ export const shopTexts = defineTexts(
     owned: "Yours",
     worn: "Wearing",
     onlyWith: (achievement: string) => `Only with “${achievement}”`,
-    buy: (volts: string) => `Buy for ${volts} volts`,
-    missing: (volts: string) =>
-      `Your battery is too low, you need ${volts} more volts.`,
+    buy: "Buy & wear",
+    missing: (volts: string) => `${volts} missing`,
+    lockedHeadline: "Achievement needed",
     locked: (achievement: string) =>
       `This is not for sale. You get it with the achievement “${achievement}”.`,
-    takeOff: "Stop trying on",
+    takeOff: "Reset",
     bought: (name: string) => `${name} is yours now, and you are wearing it.`,
   },
 );

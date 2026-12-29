@@ -1,0 +1,229 @@
+/* The background and the robot of a player */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pedestal);
+}
+
+.scene-background {
+  position: absolute;
+  inset: 0;
+  background: center 13% / cover no-repeat;
+}
+
+.scene-robot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 85%;
+  max-height: 79%;
+  object-fit: contain;
+  translate: -50% -50%;
+  filter: drop-shadow(0 10px 6px #0f021355);
+}
+
+.scene-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    var(--shade) 0%,
+    #0d0722ef 10%,
+    #14062d96 22%,
+    transparent 40% 89%,
+    #09072538
+  );
+}
+
+/* Leaning like everything in the arena. Whatever is on it stands straight. */
+.lane {
+  /* What the lean moves the upper edge sideways, seen from the lower one. */
+  --lean: calc(var(--lane-height) * 0.1228);
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  height: var(--lane-height);
+  background: var(--edge);
+  border-inline: 2px solid var(--ink);
+  color: var(--paper);
+  color-scheme: dark;
+  text-align: center;
+  transform: skewX(calc(-1 * var(--slant)));
+}
+
+.lane-art {
+  position: absolute;
+  inset: 0 4px;
+  overflow: hidden;
+}
+
+.lane .scene {
+  inset: 0 calc(-0.5 * var(--lean));
+  transform: skewX(var(--slant));
+}
+
+.lane .scene-robot {
+  /* Of the lane, not of the wider scene. */
+  width: 87cqi;
+  mask-image: linear-gradient(black 74%, transparent);
+}
+
+.lane .scene::after {
+  content: "";
+  position: absolute;
+  inset: 65% 0 0;
+  background: var(--dots);
+  mask-image: linear-gradient(0deg, black, transparent 80%);
+}
+
+.lane-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25em;
+  padding: 0 4% 5%;
+  transform: skewX(var(--slant));
+}
+
+.lane-name {
+  max-width: 100%;
+  /* Around half as wide as high, so that long names fit as well. */
+  font: italic 900
+    clamp(1rem, min(var(--name-size, 6.1vw), 175cqi / var(--letters)), 5rem) /
+    0.95 var(--font-display);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  filter: drop-shadow(0 0.055em 0 #0d0620);
+}
+
+.lane-name .player-name {
+  font-weight: 900;
+  /* A slanted last letter would be cut off by a background in its shape. */
+  padding-right: 0.08em;
+}
+
+.lane .player-title {
+  color: white;
+  font: italic 800 clamp(0.9rem, min(1.86vw, 8.5cqi), 1.45rem) / 1.1
+    var(--font-display);
+}
+
+.lane-badges {
+  position: absolute;
+  top: 5%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  padding-inline: 6%;
+  transform: skewX(var(--slant));
+  pointer-events: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.36em 0.74em;
+  background: var(--pale);
+  clip-path: var(--cut-small);
+  color: var(--ink);
+  font: italic 800 clamp(0.75rem, 1.37vw, 1.125rem) / 1.04 var(--font-display);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag.host {
+  background: var(--yellow);
+}
+
+.tag.ready,
+.tag.waiting,
+.tag.not-connected {
+  background: var(--veil);
+  color: var(--paper);
+}
+
+.tag.ready {
+  color: var(--mint);
+}
+
+.tag.not-connected {
+  color: #ffbe7a;
+}
+
+@media (width <= 38.75rem) {
+  /* Lanes lie on their side: the name left, the robot right. */
+  .lane {
+    --lane-height: clamp(5.5rem, 24vw, 7.875rem);
+    border-inline: 0;
+    transform: none;
+  }
+
+  .lane-art {
+    inset: 2px 0;
+  }
+
+  .lane .scene {
+    inset: 0;
+    transform: none;
+  }
+
+  .lane .scene-background {
+    background-position: center 19%;
+  }
+
+  .lane .scene-robot {
+    top: 68%;
+    left: 77%;
+    width: 48%;
+    height: 155%;
+    max-height: none;
+    mask-image: none;
+  }
+
+  .lane .scene-shade {
+    background: linear-gradient(
+      90deg,
+      #0c0622 0%,
+      #140932d9 26%,
+      transparent 75%
+    );
+  }
+
+  .lane-caption {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 0 0 4%;
+    transform: none;
+  }
+
+  .lane-name {
+    font-size: clamp(1rem, min(9vw, 125cqi / var(--letters)), 2.8rem);
+  }
+
+  .lane .player-title {
+    font-size: 0.95rem;
+  }
+
+  .lane-badges {
+    top: 8%;
+    left: 40%;
+    right: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    transform: none;
+  }
+}

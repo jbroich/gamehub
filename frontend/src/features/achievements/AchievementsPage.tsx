@@ -1,77 +1,122 @@
+import { useState, type ReactNode } from "react";
+
 import {
   getAchievements,
   type AchievementDetails,
   type PlayedGame,
 } from "../../api/hub";
-import { Link } from "react-router";
-import { shopTexts } from "../shop/texts";
-import { PlayerPicture } from "../shop/PlayerLook";
-import { useOwnLook } from "../shop/OwnLookProvider";
 import { useLanguage, useTexts } from "../../i18n/language";
+import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
-import { Icon } from "../../ui/Icon";
+import { Icon, type IconName } from "../../ui/Icon";
 import { PointInTime } from "../../ui/PointInTime";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import "./achievements.css";
 import {
   achievementSymbols,
   achievementTexts,
   gameAchievementSymbol,
 } from "./texts";
 
+const filters = ["ALL", "ACHIEVED", "MISSING"] as const;
+type Filter = (typeof filters)[number];
+
+const isShown = (filter: Filter, achievedAt: string | undefined) =>
+  filter === "ALL" || (filter === "ACHIEVED") === (achievedAt !== undefined);
+
+const countAchieved = (achievements: { achievedAt?: string }[]) =>
+  achievements.filter(({ achievedAt }) => achievedAt).length;
+
 export function AchievementsPage() {
   const texts = useTexts(achievementTexts);
+  const { login } = useLogin();
+  const [filter, setFilter] = useState<Filter>("ALL");
   return (
     <>
-      <h1>{texts.title}</h1>
-      <RequireLogin>{() => <OwnAchievements />}</RequireLogin>
+      <div className="heading">
+        <h1>{texts.title}</h1>
+        {login.state === "LOGGED_IN" && (
+          <div className="split" role="group" aria-label={texts.filter}>
+            {filters.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-pressed={choice === filter}
+                onClick={() => setFilter(choice)}
+              >
+                {texts[choice]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <RequireLogin>{() => <OwnAchievements filter={filter} />}</RequireLogin>
     </>
   );
 }
 
-function OwnAchievements() {
+function OwnAchievements({ filter }: { filter: Filter }) {
   const texts = useTexts(achievementTexts);
   const { language } = useLanguage();
   const loading = useLoading(getAchievements);
-  const { ownLook } = useOwnLook();
-  const workshop = useTexts(shopTexts);
   return (
     <LoadedContent {...loading}>
       {({ volts, achievements, voltsPerGameAchievement, games }) => (
         <>
-          <section className="panel volts">
-            <Link className="button arcade-action" to="/shop">
-              <PlayerPicture look={ownLook} />
-              {workshop.title}
-            </Link>
-            <p className="muted">{texts.earned}</p>
-            <p className="amount">
-              <Icon name="bolt" />
-              {texts.volts(new Intl.NumberFormat(language).format(volts))}
-            </p>
-            <p className="muted">{texts.explanation}</p>
-          </section>
-          <h2>
-            {texts.achieved(
-              achievements.filter(({ achievedAt }) => achievedAt).length,
-              achievements.length,
-            )}
-          </h2>
-          <ul className="achievements">
-            {achievements.map((details) => (
-              <AchievementCard key={details.achievement} details={details} />
-            ))}
-          </ul>
+          <p className="muted">
+            {texts.achieved(countAchieved(achievements), achievements.length)} ·{" "}
+            {texts.earned(new Intl.NumberFormat(language).format(volts))}
+          </p>
+          <AchievementBoard>
+            {achievements
+              .filter(({ achievedAt }) => isShown(filter, achievedAt))
+              .map((details) => (
+                <HubAchievement key={details.achievement} details={details} />
+              ))}
+          </AchievementBoard>
           {games.map((game) => (
             <GameAchievements
               key={game.slug}
               game={game}
               volts={voltsPerGameAchievement}
+              filter={filter}
             />
           ))}
+          <p className="muted achievement-note">{texts.explanation}</p>
         </>
       )}
     </LoadedContent>
+  );
+}
+
+function AchievementBoard({ children }: { children: ReactNode[] }) {
+  const texts = useTexts(achievementTexts);
+  if (children.length === 0) {
+    return <p className="empty">{texts.nothing}</p>;
+  }
+  return <ul className="board achievements">{children}</ul>;
+}
+
+function HubAchievement({ details }: { details: AchievementDetails }) {
+  const texts = useTexts(achievementTexts);
+  const { achievement, volts, progress, target, achievedAt } = details;
+  const { name, how } = texts.descriptions[achievement];
+  return (
+    <Achievement
+      symbol={achievementSymbols[achievement]}
+      name={name}
+      description={how}
+      volts={volts}
+      achievedAt={achievedAt}
+    >
+      {!achievedAt && target > 1 && (
+        <p className="muted">
+          <progress value={progress} max={target} aria-label={name} />{" "}
+          {texts.progress(progress, target)}
+        </p>
+      )}
+    </Achievement>
   );
 }
 
@@ -79,73 +124,82 @@ function OwnAchievements() {
 function GameAchievements({
   game,
   volts,
+  filter,
 }: {
   game: PlayedGame;
   volts: number;
+  filter: Filter;
 }) {
   const texts = useTexts(achievementTexts);
   return (
     <section>
-      <h2>{texts.ofGame(game.name)}</h2>
+      <div className="heading">
+        <h2>{texts.ofGame(game.name)}</h2>
+      </div>
       <p className="muted">
         {texts.achieved(
-          game.achievements.filter(({ achievedAt }) => achievedAt).length,
+          countAchieved(game.achievements),
           game.achievements.length,
         )}
         {". "}
         {texts.gameExplanation(volts)}
       </p>
-      <ul className="achievements">
-        {game.achievements.map(({ id, name, description, achievedAt }) => (
-          <li key={id} className={achievedAt ? "panel achieved" : "panel"}>
-            <span className="symbol" aria-hidden="true">
-              {gameAchievementSymbol}
-            </span>
-            <div>
-              <h3>{name}</h3>
-              <p className="muted">{description}</p>
-              {achievedAt && (
-                <p>
-                  {texts.achievedOn}: <PointInTime instant={achievedAt} />
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <AchievementBoard>
+        {game.achievements
+          .filter(({ achievedAt }) => isShown(filter, achievedAt))
+          .map(({ id, name, description, achievedAt }) => (
+            <Achievement
+              key={id}
+              symbol={gameAchievementSymbol}
+              name={name}
+              description={description}
+              volts={volts}
+              achievedAt={achievedAt}
+            />
+          ))}
+      </AchievementBoard>
     </section>
   );
 }
 
-function AchievementCard({ details }: { details: AchievementDetails }) {
+function Achievement({
+  symbol,
+  name,
+  description,
+  volts,
+  achievedAt,
+  children,
+}: {
+  symbol: IconName;
+  name: string;
+  description: string;
+  volts: number;
+  achievedAt: string | undefined;
+  /** What is still missing. */
+  children?: ReactNode;
+}) {
   const texts = useTexts(achievementTexts);
-  const { achievement, volts, progress, target, achievedAt } = details;
-  const { name, how } = texts.descriptions[achievement];
   return (
-    <li className={achievedAt ? "panel achieved" : "panel"}>
-      <span className="symbol" aria-hidden="true">
-        {achievementSymbols[achievement]}
+    <li>
+      <span className={achievedAt ? "medal" : "medal locked"}>
+        <Icon name={achievedAt ? symbol : "lock"} />
       </span>
       <div>
         <h3>{name}</h3>
-        <p className="muted">{how}</p>
+        <p className="muted">{description}</p>
         {achievedAt ? (
-          <p>
+          <p className="muted">
             {texts.achievedOn}: <PointInTime instant={achievedAt} />
           </p>
         ) : (
-          target > 1 && (
-            <p>
-              <progress value={progress} max={target} aria-label={name} />{" "}
-              {texts.progress(progress, target)}
-            </p>
-          )
+          (children ?? <span className="visually-hidden">{texts.locked}</span>)
         )}
-        <p className="worth">
-          <Icon name="bolt" />
-          {texts.volts(String(volts))}
-        </p>
       </div>
+      <span className="end">
+        {achievedAt && <Icon name="check" />} <Icon name="bolt" />
+        {volts}
+        <span className="visually-hidden"> {texts.unit}</span>
+      </span>
     </li>
   );
 }
