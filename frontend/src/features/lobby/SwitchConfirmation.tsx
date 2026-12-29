@@ -12,6 +12,16 @@ export function SwitchConfirmation({
   onCancel: () => void;
 }) {
   const texts = useTexts(lobbyTexts);
+  const { lobbyToLeave } = lobbyEntry;
+
+  function describeQuestion(): string {
+    if (lobbyToLeave?.status !== "IN_GAME") return texts.switchQuestion;
+    // The hub ends the game together with the lobby.
+    return lobbyToLeave.members.some((member) => !member.you)
+      ? texts.switchQuestionInGame
+      : texts.switchQuestionAsLastInGame;
+  }
+
   return (
     <Confirmation
       confirmLabel={texts.switchLobby}
@@ -20,7 +30,7 @@ export function SwitchConfirmation({
       onConfirm={() => void lobbyEntry.enter({ mayLeaveCurrentLobby: true })}
       onCancel={onCancel}
     >
-      {texts.switchQuestion}
+      {describeQuestion()}
     </Confirmation>
   );
 }

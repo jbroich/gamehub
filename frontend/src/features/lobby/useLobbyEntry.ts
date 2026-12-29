@@ -1,8 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { HubError, type Csrf } from "../../api/hub";
+import {
+  findCurrentLobby,
+  HubError,
+  type Csrf,
+  type LobbyDetails,
+} from "../../api/hub";
 import { useAction } from "../../login/useAction";
+
+/**
+ * What the player would leave. The page itself may not know, for example if they
+ * are playing on another device. Not knowing it must not keep anybody from
+ * switching.
+ */
+async function findLobbyToLeave(): Promise<LobbyDetails | undefined> {
+  try {
+    return await findCurrentLobby();
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Gets the player into a lobby and then opens it. Only the hub knows whether
@@ -22,6 +40,7 @@ export function useLobbyEntry(
 ) {
   const { isRunning, error, run, clearError } = useAction();
   const [isAsking, setIsAsking] = useState(false);
+  const [lobbyToLeave, setLobbyToLeave] = useState<LobbyDetails>();
   const navigate = useNavigate();
 
   async function enter({ mayLeaveCurrentLobby = false } = {}) {
@@ -29,10 +48,13 @@ export function useLobbyEntry(
       try {
         await sendEntry(csrf, mayLeaveCurrentLobby);
       } catch (caughtError) {
-        setIsAsking(
+        const isInAnotherLobby =
           caughtError instanceof HubError &&
-            caughtError.code === "ALREADY_IN_LOBBY",
+          caughtError.code === "ALREADY_IN_LOBBY";
+        setLobbyToLeave(
+          isInAnotherLobby ? await findLobbyToLeave() : undefined,
         );
+        setIsAsking(isInAnotherLobby);
         throw caughtError;
       }
     });
@@ -43,6 +65,7 @@ export function useLobbyEntry(
 
   function reset() {
     setIsAsking(false);
+    setLobbyToLeave(undefined);
     clearError();
   }
 
@@ -50,6 +73,8 @@ export function useLobbyEntry(
     isRunning,
     /** Whether the player has to decide about the lobby they are in. */
     isAsking,
+    /** Only while asking, and only if the hub could tell. */
+    lobbyToLeave,
     error: isAsking ? undefined : error,
     enter,
     reset,

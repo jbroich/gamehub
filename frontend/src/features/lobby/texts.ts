@@ -18,6 +18,10 @@ export const lobbyTexts = defineTexts(
       "Du wurdest in eine Lobby eingeladen. Melde dich an, dann kommst du direkt hinein.",
     switchQuestion:
       "Du bist schon in einer anderen Lobby. Möchtest du sie verlassen?",
+    switchQuestionInGame:
+      "Du bist schon in einer anderen Lobby, und dort läuft gerade ein Spiel. Es geht weiter, solange noch jemand in der Lobby ist. Möchtest du die Lobby verlassen?",
+    switchQuestionAsLastInGame:
+      "Du bist schon in einer anderen Lobby, und dort läuft gerade ein Spiel. Außer dir ist niemand in der Lobby. Wenn du sie verlässt, endet das Spiel. Möchtest du sie trotzdem verlassen?",
     switchLobby: "Andere Lobby verlassen",
     stay: "In meiner Lobby bleiben",
     noLobby:
@@ -146,6 +150,10 @@ export const lobbyTexts = defineTexts(
       "You have been invited to a lobby. Log in and you get right into it.",
     switchQuestion:
       "You are already in another lobby. Do you want to leave it?",
+    switchQuestionInGame:
+      "You are already in another lobby, and a game is running there. It goes on as long as somebody is in the lobby. Do you want to leave the lobby?",
+    switchQuestionAsLastInGame:
+      "You are already in another lobby, and a game is running there. Nobody is in the lobby except you. If you leave it, the game ends. Do you want to leave it anyway?",
     switchLobby: "Leave the other lobby",
     stay: "Stay in my lobby",
     noLobby:

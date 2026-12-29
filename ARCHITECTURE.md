@@ -714,7 +714,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 
 - A game can only start when everyone is ready and the number of players fits the active version.
 - Members set their own ready status, nobody can do it for others. The host always counts as ready.
-- A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all.
+- A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all. Before that, the player learns whether a game is running in their current lobby and whether it ends when they leave.
 - The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
 - Whoever closes the page or loses the connection stays a member. The others see it after about 5 seconds, or after 15 if the network disappears without ending the connection.
 - Players can join while a game is running. They wait for the next session.

@@ -10,7 +10,7 @@ import {
   openPage,
   startHub,
 } from "../../test/hub";
-import { createLobbyDetails } from "../../test/lobbies";
+import { createLobbyDetails, createMember } from "../../test/lobbies";
 import { startLobbySocket } from "../../test/lobbySocket";
 
 const quiz: CatalogGame = {
@@ -165,6 +165,61 @@ describe("creating a lobby from the catalog", () => {
     expect(countCalls(hub, createCall)).toBe(1);
   });
 });
+
+describe("switching while a game is running", () => {
+  const onlyMia = [createMember("mia", { host: true, ready: true, you: true })];
+
+  async function askToSwitch(answerWithLobby: () => Response) {
+    const hub = startHubWithLobby();
+    requireConfirmation(hub, joinCall);
+    hub.answers["GET /me/lobby"] = answerWithLobby;
+    openPage("/join/ABCD2345");
+    return { hub, question: await screen.findByText(/in another lobby/) };
+  }
+
+  test("the last one learns that the game ends", async () => {
+    const { hub, question } = await askToSwitch(() =>
+      Response.json(
+        createLobbyDetails({ status: "IN_GAME", members: onlyMia }),
+      ),
+    );
+    expect(question).toHaveTextContent("If you leave it, the game ends.");
+    expect(question).toHaveFocus();
+
+    fireEvent.click(getButton("Leave the other lobby"));
+    await waitFor(() => expect(countCalls(hub, joinCall)).toBe(2));
+    expect(hub.bodies[joinCall]).toEqual({
+      inviteCode: "ABCD2345",
+      leaveCurrentLobby: true,
+    });
+  });
+
+  test("everyone else learns that the game goes on", async () => {
+    const { question } = await askToSwitch(() =>
+      Response.json(createLobbyDetails({ status: "IN_GAME" })),
+    );
+    expect(question).toHaveTextContent(
+      "It goes on as long as somebody is in the lobby.",
+    );
+    expect(question).not.toHaveTextContent("the game ends");
+  });
+
+  test("without a game, nothing is said about one", async () => {
+    const { question } = await askToSwitch(() =>
+      Response.json(createLobbyDetails({ members: onlyMia })),
+    );
+    expect(question).toHaveTextContent(
+      "You are already in another lobby. Do you want to leave it?",
+    );
+  });
+
+  test("the question appears even if the hub does not say more", async () => {
+    const { question } = await askToSwitch(failToConnect);
+    expect(question).toHaveTextContent("Do you want to leave it?");
+    expect(getButton("Leave the other lobby")).toBeEnabled();
+  });
+});
+
 describe("opening an invitation", () => {
   async function openInvitation() {
     fireEvent.click(await findButton("Open invitation"));
