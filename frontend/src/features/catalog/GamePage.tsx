@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { Ranks } from "../leaderboard/Ranks";
+import { OpenLobbyButton } from "../lobby/OpenLobbyButton";
 import { lobbyTexts } from "../lobby/texts";
 import "./catalog.css";
 import { catalogTexts } from "./texts";
@@ -65,12 +66,7 @@ function GameInformation({ game }: { game: CatalogGame }) {
         <p className={game.description ? "description" : "muted"}>
           {game.description || texts.noDescription}
         </p>
-        {login.state === "LOGGED_IN" && (
-          <Link className="button primary" to={`/lobby/new?game=${game.slug}`}>
-            {texts.newLobby}
-            <Icon name="arrow" />
-          </Link>
-        )}
+        {login.state === "LOGGED_IN" && <OpenLobbyButton game={game} />}
         {login.state === "LOGGED_OUT" && (
           <a className="button primary" href={loginUrl}>
             {lobby.logInToCreate}

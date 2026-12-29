@@ -78,20 +78,16 @@ test("two players meet, play a game and see the result in their lobby", async ({
   if (!(await isGamePublished(mia))) await publishGame(browser);
 
   await mia.goto(`/games/${game.id}`);
-  await mia.getByRole("link", { name: "Neue Lobby" }).click();
-  await mia.getByRole("button", { name: "Lobby erstellen" }).click();
+  await mia.getByRole("button", { name: `Lobby öffnen: ${game.name}` }).click();
   const switchLobby = mia.getByRole("button", {
     name: "Andere Lobby verlassen",
   });
-  const invite = mia.getByRole("button", {
-    name: "Freunde einladen",
-    exact: true,
-  });
-  await expect(invite.or(switchLobby)).toBeVisible();
+  // A new lobby starts with inviting others.
+  const inviteLinkField = mia.getByLabel("Einladungslink");
+  await expect(inviteLinkField.or(switchLobby)).toBeVisible();
   // From an earlier run that did not get to its end.
   if (await switchLobby.isVisible()) await switchLobby.click();
-  await invite.click();
-  const inviteLink = await mia.getByLabel("Einladungslink").inputValue();
+  const inviteLink = await inviteLinkField.inputValue();
   await mia.getByRole("button", { name: "Schließen" }).click();
 
   // Jonas is not logged in yet, but the link still leads into the lobby.

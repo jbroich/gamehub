@@ -112,7 +112,7 @@ describe("navigation", () => {
       // Everybody sees the same tabs.
       expect(readLinks(screen.getByRole("navigation"))).toEqual([
         "Games",
-        "Arena",
+        "Lobby",
         "Leaderboard",
         "Achievements",
         "Workshop",
@@ -136,11 +136,11 @@ describe("navigation", () => {
     expect(accountMenu.open).toBe(false);
   });
 
-  test("a new lobby belongs to the games, not to the arena", async () => {
+  test("a new lobby belongs to the games, not to the lobby", async () => {
     startHub();
     openPage("/lobby/new");
     expect(
-      await screen.findByRole("link", { name: "Arena" }),
+      await screen.findByRole("link", { name: "Lobby" }),
     ).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Games" })).toHaveAttribute(
       "aria-current",

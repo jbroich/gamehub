@@ -19,11 +19,11 @@ Requirement: Docker with Compose, on Windows Docker Desktop.
 docker compose up --wait
 ```
 
-| Service | Address | Credentials |
-|---|---|---|
-| PostgreSQL | `localhost:5432`, database `gamehub` | `gamehub` / `gamehub-local` |
-| Keycloak | http://localhost:8180 | `admin` / `admin-local` |
-| Traefik for game instances | `http://gs-<id>.play.localhost:8088` | |
+| Service                    | Address                              | Credentials                 |
+| -------------------------- | ------------------------------------ | --------------------------- |
+| PostgreSQL                 | `localhost:5432`, database `gamehub` | `gamehub` / `gamehub-local` |
+| Keycloak                   | http://localhost:8180                | `admin` / `admin-local`     |
+| Traefik for game instances | `http://gs-<id>.play.localhost:8088` |                             |
 
 Test users in the `gamehub` realm: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). The password is the username followed by `-local`, for example `mia-local`. All credentials are only valid locally, and the services are only reachable from your own machine.
 
@@ -38,7 +38,7 @@ Nobody can register. To create an account, log in as `admin`, open **Leute** and
 
 The hub is dark until you choose light mode in the menu of your account, or with
 the sun button in the header while you are logged out. The hub remembers your
-choice in this browser. The arena and the workshop are always dark, and so is the
+choice in this browser. The lobby and the workshop are always dark, and so is the
 Keycloak login page.
 
 `frontend/public/mascot.webp` is a still picture of the robot on the start page,
@@ -117,11 +117,11 @@ Without any configuration, the hub only loads public images of games. With an ac
 
 The hub gets the login through environment variables:
 
-| Variable | Contents |
-|---|---|
-| `GAMEHUB_REGISTRY_LOGINS_0_REGISTRY` | `ghcr.io` |
+| Variable                             | Contents            |
+| ------------------------------------ | ------------------- |
+| `GAMEHUB_REGISTRY_LOGINS_0_REGISTRY` | `ghcr.io`           |
 | `GAMEHUB_REGISTRY_LOGINS_0_USERNAME` | Name of the account |
-| `GAMEHUB_REGISTRY_LOGINS_0_PASSWORD` | Its token |
+| `GAMEHUB_REGISTRY_LOGINS_0_PASSWORD` | Its token           |
 
 The instances need it as well:
 

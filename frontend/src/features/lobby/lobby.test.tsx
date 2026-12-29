@@ -5,6 +5,7 @@ import type { LobbyDetails } from "../../api/hub";
 import {
   createEmptyAnswer,
   createProblem,
+  findButton,
   getButton,
   openPage,
   startHub,
@@ -158,17 +159,25 @@ describe("what everyone sees", () => {
     ).toBeInTheDocument();
   });
 
-  test("a player without a lobby learns how to get into one", async () => {
+  test("a player without a lobby can get into one right there", async () => {
     const hub = startHub();
     hub.answers["GET /me/lobby"] = () => createProblem(404, "NOT_IN_LOBBY");
+    hub.answers["GET /games"] = () =>
+      Response.json([
+        { slug: "quiz", name: "Quiz Battle", minPlayers: 2, maxPlayers: 8 },
+      ]);
     openPage("/");
-    fireEvent.click(await screen.findByRole("link", { name: "Arena" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Lobby" }));
     expect(
-      await screen.findByText(/You are not in a lobby at the moment/),
+      await screen.findByText(/You are not in a lobby right now/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "To the games" })).toHaveAttribute(
-      "href",
-      "/",
+    expect(getButton("Open invitation")).toBeInTheDocument();
+    fireEvent.click(await findButton("Create lobby"));
+    await waitFor(() =>
+      expect(hub.bodies["POST /lobbies"]).toEqual({
+        gameSlug: "quiz",
+        leaveCurrentLobby: false,
+      }),
     );
   });
 

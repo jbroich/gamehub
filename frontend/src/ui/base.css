@@ -1305,6 +1305,12 @@ textarea.code {
   --picture-size: 3.5rem;
 }
 
+.callable-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .callable-players ul {
   display: grid;
   gap: var(--space-2);
