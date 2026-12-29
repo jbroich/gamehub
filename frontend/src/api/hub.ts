@@ -410,8 +410,10 @@ export async function createLobby(
   csrf: Csrf,
   gameSlug: string,
   mayLeaveCurrentLobby: boolean,
+  privateLobby = false,
 ): Promise<void> {
   const creation: Schemas["LobbyCreation"] = {
+    ...(privateLobby ? { privateLobby: true } : {}),
     gameSlug,
     leaveCurrentLobby: mayLeaveCurrentLobby,
   };

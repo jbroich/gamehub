@@ -90,7 +90,14 @@ describe("navigation", () => {
   test.each([
     {
       roles: ["PLAYER"],
-      links: ["Games", "Favorites", "Lobby", "Leaderboard"],
+      links: [
+        "Games",
+        "Favorites",
+        "Lobby",
+        "Leaderboard",
+        "Achievements",
+        "Workshop",
+      ],
     },
     {
       roles: ["PLAYER", "DEVELOPER"],

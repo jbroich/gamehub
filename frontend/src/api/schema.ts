@@ -1115,6 +1115,7 @@ export interface components {
         LobbyCreation: {
             gameSlug: string;
             leaveCurrentLobby?: boolean;
+            privateLobby?: boolean;
         };
         LobbyDetails: {
             game: components["schemas"]["LobbyGame"];

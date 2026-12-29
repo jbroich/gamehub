@@ -63,34 +63,32 @@ export function Playroom() {
             <Icon name="palette" />
           </button>
           {customizing && (
-            <>
-              <div className="finishes" role="group" aria-label={texts.finish}>
-                {(Object.keys(finishes) as Finish[]).map((color) => (
-                  <button
-                    type="button"
-                    className={color}
-                    key={color}
-                    aria-pressed={finish === color}
-                    aria-label={texts.finishes[color]}
-                    title={texts.finishes[color]}
-                    onClick={() => {
-                      scene.current?.setFinish(finishes[color]);
-                      setFinish(color);
-                    }}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-label={texts.spin}
-                title={texts.spin}
-                onClick={() => scene.current?.spin()}
-              >
-                <Icon name="spin" />
-                360°
-              </button>
-            </>
+            <div className="finishes" role="group" aria-label={texts.finish}>
+              {(Object.keys(finishes) as Finish[]).map((color) => (
+                <button
+                  type="button"
+                  className={color}
+                  key={color}
+                  aria-pressed={finish === color}
+                  aria-label={texts.finishes[color]}
+                  title={texts.finishes[color]}
+                  onClick={() => {
+                    scene.current?.setFinish(finishes[color]);
+                    setFinish(color);
+                  }}
+                />
+              ))}
+            </div>
           )}
+          <button
+            type="button"
+            aria-label={texts.spin}
+            title={texts.spin}
+            onClick={() => scene.current?.spin()}
+          >
+            <Icon name="spin" />
+            360°
+          </button>
           <button
             type="button"
             className="pause"

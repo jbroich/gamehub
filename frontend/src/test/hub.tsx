@@ -54,6 +54,7 @@ export function startHub({
     },
     "GET /me/online-visibility": () => Response.json({ visible: true }),
     "GET /lobbies": () => Response.json([]),
+    "GET /me/lobby": () => createProblem(404, "NOT_IN_LOBBY"),
     "GET /me/look": () => Response.json({}),
     "GET /leaderboard/me": () => Response.json({ hidden: false }),
     "DELETE /me": () => {

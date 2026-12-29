@@ -270,7 +270,7 @@
   color: var(--color-text-muted);
 }
 .tiles.catalog {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(var(--space-4), 1.5vw, var(--space-6));
 }
 .catalog li {
@@ -627,5 +627,349 @@
   }
   .cartridge-link .game-image {
     width: 2rem;
+  }
+}
+
+body:has(.arcade-sky, article.game, .leaderboard, .volts) {
+  background: var(--arcade-bg);
+}
+body:has(.arcade-sky, article.game, .leaderboard, .volts) .header nav a {
+  font: italic 800 1.25rem/1.1 var(--race-font);
+  text-transform: uppercase;
+  transform: skew(-8deg);
+  border-radius: 0;
+}
+body:has(.arcade-sky, article.game, .leaderboard, .volts)
+  .header
+  nav
+  a[aria-current="page"] {
+  box-shadow: inset 0 -4px var(--arcade-active);
+}
+@media (width>=60rem) {
+  body:has(.arcade-sky, article.game, .leaderboard, .volts) .header nav {
+    width: auto;
+    order: 0;
+  }
+  body:has(.arcade-sky, article.game, .leaderboard, .volts) .header .account {
+    order: 1;
+  }
+}
+.sky.arcade-sky {
+  background: var(--race-panel);
+  color: var(--race-light);
+  border-radius: 0;
+  border: 1px solid var(--race-edge);
+  min-height: clamp(22rem, 31vw, 30rem);
+  padding: var(--space-8) 4%;
+}
+:root .sky.arcade-sky::before {
+  inset: 0;
+  background: url("/arcade-city.svg") right center/cover;
+  mask-image: none;
+}
+.sky.arcade-sky::after {
+  background: var(--arcade-tint);
+}
+.arcade-sky .headline {
+  max-width: 60%;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.arcade-sky .playroom canvas,
+.arcade-sky .playroom:not(.live)::after {
+  left: 58%;
+  width: 38%;
+  top: 0;
+  height: 100%;
+}
+.arcade-sky .greet {
+  font-size: clamp(2rem, 4.35vw, 4.8rem);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  color: var(--race-light);
+  margin-bottom: var(--space-5);
+}
+.arcade-sky .headline > h2,
+.home-lobby h2,
+.arcade-sky .pick h2 {
+  font-size: clamp(1.35rem, 2.4vw, 2.75rem);
+  letter-spacing: -0.035em;
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--race-light);
+}
+.home-lobby strong,
+.arcade-sky .headline em {
+  color: var(--race-mint);
+}
+.home-lobby strong {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+}
+.home-lobby strong:before {
+  content: "●";
+  margin-right: var(--space-2);
+}
+.home-lobby .pictures {
+  display: flex;
+}
+.home-lobby .row {
+  margin-bottom: var(--space-4);
+}
+.arcade-sky .calls {
+  position: static;
+  inset: auto;
+  max-width: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.arcade-sky .calls > button,
+.arcade-sky .calls > a,
+.arcade-sky .home-lobby .button,
+.game button.primary,
+.game-picker button.primary,
+.volts a.arcade-action,
+.leaderboard .periods button {
+  background: var(--race-yellow);
+  color: var(--race-midnight);
+  border-radius: 0;
+  border: 0;
+  transform: skew(-9deg);
+  font: italic 800 1.16rem/1.1 var(--race-font);
+  text-transform: uppercase;
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--space-12);
+  width: auto;
+  flex: none;
+}
+.arcade-sky .calls > button:not(:first-child),
+.arcade-sky .calls > .roll,
+.arcade-sky .calls > .open-invitation {
+  background: var(--race-light);
+  color: var(--race-midnight);
+}
+.arcade-sky .calls > button:hover,
+.arcade-sky .calls > a:hover,
+.arcade-sky .home-lobby .button:hover,
+.game button.primary:hover,
+.volts a.arcade-action:hover {
+  background: var(--race-mint);
+  color: var(--race-midnight);
+}
+.arcade-sky .game-picker {
+  color: var(--color-text);
+  pointer-events: auto;
+}
+.game-picker .row {
+  justify-content: space-between;
+}
+.game-picker .game-image {
+  width: 100%;
+  max-height: 25vh;
+  object-fit: cover;
+}
+.game-picker select {
+  width: 100%;
+}
+.game-picker button[aria-pressed="true"],
+.leaderboard .periods button[aria-pressed="true"] {
+  background: var(--race-purple);
+  color: var(--race-light);
+}
+.private-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.catalog-tools h1,
+article.game h1,
+main:has(.volts, .leaderboard) > h1,
+.game-picker h2 {
+  font: italic 900 clamp(2.2rem, 3.8vw, 4rem)/1.04 var(--race-font);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--arcade-ink);
+}
+.catalog-tools h1::before,
+main:has(.volts, .leaderboard) > h1::before {
+  content: "//";
+  color: var(--arcade-active);
+  margin-right: var(--space-3);
+}
+.tiles.catalog li,
+.tiles.catalog .tile,
+.tiles.catalog .game-image,
+article.game .game-image,
+main .leaderboard,
+main .volts,
+.achievements li {
+  border-radius: 0;
+}
+.tiles.catalog .tile,
+main .volts,
+.achievements li,
+main .leaderboard {
+  background: var(--arcade-surface);
+  border-bottom: 3px solid var(--arcade-active);
+}
+.tiles.catalog .tile-info h2,
+.achievements h3 {
+  font: italic 800 clamp(1.2rem, 2vw, 2rem)/1.1 var(--race-font);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  color: var(--arcade-ink);
+}
+.top-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--space-1);
+  margin: var(--space-5) var(--space-4);
+}
+.top-three .lane-scene {
+  min-height: 20rem;
+}
+.top-three .lane-name {
+  font-size: clamp(1.25rem, 12cqw, 3rem);
+}
+.top-three .lane:first-child .badge {
+  background: var(--race-yellow);
+  color: var(--race-midnight);
+}
+.volts a.arcade-action {
+  float: right;
+  gap: var(--space-2);
+}
+@media (width<48rem) {
+  .arcade-sky .headline {
+    padding: var(--space-10) 0 0;
+    max-width: 100%;
+    pointer-events: auto;
+  }
+  .arcade-sky .greet,
+  .arcade-sky .headline > h2,
+  .home-lobby h2,
+  .arcade-sky .pick {
+    max-width: 53%;
+  }
+  .arcade-sky .playroom canvas,
+  .arcade-sky .playroom:not(.live)::after {
+    top: 0;
+    left: 53%;
+    width: 47%;
+    height: 65%;
+  }
+  .arcade-sky .scene-controls {
+    top: var(--space-2);
+    left: var(--space-2);
+    right: auto;
+    bottom: auto;
+  }
+  .arcade-sky .headline {
+    pointer-events: none;
+  }
+  .arcade-sky .headline :is(button, a, dialog, input, select) {
+    pointer-events: auto;
+  }
+  .arcade-sky .calls > button,
+  .arcade-sky .calls > a,
+  .arcade-sky .home-lobby .button {
+    font-size: 1rem;
+    padding: var(--space-2);
+    min-height: 2.6rem;
+  }
+  .arcade-sky .calls {
+    margin-top: var(--space-3);
+  }
+  .sky.arcade-sky {
+    padding: var(--space-4);
+    margin: 0;
+  }
+  .arcade-sky .greet {
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+  }
+  .top-three {
+    margin: var(--space-4) 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .top-three .lane {
+    transform: skew(-3deg);
+  }
+  .top-three .lane-scene {
+    min-height: 13rem;
+  }
+  .top-three .lane-name {
+    font-size: 1rem;
+  }
+  .top-three .lane-caption {
+    padding-inline: var(--space-1);
+  }
+  .top-three .badge,
+  .top-three .player-title {
+    font-size: 0.875rem;
+  }
+  body:has(.arcade-sky, article.game, .leaderboard, .volts) .header nav a {
+    font-size: 1rem;
+  }
+}
+
+main .leaderboard {
+  max-width: 64rem;
+}
+.header .arcade-nav a {
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+@media (width<78rem) {
+  .header:has(.arcade-nav) {
+    column-gap: var(--space-4);
+    padding-inline: var(--space-5);
+  }
+  .header .arcade-nav a {
+    font-size: 1.05rem;
+  }
+  .header .arcade-nav svg {
+    display: none;
+  }
+}
+@media (width<60rem) {
+  .header .arcade-nav {
+    display: flex;
+    order: 3;
+    justify-content: center;
+    flex-basis: 100%;
+  }
+}
+@media (width<38rem) {
+  .header .arcade-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .header .arcade-nav a {
+    justify-content: center;
+    padding-block: var(--space-1);
+    min-height: 2rem;
+  }
+  .volts a.arcade-action {
+    float: none;
+    margin-bottom: var(--space-3);
+  }
+  .top-three .podium-points {
+    display: none;
+  }
+  .top-three .lane-badges .badge {
+    font-size: 1rem;
+  }
+  .ranked-player {
+    flex-direction: column;
+    align-items: start;
+  }
+  .ranked-player .player-title {
+    font-size: 0.75rem;
+  }
+  .arcade-sky .home-lobby .pictures {
+    max-width: 65%;
+    flex-wrap: wrap;
   }
 }

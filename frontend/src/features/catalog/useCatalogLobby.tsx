@@ -9,14 +9,16 @@ import { lobbyTexts } from "../lobby/texts";
  * if a different suggestion is shown while the server is responding. */
 export function useCatalogLobby() {
   const gameSlug = useRef("");
+  const privateLobby = useRef(false);
   const lobby = useTexts(lobbyTexts);
   const entry = useLobbyEntry((csrf, mayLeave) =>
-    createLobby(csrf, gameSlug.current, mayLeave),
+    createLobby(csrf, gameSlug.current, mayLeave, privateLobby.current),
   );
   const { isRunning, isAsking } = entry;
-  function startLobby(slug: string) {
+  function startLobby(slug: string, isPrivate = false) {
     if (isRunning || isAsking) return;
     gameSlug.current = slug;
+    privateLobby.current = isPrivate;
     void entry.enter();
   }
   const feedback = <LobbyEntryDialog title={lobby.create} lobbyEntry={entry} />;

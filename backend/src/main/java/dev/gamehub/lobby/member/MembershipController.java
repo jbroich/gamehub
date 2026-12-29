@@ -27,7 +27,10 @@ class MembershipController {
     }
 
     /** @param leaveCurrentLobby null is the same as false */
-    record LobbyCreation(String gameSlug, @Nullable Boolean leaveCurrentLobby) {}
+    record LobbyCreation(
+            String gameSlug,
+            @Nullable Boolean leaveCurrentLobby,
+            @Nullable Boolean privateLobby) {}
 
     /** @param leaveCurrentLobby null is the same as false */
     record LobbyEntry(String inviteCode, @Nullable Boolean leaveCurrentLobby) {}
@@ -41,7 +44,11 @@ class MembershipController {
     @ResponseStatus(HttpStatus.CREATED)
     LobbyDetails createLobby(Authentication authentication, @RequestBody LobbyCreation lobbyCreation) {
         var mayLeaveCurrentLobby = Boolean.TRUE.equals(lobbyCreation.leaveCurrentLobby());
-        return membershipService.createLobby(authentication.getName(), lobbyCreation.gameSlug(), mayLeaveCurrentLobby);
+        return membershipService.createLobby(
+                authentication.getName(),
+                lobbyCreation.gameSlug(),
+                mayLeaveCurrentLobby,
+                Boolean.TRUE.equals(lobbyCreation.privateLobby()));
     }
 
     @PostMapping(path = "/lobbies/join", produces = MediaType.APPLICATION_JSON_VALUE)

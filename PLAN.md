@@ -375,16 +375,16 @@ In the suggested order, to be broken down after acceptance:
 
 ### 9.6 Joining (S), after 9.2
 
-- [ ] Join ready with an opt-out and support direct invitation links for signed-in players.
+- [x] Join ready with an opt-out and support direct invitation links for signed-in players.
 
 ### 9.7 Player profiles (M), after 9.5
 
-- [ ] Let players choose whether to share their look, favourite game and selected achievements.
+- [x] Let players choose whether to share their look, favourite game and selected achievements.
 
 ### 9.8 Other screens (L), after 9.2
 
-- [ ] Apply arcade typography, buttons and portraits to home, game details, rankings and achievements in both themes. Keep the rotating robot on home only.
-- [ ] Feature the top three in rankings. Keep administrative and account pages restrained.
+- [x] Apply arcade typography, buttons and portraits to home, game details, rankings and achievements in both themes. Keep the rotating robot on home only.
+- [x] Feature the top three in rankings. Keep administrative and account pages restrained.
 
 ## Progress
 
@@ -400,4 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | In progress: backgrounds tested, lobby tested, entry effects tested, results tested, workshop tested, default readiness and opt-in profiles under test |
+| 9 | Implemented in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |

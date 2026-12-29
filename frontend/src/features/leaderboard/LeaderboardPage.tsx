@@ -10,6 +10,7 @@ import { useLanguage, useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { PlayerLane } from "../shop/PlayerLane";
 import { PlayerName, PlayerPicture, PlayerTitle } from "../shop/PlayerLook";
 import { leaderboardTexts } from "./texts";
 
@@ -96,45 +97,65 @@ function Entries({ entries }: { entries: Leaderboard["entries"] }) {
     );
   }
   return (
-    <table aria-label={texts.title}>
-      <thead>
-        <tr>
-          <th scope="col">{texts.rank}</th>
-          <th scope="col">{texts.player}</th>
-          <th scope="col" className="number">
-            {texts.points}
-          </th>
-          <th scope="col" className="number">
-            {texts.wins}
-          </th>
-          <th scope="col" className="number">
-            {texts.sessions}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((entry, index) => (
-          // Two players can have the same name, and nothing moves.
-          <tr key={index} className={entry.you ? "you" : undefined}>
-            <td>{entry.rank}.</td>
-            <th scope="row">
-              <div className="ranked-player">
-                <PlayerPicture look={entry.look} />
-                <div>
-                  <PlayerName name={entry.displayName} look={entry.look} />
-                  {entry.you && ` (${texts.you})`}
-                  <PlayerTitle look={entry.look} />
-                </div>
-              </div>
-            </th>
-            <td className="number">
-              <strong>{numbers.format(entry.points)}</strong>
-            </td>
-            <td className="number">{numbers.format(entry.wins)}</td>
-            <td className="number">{numbers.format(entry.sessions)}</td>
-          </tr>
+    <>
+      <div className="top-three">
+        {entries.slice(0, 3).map((entry, index) => (
+          <PlayerLane
+            key={index}
+            name={entry.displayName}
+            look={entry.look}
+            badges={
+              <span className="badge">
+                {entry.rank}.{" "}
+                <span className="podium-points">
+                  {" "}
+                  · {numbers.format(entry.points)} {texts.points}
+                </span>
+              </span>
+            }
+          />
         ))}
-      </tbody>
-    </table>
+      </div>
+      <table aria-label={texts.title}>
+        <thead>
+          <tr>
+            <th scope="col">{texts.rank}</th>
+            <th scope="col">{texts.player}</th>
+            <th scope="col" className="number">
+              {texts.points}
+            </th>
+            <th scope="col" className="number">
+              {texts.wins}
+            </th>
+            <th scope="col" className="number">
+              {texts.sessions}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry, index) => (
+            // Two players can have the same name, and nothing moves.
+            <tr key={index} className={entry.you ? "you" : undefined}>
+              <td>{entry.rank}.</td>
+              <th scope="row">
+                <div className="ranked-player">
+                  <PlayerPicture look={entry.look} />
+                  <div>
+                    <PlayerName name={entry.displayName} look={entry.look} />
+                    {entry.you && ` (${texts.you})`}
+                    <PlayerTitle look={entry.look} />
+                  </div>
+                </div>
+              </th>
+              <td className="number">
+                <strong>{numbers.format(entry.points)}</strong>
+              </td>
+              <td className="number">{numbers.format(entry.wins)}</td>
+              <td className="number">{numbers.format(entry.sessions)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
