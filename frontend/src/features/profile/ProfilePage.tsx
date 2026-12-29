@@ -17,6 +17,7 @@ import { commonTexts } from "../../ui/texts";
 import { PushChoice } from "../calls/PushChoice";
 import { OnlineVisibility } from "../calls/OnlineVisibility";
 import { VisibilityChoice } from "../leaderboard/VisibilityChoice";
+import { ShowcaseSettings } from "./Showcase";
 import { profileTexts } from "./texts";
 
 export function ProfilePage({
@@ -36,6 +37,7 @@ export function ProfilePage({
             <PushChoice />
             <OnlineVisibility />
             <VisibilityChoice />
+            <ShowcaseSettings />
             <DeleteAccount leaveTo={leaveTo} />
           </div>
         )}

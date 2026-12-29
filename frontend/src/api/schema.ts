@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOwnShowcase"];
+        put: operations["chooseShowcase"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/password-resets/check": {
         parameters: {
             query?: never;
@@ -862,6 +878,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getShowcase"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1279,6 +1311,16 @@ export interface components {
             balance: number;
             items: components["schemas"]["ItemDetails"][];
             look: components["schemas"]["Look"];
+        };
+        Showcase: {
+            achievements: ("FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS")[];
+            favoriteGame?: string;
+            look?: components["schemas"]["Look"];
+        };
+        ShowcaseChoice: {
+            achievements: ("FIRST_SESSION" | "FIRST_WIN" | "THREE_WINS_IN_A_ROW" | "FIVE_WINS_IN_A_ROW" | "BIG_WIN" | "THREE_GAMES_PLAYED" | "THREE_GAMES_WON" | "FIVE_TIMES_SECOND" | "TWENTY_FIVE_SESSIONS" | "HUNDRED_SESSIONS")[];
+            favoriteGame?: string;
+            shareLook: boolean;
         };
         StartedSession: {
             /** Format: uuid */
@@ -2636,6 +2678,48 @@ export interface operations {
             };
         };
     };
+    getOwnShowcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Showcase"];
+                };
+            };
+        };
+    };
+    chooseShowcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowcaseChoice"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     checkReset: {
         parameters: {
             query?: never;
@@ -2679,6 +2763,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getShowcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Showcase"];
+                };
             };
         };
     };

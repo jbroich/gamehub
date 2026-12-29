@@ -166,6 +166,37 @@ class ShopTest extends SessionTest {
     }
 
     @Test
+    void onlySelectedDetailsAreSharedAndCanBeWithdrawn() {
+        var path = "/api/v1/players/" + getOwnUserId(getLobby(mia, lobby)) + "/showcase";
+        var ownPath = "/api/v1/me/showcase";
+        var empty = "{\"achievements\":[]}";
+        var clearChoice = "{\"shareLook\":false,\"achievements\":[]}";
+        var visitor = openBrowser();
+        assertThat(visitor.callApi(path).status()).isEqualTo(401);
+        assertThat(visitor.callApi(ownPath).status()).isEqualTo(401);
+        assertThat(visitor.callApi("PUT", ownPath, clearChoice).status()).isIn(401, 403);
+        assertThat(jonas.callApi(path).body()).isEqualTo(empty);
+        assertThat(mia.callApi("PUT", ownPath, "{\"shareLook\":false,\"achievements\":[\"BIG_WIN\"]}")
+                        .getCode())
+                .isEqualTo("ACHIEVEMENT_INVALID");
+        var choice = toJson(java.util.Map.of(
+                "shareLook",
+                true,
+                "favoriteGame",
+                lobby.path("game").path("slug").asString(),
+                "achievements",
+                List.of("FIRST_WIN")));
+        assertThat(mia.callApi("PUT", ownPath, choice).status()).isEqualTo(204);
+        var shared = jonas.callApi(path).parseJson();
+        assertThat(shared.has("look")).isTrue();
+        assertThat(shared.path("favoriteGame")).isEqualTo(lobby.path("game").path("slug"));
+        assertThat(shared.path("achievements").get(0).asString()).isEqualTo("FIRST_WIN");
+        assertThat(jonas.callApi(ownPath).body()).isEqualTo(empty);
+        assertThat(mia.callApi("PUT", ownPath, clearChoice).status()).isEqualTo(204);
+        assertThat(jonas.callApi(path).body()).isEqualTo(empty);
+    }
+
+    @Test
     void visitorsHaveNoShop() {
         var visitor = openBrowser();
         for (var path : List.of("/api/v1/me/shop", "/api/v1/me/look", "/api/v1/looks?userIds=" + UUID.randomUUID())) {

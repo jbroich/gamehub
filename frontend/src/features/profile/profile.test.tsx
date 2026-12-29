@@ -109,3 +109,25 @@ test.each([
   ).not.toBeInTheDocument();
   expect(leaveTo).not.toHaveBeenCalled();
 });
+
+test("a player can publish just one earned achievement", async () => {
+  const hub = startHub();
+  hub.answers["GET /me/showcase"] = () => Response.json({ achievements: [] });
+  hub.answers["GET /me/achievements"] = () =>
+    Response.json({
+      achievements: [
+        { achievement: "FIRST_WIN", achievedAt: "2026-01-02T10:00:00Z" },
+        { achievement: "BIG_WIN" },
+      ],
+    });
+  hub.answers["PUT /me/showcase"] = () => new Response(null, { status: 204 });
+  openPage("/profile");
+  fireEvent.click(await findButton("My player card"));
+  fireEvent.click(await screen.findByLabelText("First win"));
+  fireEvent.click(getButton("Save player card"));
+  expect(await screen.findByText("Player card saved")).toBeInTheDocument();
+  expect(hub.bodies["PUT /me/showcase"]).toEqual({
+    shareLook: false,
+    achievements: ["FIRST_WIN"],
+  });
+});

@@ -12,6 +12,7 @@ import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Icon } from "../../ui/Icon";
 import { Confirmation } from "../../ui/Confirmation";
+import { PlayerCard } from "../profile/Showcase";
 import { PlayerLane } from "../shop/PlayerLane";
 import { lobbyTexts } from "./texts";
 
@@ -139,6 +140,13 @@ function MemberDescription({
   const texts = useTexts(lobbyTexts);
   return (
     <PlayerLane
+      nameAction={
+        <PlayerCard
+          userId={member.userId}
+          name={member.displayName}
+          look={look}
+        />
+      }
       name={member.displayName}
       look={look}
       badges={

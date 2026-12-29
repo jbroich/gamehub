@@ -12,11 +12,13 @@ export function PlayerLane({
   look,
   badges,
   children,
+  nameAction,
 }: {
   name: string;
   look?: Look;
   badges?: ReactNode;
   children?: ReactNode;
+  nameAction?: ReactNode;
 }) {
   return (
     <div className="lane" data-frame={look?.frame}>
@@ -32,7 +34,7 @@ export function PlayerLane({
               name.length > 14 ? "long" : name.length > 7 ? "medium" : "short"
             }
           >
-            <PlayerName name={name} look={look} />
+            {nameAction ?? <PlayerName name={name} look={look} />}
           </span>{" "}
           <PlayerTitle look={look} />{" "}
           {badges && <span className="lane-badges">{badges}</span>}

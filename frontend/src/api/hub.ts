@@ -607,3 +607,20 @@ export async function createGameEntry(
   const answer = await callHub("POST", `/sessions/${sessionId}/ticket`, csrf);
   return ((await answer.json()) as Schemas["GameEntry"]).address;
 }
+
+export type Showcase = Schemas["Showcase"];
+export type ShowcaseChoice = Schemas["ShowcaseChoice"];
+
+export function getShowcase(userId?: string): Promise<Showcase> {
+  return readFromHub(
+    userId
+      ? "/players/" + encodeURIComponent(userId) + "/showcase"
+      : "/me/showcase",
+  );
+}
+export async function chooseShowcase(
+  csrf: Csrf,
+  choice: ShowcaseChoice,
+): Promise<void> {
+  await callHub("PUT", "/me/showcase", csrf, choice);
+}
