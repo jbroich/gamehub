@@ -2,48 +2,44 @@ import { defineTexts } from "../../i18n/language";
 
 export const catalogTexts = defineTexts(
   {
-    hello: (name: string, hour: number) =>
-      (hour < 5 || hour >= 18
+    greeting: (hour: number): string =>
+      hour < 5 || hour >= 18
         ? "Guten Abend"
         : hour < 11
           ? "Guten Morgen"
-          : "Hallo") +
-      ", " +
-      name +
-      "!",
+          : "Hallo",
     yourLobby: "Deine Lobby",
+    waiting: (names: string[]) =>
+      names.length === 0
+        ? "Hol dir Mitspieler dazu"
+        : names.length === 1
+          ? `${names[0]} wartet auf dich`
+          : `${names.length} Mitspieler warten auf dich`,
     newLobby: "Neue Lobby",
-    returnLobby: "Zur Lobby",
-    isPrivate: "Nur mit Einladung",
-    pickGame: "Spiel auswählen",
-    openLobby: "Öffentlich",
-    invites: "Du kannst nach dem Erstellen direkt Mitspieler einladen.",
+    toLobby: "Zur Lobby",
     welcome: "Willkommen im GameHub",
-    question: "Was spielen",
-    highlight: "wir?",
-
-    createFor: (name: string) => `Lobby für ${name} erstellen`,
+    question: "Was spielen wir?",
     enter: "Jetzt mitspielen",
+    turnLeft: "Roboter nach links drehen",
+    turnRight: "Roboter nach rechts drehen",
+
+    // A new lobby
+    pickGame: "Spiel auswählen",
+    whoMayJoin: "Wer darf beitreten?",
+    openLobby: "Öffentlich",
+    openLobbyHint: "Alle im GameHub können mitspielen.",
+    privateLobby: "Privat",
+    privateLobbyHint: "Nur mit Link oder Einladung.",
+    friends: "Freunde einladen",
+    friendsHint:
+      "Sobald die Lobby offen ist, siehst du, wer gerade online ist, und kannst alle mit einem Klick einladen.",
+    roomFor: (max: number) => `Platz für ${max} Spieler`,
+
+    // All games
     refresh: "Aktualisieren",
     refreshing: "Wird geladen …",
-    finishes: {
-      violet: "Violett",
-      coral: "Koralle",
-      aqua: "Türkis",
-      blue: "Blau",
-    },
-    finish: "Farbe des Roboters",
+    find: "Suchen",
     random: "Überrasch mich",
-    again: "Nochmal würfeln",
-    previous: "Vorheriges Spiel",
-    next: "Nächstes Spiel",
-    close: "Auswahl schließen",
-    open: "Zum Spiel",
-    spin: "Figur drehen",
-    pause: "Animation anhalten",
-    resume: "Animation fortsetzen",
-    controls:
-      "Figur ziehen oder mit den Pfeiltasten drehen. Mit Eingabe zurücksetzen.",
     search: "Spiele suchen",
     group: "Spieleranzahl",
     favorites: "Favoriten",
@@ -55,56 +51,50 @@ export const catalogTexts = defineTexts(
     empty: "Noch gibt es hier keine Spiele. Schau bald wieder vorbei!",
     by: (developerName: string) => `von ${developerName}`,
     players: (min: number, max: number) =>
-      min === max ? `${min} Spieler` : `${min} bis ${max} Spieler`,
-    version: "Version",
-    playerCount: "Spieler",
-    developer: "Entwickler",
-    back: "Alle Spiele",
+      min === max ? `${min} Spieler` : `${min}–${max} Spieler`,
+    version: (version: string) => `Version ${version}`,
+    allGames: "Alle Spiele",
+    topThree: "Top 3 in diesem Monat",
+    toLeaderboard: "Rangliste",
     noDescription: "Der Entwickler hat noch keine Beschreibung geschrieben.",
   },
   {
-    hello: (name: string, hour: number) =>
-      (hour < 5 || hour >= 18
+    greeting: (hour: number): string =>
+      hour < 5 || hour >= 18
         ? "Good evening"
         : hour < 12
           ? "Good morning"
-          : "Hello") +
-      ", " +
-      name +
-      "!",
+          : "Hello",
     yourLobby: "Your lobby",
+    waiting: (names: string[]) =>
+      names.length === 0
+        ? "Get some players to join you"
+        : names.length === 1
+          ? `${names[0]} is waiting for you`
+          : `${names.length} players are waiting for you`,
     newLobby: "New lobby",
-    returnLobby: "To the lobby",
-    isPrivate: "Invite only",
-    pickGame: "Choose a game",
-    openLobby: "Public",
-    invites: "Invite players as soon as the lobby opens.",
+    toLobby: "To the lobby",
     welcome: "Welcome to GameHub",
-    question: "What shall we",
-    highlight: "play?",
-
-    createFor: (name: string) => `Create lobby for ${name}`,
+    question: "What shall we play?",
     enter: "Join the fun",
+    turnLeft: "Turn the robot to the left",
+    turnRight: "Turn the robot to the right",
+
+    pickGame: "Choose a game",
+    whoMayJoin: "Who may join?",
+    openLobby: "Public",
+    openLobbyHint: "Everybody in the GameHub can join.",
+    privateLobby: "Private",
+    privateLobbyHint: "Only with the link or an invitation.",
+    friends: "Invite friends",
+    friendsHint:
+      "As soon as the lobby is open, you see who is online and can invite everybody with one click.",
+    roomFor: (max: number) => `Room for ${max} players`,
+
     refresh: "Refresh",
     refreshing: "Refreshing…",
-    finishes: {
-      violet: "Violet",
-      coral: "Coral",
-      aqua: "Turquoise",
-      blue: "Blue",
-    },
-    finish: "Robot color",
+    find: "Search",
     random: "Surprise me",
-    again: "Roll again",
-    previous: "Previous game",
-    next: "Next game",
-    close: "Close selection",
-    open: "View game",
-    spin: "Spin the toy",
-    pause: "Pause animation",
-    resume: "Resume animation",
-    controls:
-      "Drag the toy or use the arrow keys to turn it. Press Enter to reset.",
     search: "Search games",
     group: "Group size",
     favorites: "Favorites",
@@ -120,11 +110,11 @@ export const catalogTexts = defineTexts(
         ? min === 1
           ? "1 player"
           : `${min} players`
-        : `${min} to ${max} players`,
-    version: "Version",
-    playerCount: "Players",
-    developer: "Developer",
-    back: "All games",
+        : `${min}–${max} players`,
+    version: (version: string) => `Version ${version}`,
+    allGames: "All games",
+    topThree: "Top 3 this month",
+    toLeaderboard: "Leaderboard",
     noDescription: "The developer has not written a description yet.",
   },
 );

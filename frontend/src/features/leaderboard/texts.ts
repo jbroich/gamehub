@@ -5,9 +5,10 @@ export const leaderboardTexts = defineTexts(
     title: "Rangliste",
     explanation:
       "Für jeden Mitspieler, den du in einer Runde schlägst, bekommst du einen Punkt.",
+    podium: "Die besten drei",
     period: "Zeitraum",
-    MONTH: "Dieser Monat",
-    ALL: "Insgesamt",
+    MONTH: "Diesen Monat",
+    ALL: "Gesamt",
     game: "Spiel",
     allGames: "Alle Spiele",
     rank: "Platz",
@@ -27,6 +28,7 @@ export const leaderboardTexts = defineTexts(
   {
     title: "Leaderboard",
     explanation: "You get a point for every player you beat in a session.",
+    podium: "The best three",
     period: "Period",
     MONTH: "This month",
     ALL: "All time",

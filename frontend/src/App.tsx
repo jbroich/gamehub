@@ -4,6 +4,7 @@ import { AchievementsPage } from "./features/achievements/AchievementsPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { CatalogPage } from "./features/catalog/CatalogPage";
 import { GamePage } from "./features/catalog/GamePage";
+import { NewLobbyPage } from "./features/catalog/NewLobbyPage";
 import { PasswordPage } from "./features/accounts/PasswordPage";
 import { DeveloperGamePage } from "./features/developer/DeveloperGamePage";
 import { DeveloperPage } from "./features/developer/DeveloperPage";
@@ -37,6 +38,7 @@ export function App({
                 <Route path="games/:slug" element={<GamePage />} />
                 <Route path="join/:inviteCode" element={<JoinPage />} />
                 <Route path="calls/:lobbyId" element={<CallPage />} />
+                <Route path="lobby/new" element={<NewLobbyPage />} />
                 <Route path="lobby" element={<LobbyPage leaveTo={leaveTo} />} />
                 <Route path="achievements" element={<AchievementsPage />} />
                 <Route path="shop" element={<ShopPage />} />

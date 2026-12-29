@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import type { CatalogGame } from "../../api/hub";
 import {
@@ -59,12 +59,45 @@ const findLobbyPage = () =>
 describe("creating a lobby", () => {
   test("a player creates one from the page of a game", async () => {
     const hub = startHubWithLobby();
+    const chess = { ...quiz, slug: "chess", name: "Chess" };
+    hub.answers["GET /games"] = () => Response.json([chess, quiz]);
     openPage("/games/quiz");
-    fireEvent.click(await findButton("Create lobby"));
+    fireEvent.click(await screen.findByRole("link", { name: "New lobby" }));
+    // The game is chosen already.
+    expect(
+      await screen.findByRole("radio", { name: /^Quiz Battle/ }),
+    ).toBeChecked();
+    fireEvent.click(getButton("Create lobby"));
     expect(await findLobbyPage()).toBeInTheDocument();
     expect(window.location.pathname).toBe("/lobby");
     expect(hub.bodies[createCall]).toEqual({
       gameSlug: "quiz",
+      leaveCurrentLobby: false,
+    });
+  });
+
+  test("another game can be chosen", async () => {
+    const hub = startHubWithLobby();
+    const chess = { ...quiz, slug: "chess", name: "Chess", maxPlayers: 2 };
+    hub.answers["GET /games"] = () => Response.json([quiz, chess]);
+    openPage("/lobby/new");
+    fireEvent.click(await screen.findByRole("radio", { name: /^Chess/ }));
+    expect(screen.getByText("Chess · Room for 2 players")).toBeInTheDocument();
+    fireEvent.click(getButton("Create lobby"));
+    await findLobbyPage();
+    expect(hub.bodies[createCall]).toMatchObject({ gameSlug: "chess" });
+  });
+
+  test("the host can make it private before it opens", async () => {
+    const hub = startHubWithLobby();
+    openPage("/lobby/new");
+    fireEvent.click(await findButton("Private"));
+    expect(getButton("Private")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(getButton("Create lobby"));
+    await findLobbyPage();
+    expect(hub.bodies[createCall]).toEqual({
+      gameSlug: "quiz",
+      privateLobby: true,
       leaveCurrentLobby: false,
     });
   });
@@ -79,6 +112,15 @@ describe("creating a lobby", () => {
       "/oauth2/authorization/keycloak?language=en&returnTo=%2Fgames%2Fquiz",
     );
     expect(
+      screen.queryByRole("link", { name: "New lobby" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("visitors who open the page directly log in there", async () => {
+    startHubWithLobby({ isLoggedIn: false });
+    openPage("/lobby/new?game=quiz");
+    expect(await screen.findByText(/Please log in/)).toBeInTheDocument();
+    expect(
       screen.queryByRole("button", { name: "Create lobby" }),
     ).not.toBeInTheDocument();
   });
@@ -86,7 +128,7 @@ describe("creating a lobby", () => {
   test("whoever is in another lobby is asked first", async () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, createCall);
-    openPage("/games/quiz");
+    openPage("/lobby/new?game=quiz");
     fireEvent.click(await findButton("Create lobby"));
     expect(await screen.findByText(/Do you want to leave it/)).toHaveFocus();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -102,10 +144,11 @@ describe("creating a lobby", () => {
   test("whoever stays in their lobby can still decide differently", async () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, createCall);
-    openPage("/games/quiz");
+    openPage("/lobby/new?game=quiz");
     fireEvent.click(await findButton("Create lobby"));
     fireEvent.click(await findButton("Stay in my lobby"));
-    expect(window.location.pathname).toBe("/games/quiz");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe("/lobby/new");
     expect(getButton("Create lobby")).toBeEnabled();
     expect(countCalls(hub, createCall)).toBe(1);
   });
@@ -113,80 +156,24 @@ describe("creating a lobby", () => {
   test("a game that has just disappeared is explained", async () => {
     const hub = startHubWithLobby();
     hub.answers[createCall] = () => createProblem(404, "GAME_NOT_FOUND");
-    openPage("/games/quiz");
+    openPage("/lobby/new?game=quiz");
     fireEvent.click(await findButton("Create lobby"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This game does not exist.",
     );
   });
-});
 
-beforeEach(() => {
-  // jsdom does not implement native dialogs.
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = true;
-    },
-  });
-  return () => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  };
-});
-
-describe("creating a lobby from the catalog", () => {
   test("the current lobby can be reopened from home without another join", async () => {
     const hub = startHubWithLobby();
     openPage("/");
     expect(await screen.findByText("Your lobby")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("link", { name: /^To the lobby/ }));
+    fireEvent.click(screen.getByRole("link", { name: "To the lobby" }));
     await findLobbyPage();
     expect(hub.calls).not.toContain(joinCall);
     expect(hub.calls).not.toContain(createCall);
   });
-  test("the host can make a new lobby private before it opens", async () => {
-    const hub = startHubWithLobby();
-    openPage("/");
-    fireEvent.click(await findButton("+ New lobby"));
-    fireEvent.click(getButton("Invite only"));
-    fireEvent.click(getButton("Create lobby"));
-    await findLobbyPage();
-    expect(hub.bodies[createCall]).toEqual({
-      gameSlug: "quiz",
-      privateLobby: true,
-      leaveCurrentLobby: false,
-    });
-  });
-  test("a shortcut asks before switching and keeps the selected game", async () => {
-    const hub = startHubWithLobby();
-    requireConfirmation(hub, createCall);
-    openPage("/");
-    fireEvent.click(await findButton("Create lobby for Quiz Battle"));
-    expect(await screen.findByRole("dialog")).toHaveTextContent(
-      /Do you want to leave it/,
-    );
-    expect(hub.bodies[createCall]).toEqual({
-      gameSlug: "quiz",
-      leaveCurrentLobby: false,
-    });
-    fireEvent.click(getButton("Leave the other lobby"));
-    expect(await findLobbyPage()).toBeInTheDocument();
-    expect(hub.bodies[createCall]).toEqual({
-      gameSlug: "quiz",
-      leaveCurrentLobby: true,
-    });
-  });
-  test("canceling a quick switch leaves the player in the catalog", async () => {
-    const hub = startHubWithLobby();
-    requireConfirmation(hub, createCall);
-    openPage("/");
-    fireEvent.click(await findButton("Create lobby for Quiz Battle"));
-    await screen.findByRole("dialog");
-    fireEvent.click(getButton("Stay in my lobby"));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(countCalls(hub, createCall)).toBe(1);
-  });
 });
+
 describe("opening an invitation", () => {
   async function openInvitation() {
     fireEvent.click(await findButton("Open invitation"));

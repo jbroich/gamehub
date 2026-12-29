@@ -1,0 +1,94 @@
+.game-picker {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.game-picker legend,
+.lobby-options h2,
+.lobby-options legend {
+  margin-bottom: clamp(var(--space-3), 1.5vw, var(--space-5));
+  padding: 0;
+  font: italic 800 clamp(1.2rem, 2.4vw, 1.625rem) / 1.05 var(--font-display);
+  text-transform: uppercase;
+}
+
+.picked-games {
+  display: grid;
+  gap: clamp(var(--space-2), 1.15vw, var(--space-4));
+}
+
+/* A long catalog should not push the button out of sight. */
+.dialog .picked-games {
+  overflow-y: auto;
+  max-height: 45svh;
+}
+
+.game-picker label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--space-3), 1.5vw, var(--space-6));
+  margin: 0;
+  padding: var(--space-2) clamp(var(--space-3), 1.5vw, var(--space-6))
+    var(--space-2) var(--space-2);
+  border: 2px solid transparent;
+  background: var(--color-surface);
+  clip-path: var(--corner);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.game-picker label:hover {
+  background: var(--color-surface-raised);
+}
+
+.game-picker label:has(:checked) {
+  border-color: var(--color-accent);
+  background:
+    linear-gradient(var(--color-selected), var(--color-selected)),
+    var(--color-surface);
+}
+
+.game-picker label:has(:focus-visible) {
+  outline: 3px solid var(--color-text);
+  outline-offset: -5px;
+}
+
+/* The whole row is the choice. The keyboard and screen readers still use it. */
+.game-picker input {
+  position: absolute;
+  opacity: 0;
+}
+
+.game-picker .game-image {
+  flex: none;
+  width: clamp(5.5rem, 34%, 13rem);
+  margin: 0;
+}
+
+.dialog .game-picker .game-image {
+  width: 6.5rem;
+}
+
+.game-picker label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.game-picker b {
+  display: block;
+  font-size: clamp(1rem, 1.65vw, 1.3rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.game-picker .icon {
+  margin-left: auto;
+  color: var(--color-accent);
+}
+
+.game-picker input:not(:checked) ~ .icon {
+  visibility: hidden;
+}

@@ -1,0 +1,71 @@
+.medal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(2.4rem, 3.4vw, 3rem);
+  height: clamp(2.4rem, 3.4vw, 3rem);
+  border: 1px solid light-dark(#88400d55, #edc36a55);
+  border-radius: 0.5rem;
+  background: light-dark(#ffe23f33, #d7ad6517);
+  color: var(--color-gold);
+  font-size: 1.25rem;
+}
+
+.medal.locked {
+  border-color: var(--color-border-subtle);
+  background: light-dark(#e8defc, #ffffff12);
+  color: var(--color-text-muted);
+}
+
+.achievements li > div {
+  min-width: 0;
+}
+
+.achievements :is(h3, p) {
+  margin: 0;
+}
+
+.achievements h3 {
+  font: 650 1.0625rem/1.4 var(--font);
+  text-transform: none;
+}
+
+.achievements p {
+  font-size: 0.95rem;
+}
+
+.achievements progress {
+  display: block;
+  width: min(34vw, 17rem);
+  height: 5px;
+  margin: 0.45rem 0 0.35rem;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--color-border-subtle);
+}
+
+.achievements progress::-webkit-progress-bar {
+  background: var(--color-border-subtle);
+}
+
+.achievements progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.achievements progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.achievements .end {
+  color: var(--color-gold);
+}
+
+.achievements .end .icon:first-child:not(:last-of-type) {
+  color: var(--color-success);
+}
+
+.achievement-note {
+  margin-top: var(--space-6);
+}

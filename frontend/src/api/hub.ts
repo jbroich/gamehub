@@ -377,10 +377,6 @@ export async function buyItem(csrf: Csrf, item: ShopItem): Promise<void> {
   await callHub("PUT", `/me/shop/items/${item}`, csrf);
 }
 
-export function getOwnLook(): Promise<Look> {
-  return readFromHub("/me/look");
-}
-
 /** Whatever is missing is taken off. */
 export async function changeLook(
   csrf: Csrf,

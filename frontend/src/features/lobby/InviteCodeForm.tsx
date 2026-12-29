@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { HubError, joinLobby } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
+import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { ErrorMessage } from "../../ui/states";
 import { commonTexts } from "../../ui/texts";
@@ -20,10 +21,6 @@ function readInvite(value: string) {
   throw new HubError("INVITE_LINK_INVALID");
 }
 
-function showDialog(dialog: HTMLDialogElement | null) {
-  if (dialog && !dialog.open) dialog.showModal();
-}
-
 export function InviteCodeForm({
   onJoined,
 }: {
@@ -38,11 +35,16 @@ export function InviteCodeForm({
     { onJoined },
   );
   const { isRunning, isAsking, error } = lobbyEntry;
+  function close() {
+    setInvitation(undefined);
+    lobbyEntry.reset();
+  }
+
   return (
     <>
       <button
         type="button"
-        className="open-invitation"
+        className="plain"
         aria-haspopup="dialog"
         onClick={() => setInvitation("")}
       >
@@ -50,19 +52,11 @@ export function InviteCodeForm({
         {texts.openInvitation}
       </button>
       {invitation !== undefined && (
-        <dialog
-          ref={showDialog}
-          className="invite-dialog"
-          aria-labelledby="invite-title"
-          onCancel={(event) => {
-            if (isRunning) event.preventDefault();
-          }}
-          onClose={() => {
-            setInvitation(undefined);
-            lobbyEntry.reset();
-          }}
+        <Dialog
+          title={texts.openInvitation}
+          isLocked={isRunning}
+          onClose={close}
         >
-          <h2 id="invite-title">{texts.openInvitation}</h2>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -74,6 +68,7 @@ export function InviteCodeForm({
               id="invite-code"
               value={invitation}
               required
+              data-initial-focus
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -100,19 +95,13 @@ export function InviteCodeForm({
                   {isRunning ? texts.joining : texts.join}
                   <Icon name="arrow" />
                 </button>
-                <button
-                  type="button"
-                  disabled={isRunning}
-                  onClick={(event) =>
-                    event.currentTarget.closest("dialog")?.close()
-                  }
-                >
+                <button type="button" disabled={isRunning} onClick={close}>
                   {common.cancel}
                 </button>
               </div>
             )}
           </form>
-        </dialog>
+        </Dialog>
       )}
     </>
   );

@@ -3,8 +3,8 @@ import { defineTexts, useTexts } from "../i18n/language";
 import { Icon } from "./Icon";
 
 const themeTexts = defineTexts(
-  { dark: "Dunkles Design aktivieren", light: "Helles Design aktivieren" },
-  { dark: "Switch to dark mode", light: "Switch to light mode" },
+  { dark: "Dunkles Design", light: "Helles Design" },
+  { dark: "Dark mode", light: "Light mode" },
 );
 
 const storageKey = "gamehub.theme";
@@ -20,24 +20,11 @@ function readTheme(): Theme | undefined {
   return undefined;
 }
 
-export function ThemeSwitch() {
+export function ThemeSwitch({ hasLabel = false }: { hasLabel?: boolean }) {
   const texts = useTexts(themeTexts);
-  const [preference, setPreference] = useState(readTheme);
-  const [system] = useState(() =>
-    window.matchMedia?.("(prefers-color-scheme: dark)"),
-  );
-  const [systemDark, setSystemDark] = useState(system?.matches ?? false);
-  const theme = preference ?? (systemDark ? "dark" : "light");
+  // The arcade is dark, whatever the system prefers. Light is a choice.
+  const [theme, setTheme] = useState<Theme>(() => readTheme() ?? "dark");
   const nextTheme = theme === "dark" ? "light" : "dark";
-
-  useLayoutEffect(() => {
-    if (!system) return;
-    function followSystem(event: MediaQueryListEvent) {
-      setSystemDark(event.matches);
-    }
-    system.addEventListener("change", followSystem);
-    return () => system.removeEventListener("change", followSystem);
-  }, [system]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -47,7 +34,7 @@ export function ThemeSwitch() {
   }, [theme]);
 
   function switchTheme() {
-    setPreference(nextTheme);
+    setTheme(nextTheme);
     try {
       window.localStorage.setItem(storageKey, nextTheme);
     } catch {
@@ -59,11 +46,12 @@ export function ThemeSwitch() {
     <button
       type="button"
       className="theme-switch"
-      aria-label={texts[nextTheme]}
-      title={texts[nextTheme]}
+      aria-label={hasLabel ? undefined : texts[nextTheme]}
+      title={hasLabel ? undefined : texts[nextTheme]}
       onClick={switchTheme}
     >
       <Icon name={nextTheme === "light" ? "sun" : "moon"} />
+      {hasLabel && texts[nextTheme]}
     </button>
   );
 }

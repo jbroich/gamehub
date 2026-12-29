@@ -12,6 +12,11 @@ class SilentWebSocket {
   close() {}
 }
 
+// jsdom does not implement native dialogs.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  this.open = true;
+};
+
 beforeEach(() => {
   vi.stubGlobal("WebSocket", SilentWebSocket);
 });
@@ -20,4 +25,5 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  sessionStorage.clear();
 });

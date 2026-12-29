@@ -23,7 +23,7 @@ export function Confirmation({
   return (
     <div className="confirmation">
       {/* Not the button, or holding Enter would confirm right away. */}
-      <p ref={focusOnce} tabIndex={-1}>
+      <p ref={focusOnce} tabIndex={-1} data-initial-focus>
         {children}
       </p>
       <div className="row">

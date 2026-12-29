@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 
 import {
   changeProfile,
@@ -11,6 +12,10 @@ import { useLanguage, useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
+import { useOwnLook } from "../shop/OwnLookProvider";
+import { PlayerScene } from "../shop/PlayerLane";
+import { PlayerName, PlayerTitle } from "../shop/PlayerLook";
+import { Icon } from "../../ui/Icon";
 import { Confirmation } from "../../ui/Confirmation";
 import { ErrorMessage } from "../../ui/states";
 import { commonTexts } from "../../ui/texts";
@@ -18,6 +23,7 @@ import { PushChoice } from "../calls/PushChoice";
 import { OnlineVisibility } from "../calls/OnlineVisibility";
 import { VisibilityChoice } from "../leaderboard/VisibilityChoice";
 import { ShowcaseSettings } from "./Showcase";
+import "./profile.css";
 import { profileTexts } from "./texts";
 
 export function ProfilePage({
@@ -31,18 +37,45 @@ export function ProfilePage({
       <h1>{texts.title}</h1>
       <RequireLogin>
         {(profile) => (
-          <div className="narrow">
-            <DisplayNameForm profile={profile} />
-            <LanguageChoice />
-            <PushChoice />
-            <OnlineVisibility />
-            <VisibilityChoice />
-            <ShowcaseSettings />
-            <DeleteAccount leaveTo={leaveTo} />
-          </div>
+          <>
+            <OwnCard profile={profile} />
+            <div className="heading">
+              <h2>{texts.settings}</h2>
+            </div>
+            <div className="settings">
+              <DisplayNameForm profile={profile} />
+              <LanguageChoice />
+              <PushChoice />
+              <OnlineVisibility />
+              <VisibilityChoice />
+              <ShowcaseSettings />
+              <DeleteAccount leaveTo={leaveTo} />
+            </div>
+          </>
         )}
       </RequireLogin>
     </>
+  );
+}
+
+/** How others see the player. */
+function OwnCard({ profile }: { profile: Profile }) {
+  const texts = useTexts(profileTexts);
+  const { ownLook } = useOwnLook();
+  return (
+    <section className="own-card">
+      <PlayerScene look={ownLook} />
+      <div>
+        <PlayerTitle look={ownLook} />
+        <p>
+          <PlayerName name={profile.displayName} look={ownLook} />
+        </p>
+        <Link className="button" to="/shop">
+          <Icon name="wrench" />
+          {texts.changeLook}
+        </Link>
+      </div>
+    </section>
   );
 }
 

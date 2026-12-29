@@ -36,7 +36,7 @@ export function SwitchPanel({
       <h2>{title}</h2>
       <LoadedContent {...setting}>
         {(isOn) => (
-          <div className="choices">
+          <div className="choices switch">
             <label>
               <input
                 type="checkbox"

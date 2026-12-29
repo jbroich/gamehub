@@ -25,7 +25,7 @@ export function LobbyVisibility({
     );
   }
   return (
-    <div className="choices">
+    <div className="choices switch">
       <label>
         <input
           type="checkbox"

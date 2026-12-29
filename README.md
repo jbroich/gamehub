@@ -36,9 +36,15 @@ Nobody can register. To create an account, log in as `admin`, open **Leute** and
 
 ### GameHub appearance
 
-Sky follows the system color scheme until you choose light or dark mode with the
-sun or moon button in the header. The hub remembers your choice in this browser.
-The Keycloak login page runs on its own origin and follows the system setting.
+The hub is dark until you choose light mode in the menu of your account, or with
+the sun button in the header while you are logged out. The hub remembers your
+choice in this browser. The arena and the workshop are always dark, and so is the
+Keycloak login page.
+
+`frontend/public/mascot.webp` is a still picture of the robot on the start page,
+which `frontend/src/features/catalog/robot` calculates without WebGL. If you change
+the robot, replace the picture as well. The login page and the start page would
+otherwise show different ones.
 
 ### GameHub login theme
 

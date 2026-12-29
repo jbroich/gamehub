@@ -1,23 +1,24 @@
 import type { AchievementId } from "../../api/hub";
 import { defineTexts } from "../../i18n/language";
+import type { IconName } from "../../ui/Icon";
 
 type Descriptions = Record<AchievementId, { name: string; how: string }>;
 
-export const achievementSymbols: Record<AchievementId, string> = {
-  FIRST_SESSION: "🎮",
-  FIRST_WIN: "🥇",
-  THREE_WINS_IN_A_ROW: "🔥",
-  FIVE_WINS_IN_A_ROW: "👑",
-  BIG_WIN: "🐘",
-  THREE_GAMES_PLAYED: "🧭",
-  THREE_GAMES_WON: "🃏",
-  FIVE_TIMES_SECOND: "🥈",
-  TWENTY_FIVE_SESSIONS: "🎲",
-  HUNDRED_SESSIONS: "🏛️",
+export const achievementSymbols: Record<AchievementId, IconName> = {
+  FIRST_SESSION: "pad",
+  FIRST_WIN: "trophy",
+  THREE_WINS_IN_A_ROW: "streak",
+  FIVE_WINS_IN_A_ROW: "streak",
+  BIG_WIN: "star",
+  THREE_GAMES_PLAYED: "compass",
+  THREE_GAMES_WON: "crown",
+  FIVE_TIMES_SECOND: "award",
+  TWENTY_FIVE_SESSIONS: "award",
+  HUNDRED_SESSIONS: "star",
 };
 
 /** For all achievements that a game defines itself. */
-export const gameAchievementSymbol = "🎯";
+export const gameAchievementSymbol: IconName = "target";
 
 const german: Descriptions = {
   FIRST_SESSION: { name: "Dabei!", how: "Spiel eine Runde zu Ende" },
@@ -70,28 +71,40 @@ export const achievementTexts = defineTexts(
   {
     title: "Erfolge",
     descriptions: german,
-    volts: (volts: string) => `${volts} Volt`,
-    earned: "Bisher aufgeladen",
+    unit: "Volt",
+    earned: (volts: string) => `${volts} Volt verdient`,
+    filter: "Welche Erfolge",
+    ALL: "Alle",
+    ACHIEVED: "Erreicht",
+    MISSING: "Offen",
+    nothing: "Hier ist gerade nichts.",
+    locked: "Noch offen",
     explanation:
       "Jede Runde bringt 10 Volt und jeder geschlagene Mitspieler 5 dazu, Erfolge noch viel mehr. Pro Tag zählen die ersten 20 Runden.",
     achieved: (count: number, total: number) =>
-      `${count} von ${total} geschafft`,
-    achievedOn: "Geschafft",
+      `${count} von ${total} Erfolgen erreicht`,
+    achievedOn: "Erreicht",
     progress: (progress: number, target: number) => `${progress} von ${target}`,
     ofGame: (game: string) => `Erfolge in ${game}`,
     gameExplanation: (volts: number) =>
       `Diese Erfolge kommen vom Spiel selbst. Jeder bringt ${volts} Volt.`,
 
     // After a session
-    charged: (volts: string) => `+${volts} Volt aufgeladen`,
+    charged: (volts: string) => `+${volts} Volt für dich`,
     newAchievement: "Neuer Erfolg",
     toAchievements: "Alle Erfolge",
   },
   {
     title: "Achievements",
     descriptions: english,
-    volts: (volts: string) => `${volts} volts`,
-    earned: "Charged so far",
+    unit: "volts",
+    earned: (volts: string) => `${volts} volts earned`,
+    filter: "Which achievements",
+    ALL: "All",
+    ACHIEVED: "Achieved",
+    MISSING: "Open",
+    nothing: "There is nothing here at the moment.",
+    locked: "Still open",
     explanation:
       "Every session brings 10 volts and every player you beat another 5, achievements a lot more. The first 20 sessions of a day count.",
     achieved: (count: number, total: number) => `${count} of ${total} achieved`,
@@ -101,7 +114,7 @@ export const achievementTexts = defineTexts(
     gameExplanation: (volts: number) =>
       `These achievements come from the game itself. Each one brings ${volts} volts.`,
 
-    charged: (volts: string) => `+${volts} volts charged`,
+    charged: (volts: string) => `+${volts} volts for you`,
     newAchievement: "New achievement",
     toAchievements: "All achievements",
   },

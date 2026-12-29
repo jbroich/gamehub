@@ -9,12 +9,13 @@ async function logIn(browser: Browser, username: string): Promise<Page> {
   await page.goto("/");
   await page.getByRole("link", { name: "Anmelden" }).first().click();
   await enterCredentials(page, username);
-  const account = page.locator("header summary");
-  await account.click();
+  await openAccountMenu(page);
   await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
-  await account.press("Escape");
+  await page.keyboard.press("Escape");
   return page;
 }
+
+const openAccountMenu = (page: Page) => page.locator("header summary").click();
 
 async function enterCredentials(page: Page, username: string) {
   await page.locator("#username").fill(username);
@@ -25,6 +26,7 @@ async function enterCredentials(page: Page, username: string) {
 /** A developer submits the game and an admin approves it. */
 async function publishGame(browser: Browser) {
   const developer = await logIn(browser, "dev");
+  await openAccountMenu(developer);
   await developer.getByRole("link", { name: "Meine Spiele" }).click();
   await developer.getByLabel("Kennung").fill(game.id);
   await developer.getByLabel("Beschreibung").fill("Wer weiß mehr?");
@@ -34,6 +36,7 @@ async function publishGame(browser: Browser) {
   await expect(developer.getByText("Eingereicht. Jetzt prüft")).toBeVisible();
 
   const admin = await logIn(browser, "admin");
+  await openAccountMenu(admin);
   await admin.getByRole("link", { name: "Freigaben" }).click();
   await admin.getByRole("button", { name: `Freigeben: ${game.id}` }).click();
   await expect(admin.getByText("ist freigegeben")).toBeVisible();
@@ -75,18 +78,25 @@ test("two players meet, play a game and see the result in their lobby", async ({
   if (!(await isGamePublished(mia))) await publishGame(browser);
 
   await mia.goto(`/games/${game.id}`);
+  await mia.getByRole("link", { name: "Neue Lobby" }).click();
   await mia.getByRole("button", { name: "Lobby erstellen" }).click();
   const switchLobby = mia.getByRole("button", {
     name: "Andere Lobby verlassen",
   });
-  const inviteLink = mia.getByLabel("Einladungslink");
-  await expect(inviteLink.or(switchLobby)).toBeVisible();
+  const invite = mia.getByRole("button", {
+    name: "Freunde einladen",
+    exact: true,
+  });
+  await expect(invite.or(switchLobby)).toBeVisible();
   // From an earlier run that did not get to its end.
   if (await switchLobby.isVisible()) await switchLobby.click();
+  await invite.click();
+  const inviteLink = await mia.getByLabel("Einladungslink").inputValue();
+  await mia.getByRole("button", { name: "Schließen" }).click();
 
   // Jonas is not logged in yet, but the link still leads into the lobby.
   const jonas = await (await browser.newContext()).newPage();
-  await jonas.goto(await inviteLink.inputValue());
+  await jonas.goto(inviteLink);
   await jonas
     .getByRole("main")
     .getByRole("link", { name: /Anmelden/ })
@@ -124,16 +134,13 @@ test("two players meet, play a game and see the result in their lobby", async ({
   await Promise.all([answerUntilTheEnd(mia, 0), answerUntilTheEnd(jonas, 1)]);
 
   for (const page of [mia, jonas]) {
+    // One of them wins, or both do.
     await expect(
-      page.getByRole("heading", { name: "Letztes Spiel" }),
+      page.getByRole("heading", { name: /(gewinnt|gewinnen)!$/ }),
     ).toBeVisible();
-    const places = page
-      .locator(".results")
-      .getByRole("listitem")
-      .filter({ hasText: "Punkte" });
-    await expect(places).toHaveCount(2);
-    await expect(places.first()).toContainText("1.");
-    await expect(places.filter({ hasText: "(du)" })).toHaveCount(1);
+    await expect(page.getByText(/ Punkte$/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Nochmal!" }).click();
+    await expect(page.locator(".lanes").getByRole("listitem")).toHaveCount(2);
   }
   await expect(mia.getByRole("heading", { name: game.name })).toBeVisible();
 
@@ -149,6 +156,7 @@ test("an admin invites a friend, who creates an account and logs in", async ({
   browser,
 }) => {
   const admin = await logIn(browser, "admin");
+  await openAccountMenu(admin);
   await admin.getByRole("link", { name: "Leute" }).click();
   await admin.getByRole("button", { name: "Einladung erstellen" }).click();
   const link = await admin

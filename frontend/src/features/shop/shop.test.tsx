@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import type { Shop, ShopItemDetails } from "../../api/hub";
@@ -51,7 +51,6 @@ function startHubWithShop(changes: Partial<Shop> = {}) {
     ...changes,
   };
   hub.answers[shopCall] = () => Response.json(shop);
-  hub.answers["GET /me/look"] = () => Response.json(shop.look);
   hub.answers[lookCall] = createEmptyAnswer;
   hub.answers[buyCall] = () => {
     shop.balance -= 300;
@@ -65,7 +64,7 @@ const findItem = (name: RegExp) => screen.findByRole("button", { name });
 
 /** The one in the header, which is always there. */
 const getOwnPicture = () =>
-  within(screen.getByRole("banner")).getByRole("presentation");
+  screen.getByLabelText("My account").querySelector("img");
 
 test("the navigation leads to the workshop", async () => {
   startHubWithShop();
@@ -82,11 +81,14 @@ test("a player tries something on, buys it and wears it", async () => {
   openPage("/shop");
   fireEvent.click(await findItem(/^Pirate/));
 
-  expect(screen.getByText("Trying on: Pirate")).toBeInTheDocument();
+  expect(screen.getByText("300 volts in total")).toBeInTheDocument();
+  expect(
+    screen.getByText("Trying on: Pirate. You then have 420 volts left."),
+  ).toBeInTheDocument();
   expect(hub.calls).not.toContain(buyCall);
   expect(getOwnPicture()).toHaveAttribute("src", "/robots/classic.svg");
 
-  fireEvent.click(getButton("Buy for 300 volts"));
+  fireEvent.click(getButton("Buy & wear"));
 
   expect(
     await screen.findByText("Pirate is yours now, and you are wearing it."),
@@ -104,7 +106,7 @@ test("a player tries something on, buys it and wears it", async () => {
 test("own items are worn right away and can be taken off", async () => {
   const hub = startHubWithShop();
   openPage("/shop");
-  fireEvent.click(await findItem(/^Frames$/));
+  fireEvent.click(await findItem(/^Frame$/));
   fireEvent.click(await findItem(/^Neon/));
   await waitFor(() =>
     expect(getButton("NeonWearing")).toHaveAttribute("aria-pressed", "true"),
@@ -126,15 +128,11 @@ test("says how many volts are missing", async () => {
   openPage("/shop");
   fireEvent.click(await findItem(/^King/));
 
-  expect(
-    screen.getByText("Your battery is too low, you need 80 more volts."),
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /^Buy/ }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByText("80 volts missing")).toBeInTheDocument();
+  expect(getButton("Buy & wear")).toBeDisabled();
 
-  fireEvent.click(getButton("Stop trying on"));
-  expect(screen.getByText("This is how others see you")).toBeInTheDocument();
+  fireEvent.click(getButton("Reset"));
+  expect(screen.getByText("Your current look")).toBeInTheDocument();
 });
 
 test("some things are not for sale", async () => {
@@ -143,9 +141,7 @@ test("some things are not for sale", async () => {
   fireEvent.click(await findItem(/^Golden/));
 
   expect(screen.getByText(/with the achievement “Legend”/)).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /^Buy/ }),
-  ).not.toBeInTheDocument();
+  expect(getButton("Buy & wear")).toBeDisabled();
 });
 
 test("volts that were spent on another device do not buy anything", async () => {
@@ -156,7 +152,7 @@ test("volts that were spent on another device do not buy anything", async () => 
   hub.answers[shopCall] = () =>
     Response.json({ balance: 20, look: {}, items: [pirate] });
 
-  fireEvent.click(getButton("Buy for 300 volts"));
+  fireEvent.click(getButton("Buy & wear"));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("too low");
   expect(await screen.findByText("20 volts")).toBeInTheDocument();
@@ -179,7 +175,7 @@ test("a lost connection can be tried again", async () => {
   );
   if (answer) hub.answers[shopCall] = answer;
   fireEvent.click(getButton("Try again"));
-  expect(await screen.findByText("720 volts")).toBeInTheDocument();
+  expect(await screen.findByText("Your current look")).toBeInTheDocument();
 });
 
 test("wearing a background preserves the current title", async () => {
@@ -202,10 +198,11 @@ test("a whole outfit is confirmed together at the combined price", async () => {
   const hub = startHubWithShop({ items: [pirate, { ...neon, owned: false }] });
   openPage("/shop");
   fireEvent.click(await findItem(/^Pirate/));
-  fireEvent.click(getButton("Frames"));
+  fireEvent.click(getButton("Frame"));
   fireEvent.click(await findItem(/^Neon/));
   expect(hub.calls).not.toContain(buyCall);
-  fireEvent.click(getButton("Buy for 700 volts"));
+  expect(screen.getByText("700 volts in total")).toBeInTheDocument();
+  fireEvent.click(getButton("Buy & wear"));
   await waitFor(() =>
     expect(hub.bodies[buyCall]).toEqual({
       picture: "PICTURE_PIRATE",

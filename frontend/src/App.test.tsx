@@ -88,42 +88,64 @@ describe("trouble while the hub is open", () => {
 
 describe("navigation", () => {
   test.each([
-    {
-      roles: ["PLAYER"],
-      links: [
-        "Games",
-        "Favorites",
-        "Lobby",
-        "Leaderboard",
-        "Achievements",
-        "Workshop",
-      ],
-    },
+    { roles: ["PLAYER"], accountLinks: ["My profile"] },
     {
       roles: ["PLAYER", "DEVELOPER"],
-      links: ["Games", "Favorites", "Lobby", "Leaderboard", "My games"],
+      accountLinks: ["My profile", "My games"],
     },
     {
       roles: ["PLAYER", "ADMIN"],
-      links: [
-        "Games",
-        "Favorites",
-        "Lobby",
-        "Leaderboard",
-        "Approvals",
-        "People",
-      ],
+      accountLinks: ["My profile", "Approvals", "People"],
     },
-  ] as const)("$roles see $links", async ({ roles, links }) => {
-    startHub({ roles: [...roles] });
+  ] as const)(
+    "$roles find $accountLinks in the menu of their account",
+    async ({ roles, accountLinks }) => {
+      startHub({ roles: [...roles] });
+      openPage("/");
+      const accountMenu = (await screen.findByLabelText("My account"))
+        .parentElement as HTMLElement;
+      const readLinks = (area: HTMLElement) =>
+        within(area)
+          .getAllByRole("link")
+          .map((link) => link.textContent);
+      expect(readLinks(accountMenu)).toEqual(accountLinks);
+      // Everybody sees the same tabs.
+      expect(readLinks(screen.getByRole("navigation"))).toEqual([
+        "Games",
+        "Arena",
+        "Leaderboard",
+        "Achievements",
+        "Workshop",
+      ]);
+    },
+  );
+
+  test("the menu of the account closes with Escape and outside of it", async () => {
+    startHub();
     openPage("/");
-    await findButton("Log out");
-    const navigation = screen.getByRole("navigation");
+    const summary = await screen.findByLabelText("My account");
+    const accountMenu = summary.parentElement as HTMLDetailsElement;
+
+    accountMenu.open = true;
+    fireEvent.keyDown(getButton("Log out"), { key: "Escape" });
+    expect(accountMenu.open).toBe(false);
+    expect(summary).toHaveFocus();
+
+    accountMenu.open = true;
+    fireEvent.pointerDown(screen.getByRole("main"));
+    expect(accountMenu.open).toBe(false);
+  });
+
+  test("a new lobby belongs to the games, not to the arena", async () => {
+    startHub();
+    openPage("/lobby/new");
     expect(
-      within(navigation)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(links);
+      await screen.findByRole("link", { name: "Arena" }),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Games" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   test("a page that needs a login offers it", async () => {

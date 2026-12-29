@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { LobbyDetails, PublicLobby } from "../../api/hub";
 import {
@@ -48,18 +48,8 @@ const findLobbies = async () =>
   (await screen.findByRole("heading", { name: "Open right now" }))
     .parentElement as HTMLElement;
 
-beforeEach(() => {
-  // jsdom does not implement native dialogs.
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = true;
-    },
-  });
-  return () => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    vi.useRealTimers();
-  };
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("the start page", () => {
@@ -103,7 +93,7 @@ describe("the start page", () => {
     expect(hub.calls).not.toContain(listCall);
   });
 
-  test("a full lobby cannot be joined, the own one can be opened", async () => {
+  test("a full lobby cannot be joined, the own one is not repeated", async () => {
     startHubWithLobbies(
       createPublicLobby({
         members: ["jonas", "lea", "ben"].map((name) => ({
@@ -115,14 +105,9 @@ describe("the start page", () => {
       createPublicLobby({ id: "lobby-2", yours: true }),
     );
     openPage("/");
-    const [full, own] = within(await findLobbies()).getAllByRole("listitem");
+    const full = within(await findLobbies()).getByRole("listitem");
     expect(full).toHaveTextContent("Full");
-    expect(
-      within(full as HTMLElement).queryByRole("button"),
-    ).not.toBeInTheDocument();
-    expect(
-      within(own as HTMLElement).getByRole("link", { name: "To your lobby" }),
-    ).toHaveAttribute("href", "/lobby");
+    expect(within(full).queryByRole("button")).not.toBeInTheDocument();
   });
 
   test("says that a game is running already", async () => {
@@ -199,6 +184,7 @@ describe("the lobby", () => {
 
   test("the host makes it private", async () => {
     const { hub, lobby, lobbySocket } = await openLobby();
+    fireEvent.click(getButton("Invite friends"));
     const choice = screen.getByRole("checkbox", { name: /^Open lobby/ });
     expect(choice).toBeChecked();
 
@@ -218,6 +204,8 @@ describe("the lobby", () => {
         createMember("mia", { you: true }),
       ],
     });
+    expect(screen.getByText("Public")).toBeInTheDocument();
+    fireEvent.click(getButton("Invite friends"));
     expect(screen.getByText(/^Open lobby: everybody/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });

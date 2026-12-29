@@ -55,7 +55,7 @@ export function startHub({
     "GET /me/online-visibility": () => Response.json({ visible: true }),
     "GET /lobbies": () => Response.json([]),
     "GET /me/lobby": () => createProblem(404, "NOT_IN_LOBBY"),
-    "GET /me/look": () => Response.json({}),
+    "GET /me/shop": () => Response.json({ balance: 0, look: {}, items: [] }),
     "GET /leaderboard/me": () => Response.json({ hidden: false }),
     "DELETE /me": () => {
       hub.profile = undefined;
@@ -88,6 +88,10 @@ export function startHub({
       // For any players and lobbies: nobody bought anything or is online.
       (/^GET (\/looks\?|\/lobbies\/[^/]+\/callable-players$)/.test(call)
         ? () => Response.json([])
+        : undefined) ??
+      // For any game: nobody has played it yet.
+      (/^GET \/leaderboard\?period=MONTH&gameSlug=/.test(call)
+        ? () => Response.json({ games: [], entries: [] })
         : undefined);
     if (!answer) throw new Error(`The test has no answer for ${call}`);
     return answer(body);
