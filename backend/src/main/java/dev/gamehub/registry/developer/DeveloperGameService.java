@@ -16,11 +16,13 @@ import dev.gamehub.registry.game.VersionDetails;
 import dev.gamehub.registry.game.VersionWithdrawal;
 import dev.gamehub.registry.image.ImageRegistryClient;
 import dev.gamehub.registry.image.RegistryProperties;
+import dev.gamehub.registry.image.ResolvedImage;
 import dev.gamehub.registry.manifest.Manifest;
 import dev.gamehub.registry.manifest.ManifestValidator;
 import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -111,21 +113,21 @@ class DeveloperGameService {
 
     /**
      * Asks the image registry between two transactions, because it may take a while to answer. With automatic updates,
-     * the version is approved right away.
+     * the version is approved right away, unless its image could be the private one of somebody else.
      */
     VersionDetails submitVersion(String keycloakSubject, String slug, JsonNode manifestContent) {
         var userId = userDirectory.getUserId(keycloakSubject);
         var game = requireOwner(gameRepository.findBySlug(slug).orElseThrow(GameProblems::createGameNotFound), userId);
         var manifest = checkManifest(game, manifestContent);
-        var imageDigest = resolveImageDigest(manifest);
+        var image = resolveImage(manifest);
         return transactionTemplate.execute(transaction -> {
             // Checks again, because the account may have been deleted in the meantime.
             var lockedGame = lockOwnGame(keycloakSubject, slug);
             if (versionRepository.existsByGameIdAndVersion(lockedGame.getId(), manifest.version())) {
                 throw createVersionExists();
             }
-            var version = new GameVersion(lockedGame.getId(), manifest, imageDigest, userId, clock.instant());
-            if (!lockedGame.hasAutomaticUpdates()) {
+            var version = new GameVersion(lockedGame.getId(), manifest, image, userId, clock.instant());
+            if (!lockedGame.hasAutomaticUpdates() || hasUnknownPrivateImage(lockedGame, version)) {
                 return VersionDetails.describe(versionRepository.saveAndFlush(version));
             }
             version.approveAutomatically(clock.instant());
@@ -134,6 +136,18 @@ class DeveloperGameService {
             lockedGame.activateVersion(version.getId());
             return VersionDetails.describe(version);
         });
+    }
+
+    /**
+     * The hub can read the private images of all developers, so nobody else would notice if one of them submitted the
+     * image of another. See ADR 033.
+     */
+    private boolean hasUnknownPrivateImage(Game game, GameVersion version) {
+        if (!version.hasPrivateImage()) return false;
+        return Optional.ofNullable(game.getActiveVersionId())
+                .flatMap(versionRepository::findById)
+                .filter(version::isFromSamePackage)
+                .isEmpty();
     }
 
     void withdrawVersion(String keycloakSubject, String slug, String versionNumber) {
@@ -157,16 +171,17 @@ class DeveloperGameService {
         return GameProblems.createManifestInvalid("version", "was already submitted, every submission needs a new one");
     }
 
-    private String resolveImageDigest(Manifest manifest) {
+    private ResolvedImage resolveImage(Manifest manifest) {
         var image = imageRegistryClient
                 .resolveImage(manifest.parseImageReference())
-                .orElseThrow(() -> GameProblems.createManifestInvalid("image", "does not exist or is not public"));
+                .orElseThrow(() ->
+                        GameProblems.createManifestInvalid("image", "does not exist, or the hub may not read it"));
         var missingPlatforms = registryProperties.findMissingPlatforms(image);
         if (!missingPlatforms.isEmpty()) {
             throw GameProblems.createManifestInvalid(
                     "image", "does not support " + String.join(", ", missingPlatforms));
         }
-        return image.digest();
+        return image;
     }
 
     private Game lockOwnGame(String keycloakSubject, String slug) {

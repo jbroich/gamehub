@@ -8,9 +8,11 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 
 /** A real image registry. The images in it consist of nothing but their descriptions, which is all the hub reads. */
@@ -28,6 +30,15 @@ public class ImageRegistryContainer extends GenericContainer<ImageRegistryContai
         withEnv("OTEL_TRACES_EXPORTER", "none");
         withExposedPorts(5000);
         waitingFor(Wait.forHttp("/v2/"));
+    }
+
+    /** From now on, nobody can read or upload anything without this login. */
+    public ImageRegistryContainer withLogin(String username, String password) {
+        withEnv("REGISTRY_AUTH", "htpasswd");
+        withEnv("REGISTRY_AUTH_HTPASSWD_REALM", "test");
+        withEnv("REGISTRY_AUTH_HTPASSWD_PATH", "/logins");
+        withCopyToContainer(Transferable.of(username + ":" + new BCryptPasswordEncoder().encode(password)), "/logins");
+        return waitingFor(Wait.forHttp("/v2/").forStatusCode(401));
     }
 
     public String getAddress() {

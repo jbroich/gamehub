@@ -7,5 +7,6 @@ import java.util.Set;
  *
  * @param digest identifies exactly this content, whatever happens to the tag
  * @param platforms for example {@code linux/amd64}
+ * @param isPrivate whether only the login of the hub leads to it
  */
-public record ResolvedImage(String digest, Set<String> platforms) {}
+public record ResolvedImage(String digest, Set<String> platforms, boolean isPrivate) {}

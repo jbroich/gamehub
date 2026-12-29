@@ -178,8 +178,10 @@ export async function submitVersion(
   csrf: Csrf,
   slug: string,
   manifest: unknown,
-): Promise<void> {
-  await callHub("POST", `${createGamePath(slug)}/versions`, csrf, manifest);
+): Promise<VersionDetails> {
+  const path = `${createGamePath(slug)}/versions`;
+  const response = await callHub("POST", path, csrf, manifest);
+  return (await response.json()) as VersionDetails;
 }
 
 export async function withdrawOwnVersion(

@@ -1,6 +1,6 @@
 # ADR 033: Private Images Through a Login of the Hub
 
-Status: Proposed · 2026-12-29
+Status: Accepted · 2026-12-29
 
 ## Context
 

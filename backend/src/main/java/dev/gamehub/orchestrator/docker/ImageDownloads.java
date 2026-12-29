@@ -7,7 +7,9 @@ import com.github.dockerjava.api.model.AuthConfig;
 import com.github.dockerjava.api.model.PullResponseItem;
 import dev.gamehub.orchestrator.SessionId;
 import dev.gamehub.orchestrator.adapter.ImagePullFailure;
+import dev.gamehub.orchestrator.docker.DockerProperties.RegistryLogin;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -23,20 +25,35 @@ class ImageDownloads {
     private static final Logger log = LoggerFactory.getLogger(ImageDownloads.class);
 
     private final DockerClient dockerClient;
+    private final List<RegistryLogin> registryLogins;
     private final Map<SessionId, Download> downloadsBySessionId = new ConcurrentHashMap<>();
 
-    ImageDownloads(DockerClient dockerClient) {
+    ImageDownloads(DockerClient dockerClient, List<RegistryLogin> registryLogins) {
         this.dockerClient = dockerClient;
+        this.registryLogins = registryLogins;
     }
 
     /** Does nothing if the image is already on its way, or if it is certain that it does not exist. */
-    void startDownload(SessionId sessionId, String image) {
+    void startDownload(SessionId sessionId, String image, boolean isPrivate) {
         var download = new Download(sessionId, image);
         if (downloadsBySessionId.putIfAbsent(sessionId, download) != null) return;
         log.info("Loading {} for {}", image, sessionId.toInstanceName());
-        // Images are public. Without this, Docker would get whatever login it finds on this machine, and registries
-        // refuse even public images if a login has expired.
-        dockerClient.pullImageCmd(image).withAuthConfig(new AuthConfig()).exec(download);
+        // Without this, Docker would get whatever login it finds on this machine, and registries refuse even public
+        // images if a login has expired.
+        var authentication = isPrivate ? createAuthentication(image) : new AuthConfig();
+        dockerClient.pullImageCmd(image).withAuthConfig(authentication).exec(download);
+    }
+
+    private AuthConfig createAuthentication(String image) {
+        var registry = image.substring(0, image.indexOf('/'));
+        return registryLogins.stream()
+                .filter(login -> login.registry().equals(registry))
+                .findFirst()
+                .map(login -> new AuthConfig()
+                        .withRegistryAddress(registry)
+                        .withUsername(login.username())
+                        .withPassword(login.password()))
+                .orElseGet(AuthConfig::new);
     }
 
     /** Also forgets a failure. */

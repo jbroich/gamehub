@@ -20,6 +20,9 @@ export const adminTexts = defineTexts(
     port: "Port",
     healthEndpoint: "Health-Endpunkt",
     image: "Image",
+    privateImage: "Privates Image",
+    privateImageHint:
+      "Nur der GameHub darf es laden. Gehört das Package wirklich diesem Entwickler?",
     digest: "Digest",
     achievement: (number: number) => `Erfolg ${number}`,
     approve: "Freigeben",
@@ -60,7 +63,7 @@ export const adminTexts = defineTexts(
     updatesOn: "Updates automatisch übernehmen",
     updatesOff: "Updates wieder einzeln freigeben",
     updatesWarning: (slug: string) =>
-      `Jede neue Runde von ${slug} nimmt dann das neueste Image, und niemand schaut es vorher an. Neue Versionen gelten sofort. Schalte das nur ein, wenn du dem Entwickler vertraust. Laufende Runden bleiben, wie sie sind.`,
+      `Jede neue Runde von ${slug} nimmt dann das neueste Image, und niemand schaut es vorher an. Neue Versionen gelten sofort, außer sie wechseln zu einem anderen privaten Image. Schalte das nur ein, wenn du dem Entwickler vertraust. Laufende Runden bleiben, wie sie sind.`,
 
     /** What has been done with a game or one of its versions. */
     done: {
@@ -94,6 +97,9 @@ export const adminTexts = defineTexts(
     port: "Port",
     healthEndpoint: "Health endpoint",
     image: "Image",
+    privateImage: "Private image",
+    privateImageHint:
+      "Only the GameHub may load it. Does the package really belong to this developer?",
     digest: "Digest",
     achievement: (number: number) => `Achievement ${number}`,
     approve: "Approve",
@@ -134,7 +140,7 @@ export const adminTexts = defineTexts(
     updatesOn: "Use updates automatically",
     updatesOff: "Approve each update again",
     updatesWarning: (slug: string) =>
-      `Every new session of ${slug} then uses the latest image, and nobody looks at it before. New versions apply right away. Only turn this on if you trust the developer. Running sessions stay as they are.`,
+      `Every new session of ${slug} then uses the latest image, and nobody looks at it before. New versions apply right away, unless they switch to another private image. Only turn this on if you trust the developer. Running sessions stay as they are.`,
 
     done: {
       approved: (subject: string) => `${subject} is approved.`,

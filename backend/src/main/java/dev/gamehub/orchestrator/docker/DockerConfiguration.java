@@ -36,7 +36,7 @@ class DockerConfiguration {
             DockerClient dockerClient, DockerClient downloadClient, DockerProperties properties) {
         return new DockerOrchestrator(
                 dockerClient,
-                new ImageDownloads(downloadClient),
+                new ImageDownloads(downloadClient, properties.registryLogins()),
                 new ReachabilityCheck(properties.reachabilityTimeout(), properties.traefikAddress()),
                 properties);
     }

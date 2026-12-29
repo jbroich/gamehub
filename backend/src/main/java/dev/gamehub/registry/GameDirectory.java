@@ -125,6 +125,7 @@ public class GameDirectory {
         return new InstanceRequirements(
                 version.getImageReference(),
                 version.getImageDigest(),
+                version.hasPrivateImage(),
                 version.getPort(),
                 version.getHealthEndpoint(),
                 version.getCpuMillis(),

@@ -312,6 +312,14 @@ An optional addition to contract v1, requested by the project owner.
 - [x] The guide describes staying in the game as the normal case
 - [ ] The quiz uses it
 
+### 8.5 Private images (M), after 8.4
+Requested by the project owner, see ADR 033. **Needs:** an account at GitHub for the hub, and its token in `gitops`.
+- [x] A game with a private image can be submitted, approved and started, with Docker and in a real K3s
+- [x] Public images do not depend on the login, not even if it has expired
+- [x] The admin sees that an image is private, and a private package is never used without an approval
+- [x] Versions from before keep working
+- [ ] A private package at `ghcr.io` can be played on the server
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |
@@ -352,4 +360,4 @@ In the suggested order, to be broken down after acceptance:
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
-| 8 | In progress: everything done except for the test of 8.3 on real phones and the quiz in 8.4 |
+| 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |

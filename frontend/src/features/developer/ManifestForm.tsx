@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { submitVersion } from "../../api/hub";
+import { submitVersion, type VersionDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ErrorMessage } from "../../ui/states";
@@ -9,11 +9,9 @@ import { developerTexts } from "./texts";
 
 export function ManifestForm({
   slug,
-  isApprovalNeeded,
   reload,
 }: {
   slug: string;
-  isApprovalNeeded: boolean;
   reload: () => Promise<void>;
 }) {
   const texts = useTexts(developerTexts);
@@ -21,13 +19,14 @@ export function ManifestForm({
   const [manifestText, setManifestText] = useState("");
   /** Where the browser stumbled over the JSON, in its own words. */
   const [syntaxError, setSyntaxError] = useState<string>();
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  /** Only the hub knows whether this version needs an approval. */
+  const [submittedVersion, setSubmittedVersion] = useState<VersionDetails>();
   const isWrong = error !== undefined || syntaxError !== undefined;
 
   function changeManifestText(newManifestText: string) {
     setManifestText(newManifestText);
     setSyntaxError(undefined);
-    setIsSubmitted(false);
+    setSubmittedVersion(undefined);
     clearError();
   }
 
@@ -39,13 +38,14 @@ export function ManifestForm({
       setSyntaxError((parseError as SyntaxError).message);
       return;
     }
+    let version: VersionDetails | undefined;
     const hasWorked = await run(async (csrf) => {
-      await submitVersion(csrf, slug, manifest);
+      version = await submitVersion(csrf, slug, manifest);
       await reload();
     });
     if (!hasWorked) return;
     changeManifestText("");
-    setIsSubmitted(true);
+    setSubmittedVersion(version);
   }
 
   return (
@@ -97,9 +97,11 @@ export function ManifestForm({
         </button>
       </div>
       {isRunning && <p role="status">{texts.submitting}</p>}
-      {isSubmitted && (
+      {submittedVersion && (
         <p role="status">
-          {isApprovalNeeded ? texts.submitted : texts.submittedAndActive}
+          {submittedVersion.status === "SUBMITTED"
+            ? texts.submitted
+            : texts.submittedAndActive}
         </p>
       )}
     </form>

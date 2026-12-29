@@ -54,11 +54,7 @@ function OwnGame({ slug }: { slug: string }) {
           <div className="columns">
             <div>
               <VersionList game={game} reload={reload} />
-              <ManifestForm
-                slug={game.slug}
-                isApprovalNeeded={!game.automaticUpdates}
-                reload={reload}
-              />
+              <ManifestForm slug={game.slug} reload={reload} />
             </div>
             <div>
               <DescriptionForm game={game} reload={reload} />

@@ -215,9 +215,7 @@ class SubmissionTest extends RegistryTest {
     }
 
     private Browser.Page submitFromTokenRegistry(String repository) {
-        var manifest = createManifest("1.0.0");
-        manifest.put("image", TokenRegistryStub.NAME + "/dev/" + repository + ":1.0.0");
-        return submit(manifest);
+        return submitFromTokenRegistry(TokenRegistryStub.NAME, repository, "1.0.0");
     }
 
     @Test

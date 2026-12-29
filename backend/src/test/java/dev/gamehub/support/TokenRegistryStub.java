@@ -6,16 +6,28 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpHeaders;
 
 /**
- * Behaves like the large public registries: images need a token, private ones get none, and the content comes from
- * another server that refuses requests with a token.
+ * Behaves like the large public registries: images need a token, private ones only get one with a login that may read
+ * them, a wrong login is refused even for public images, and the content comes from another server that refuses requests
+ * with a token.
+ *
+ * <p>Repositories that start with "private" belong to nobody the hub knows, those that start with "shared" can be read
+ * with its login.
  */
 public class TokenRegistryStub {
 
     public static final String NAME = "token.example.test";
 
-    private static final String TOKEN = "token-for-public-images";
+    /** The same registry, but the login of the hub has expired. */
+    public static final String NAME_WITH_EXPIRED_LOGIN = "expired.example.test";
+
+    public static final String USERNAME = "hub";
+    public static final String PASSWORD = "password-of-the-hub";
+
+    private static final String PUBLIC_TOKEN = "token-for-public-images";
+    private static final String HUB_TOKEN = "token-for-the-hub";
     private static final String CONFIGURATION_DIGEST = "sha256:" + "a".repeat(64);
 
     private final HttpServer server;
@@ -42,13 +54,24 @@ public class TokenRegistryStub {
 
     private void answerTokenRequest(HttpExchange exchange) throws IOException {
         var query = exchange.getRequestURI().getQuery();
-        var isPublic = query.startsWith("service=stub&scope=repository:dev/") && !query.contains("private");
-        send(exchange, isPublic ? 200 : 403, "{\"token\":\"" + TOKEN + "\"}");
+        var login = exchange.getRequestHeaders().getFirst("Authorization");
+        if (login == null) {
+            var isPublic = query.startsWith("service=stub&scope=repository:dev/")
+                    && !query.contains("dev/private")
+                    && !query.contains("dev/shared");
+            send(exchange, isPublic ? 200 : 403, "{\"token\":\"" + PUBLIC_TOKEN + "\"}");
+        } else {
+            var isAllowed = login.equals(HttpHeaders.encodeBasicAuth(USERNAME, PASSWORD, null)
+                            .transform(encodedLogin -> "Basic " + encodedLogin))
+                    && !query.contains("dev/private");
+            send(exchange, isAllowed ? 200 : 403, "{\"token\":\"" + HUB_TOKEN + "\"}");
+        }
     }
 
     private void answerRegistryRequest(HttpExchange exchange) throws IOException {
         var path = exchange.getRequestURI().getPath();
-        if (!("Bearer " + TOKEN).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+        var requiredToken = path.startsWith("/v2/dev/shared") ? HUB_TOKEN : PUBLIC_TOKEN;
+        if (!("Bearer " + requiredToken).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
             send(exchange, 401, "{}");
         } else if (path.startsWith("/v2/dev/busy/")) {
             send(exchange, 429, "{}");
@@ -72,7 +95,7 @@ public class TokenRegistryStub {
     }
 
     private static void send(HttpExchange exchange, int status, String body) throws IOException {
-        var content = body.getBytes(StandardCharsets.UTF_8);
+        var content = exchange.getRequestMethod().equals("HEAD") ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(status, content.length == 0 ? -1 : content.length);
         exchange.getResponseBody().write(content);
         exchange.close();

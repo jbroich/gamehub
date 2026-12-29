@@ -12,7 +12,7 @@ The project owner made these decisions:
 |---|---|---|
 | Game addresses | Subdomains of the hub domain | To the browser, hub and games are the same *site*. Additional protection: section 8.1 |
 | Getting into the game | Redirect to the game page | No iframe, players come back through a return URL |
-| Images in the MVP | Public images only | No pull secrets, no third-party credentials |
+| Images | Public, or readable for the account of the hub (ADR 033) | One pull secret for private images, no credentials of developers |
 | Already in the cluster | Argo CD only | Keycloak, PostgreSQL and cert-manager are set up from scratch |
 | GitOps | One central `gitops` repository for the whole cluster, projects separated by namespaces | This repository contains no Kubernetes manifests: section 4.1 |
 | Hosting | VPS, assumed to be a single server | No failover, limited resources: section 12.1 |
@@ -53,6 +53,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 030 | Members call players who are online into their lobby, calls and presence are only in memory | Storing them: they are over after ten minutes anyway |
 | 031 | Calls also reach players without an open page, through the push services of their browsers | An app in the stores: a lot more work for the same message |
 | 032 | Games may submit rounds while the session goes on, and each counts like a session | A button "Again" in the lobby: players would still leave the game after every round |
+| 033 | Developers may let the account of the hub read their private image | Credentials of each developer: could read all their packages, and the hub would have to keep them |
 
 ## 2. Overview
 
@@ -411,7 +412,7 @@ Request to `PUT /result`:
 
 ### 6.4 Obligations of a Game
 
-1. The image is public and runs as non-root with a **numeric** `USER`.
+1. The hub can load the image, and it runs as non-root with a **numeric** `USER`.
 2. The file system is read-only, only `/tmp` is writable.
 3. The health endpoint only returns `200` once players can join.
 4. The start page `/` reads `#gamehub_ticket=…`, removes it from the address bar and sends it to the game's own backend.
@@ -447,19 +448,21 @@ stateDiagram-v2
 ```
 
 1. A developer submits a manifest.
-2. The hub checks the schema, the resource limits and whether the registry is allowed. It reports all errors at once. Only then does it ask the registry whether the image is public and supports `linux/amd64` and `linux/arm64`.
+2. The hub checks the schema, the resource limits and whether the registry is allowed. It reports all errors at once. Only then does it ask the registry whether it may load the image and whether the image supports `linux/amd64` and `linux/arm64`.
 3. The hub resolves the tag to a digest **at submission** and stores it immutably. The admin approves exactly this digest. Moving the tag later has no effect, except with automatic updates.
 4. After approval, the version becomes active. New sessions use it immediately, running ones stay on their version. The version approved last is always the active one.
 5. The developer or an admin can withdraw an approved version. If it was active, the version approved before it takes over, provided that its image still exists. If the registry does not answer, it takes over anyway. Without another version, the game leaves the catalog.
 6. A disabled game starts no new sessions, running ones end normally.
 7. The catalog names the developer with their current display name.
 8. Developers change the description and the preview image at any time without approval. The name is part of the manifest and needs one.
-9. An admin can turn on **automatic updates** for a game of a developer they trust (ADR 023). Before each session, the hub then looks for a newer image behind the tag of the active version. It becomes a version of its own that counts as approved, for example `1.0.0+46b97402a900`. New submissions of this game are approved right away. An image that cannot be used leaves the previous version in place, and one that was withdrawn does not come back.
+9. An admin can turn on **automatic updates** for a game of a developer they trust (ADR 023). Before each session, the hub then looks for a newer image behind the tag of the active version. It becomes a version of its own that counts as approved, for example `1.0.0+46b97402a900`. New submissions of this game are approved right away, except for a private image from another package than the active version. An image that cannot be used leaves the previous version in place, and one that was withdrawn does not come back.
 10. If a developer deletes their account, the game stays, but no longer belongs to anyone and no longer names a developer. Without the role `DEVELOPER`, a developer keeps the game, but cannot change it.
 
 Limits per game: one CPU core and 512 MiB of memory. Limits, platforms and registries are configuration under `gamehub.registry`.
 
 The list of allowed registries (initially `ghcr.io`, `docker.io`, `quay.io`) is configuration. It also prevents anyone from using the image reference to make the hub call internal addresses.
+
+**Private images** (ADR 033): The hub asks a registry without a login first. Only if the image seems to be missing does it ask again with its own login, which is optional configuration under `gamehub.registry.logins`. Each version remembers whether it needed the login, and only the instances of those versions use it. So public images do not depend on it. If the registry refuses the login itself, the developer is not blamed for it: the answer is `IMAGE_REGISTRY_UNAVAILABLE`, and the log names the reason.
 
 **Residual risk:** An image whose tag was moved can usually still be downloaded by its digest, but some registries remove images without a tag after a while. If a developer deletes their image, the start fails with `IMAGE_UNAVAILABLE`. A copy in our own registry could solve this later.
 
@@ -509,6 +512,7 @@ The same risk affects all other projects under the same main domain. If more are
 | Pod security | The namespace enforces the `restricted` profile |
 | Container | Non-root, all capabilities dropped, `seccompProfile: RuntimeDefault`, read-only file system |
 | ServiceAccount | Dedicated account without permissions, `automountServiceAccountToken: false` |
+| Private images | Only pods with a private image name the pull secret `game-images` (`gamehub.kubernetes.image-pull-secret-name`). It comes from `gitops`. If a registry refuses a login, Kubernetes does not try without it, so an expired one must not concern other games |
 | Resources | Limits per pod from the manifest. A `LimitRange` allows at most one CPU core and 512 MiB per game. A `ResourceQuota` allows 2 GiB for all games, no open ports on the server and no permanent storage |
 | Incoming traffic | From Traefik only |
 | Outgoing traffic | Only DNS and port 8081 of the hub. No internet, no database, no Kubernetes API |
@@ -549,7 +553,7 @@ Deleted once it was used, or at the next reset after it expired.
 Unique: (`version_id`, `achievement_id`)
 
 **`registry.game_version`**
-`id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
+`id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `private_image` (whether loading it takes the login of the hub), `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
 Unique: (`game_id`, `version`)
 
 **`registry.game_image`**
@@ -760,7 +764,7 @@ Both adapters pass the same test suite, which knows nothing about either of them
 
 The Kubernetes adapter is switched on with `gamehub.kubernetes.enabled` and only knows the namespace for games:
 
-- A quota that is exhausted refuses the pod at once, which becomes `CAPACITY_EXHAUSTED`. An image that does not exist, is not public or runs as root becomes `IMAGE_UNAVAILABLE`. After any other failed download, Kubernetes tries again until `START_TIMEOUT`.
+- A quota that is exhausted refuses the pod at once, which becomes `CAPACITY_EXHAUSTED`. An image that does not exist, that the hub may not load or that runs as root becomes `IMAGE_UNAVAILABLE`. After any other failed download, Kubernetes tries again until `START_TIMEOUT`.
 - Kubernetes itself does not ask a game whether it is healthy, because one slow answer would cut off its players. The hub asks under the public address until the first good answer.
 - A pod requests its full memory, but only a tenth of its CPU limit, because games are idle most of the time.
 - `/tmp` is kept in memory and counts towards the memory limit, so a game cannot fill the disk.
@@ -776,6 +780,7 @@ It only touches containers that carry its own name in the label `gamehub.dev/hub
 
 - **Repository:** Public, so that developers of games can read the contract and the guide. A ruleset protects `main`: changes only come in through pull requests with green checks. `gitops` stays private.
 - **Delivery:** After a merge to `main` and only if all checks are green, GitHub Actions publishes the image to GHCR and writes its digest to the `gitops` repository. Argo CD rolls it out. An older version never replaces a newer one. The CI key can only write to `gitops`. Because it could affect the whole cluster this way, it is stored in a GitHub environment that only `main` may use. Pull requests build and start the image as well, but have neither the key nor write access to GHCR.
+- **Login for private images:** An account at GitHub that belongs to the hub alone, with a classic token that has only the scope `read:packages`. The token is in two Sealed Secrets, one for the hub and one for the instances. Whoever renews it has to change both. If it expires, only games with a private image are affected.
 - **Interruption:** Because of `Recreate`, the hub is briefly unreachable during a deployment. Sessions continue, and logins survive because Spring Session stores them in PostgreSQL.
 - **Backup:** Every night, restic encrypts a `pg_dump` of each database and uploads it to Cloudflare R2. Backups stay for 30 days, which is also how long a deleted account stays in them. Every Sunday, a job restores the latest one next to the running database and compares both. A job in the cluster looks every five minutes for problems and reports them to a channel in Discord: something does not run, a backup failed or did not start, a certificate or the disk needs attention.
 - **Observability:** Structured logs in the cluster (`logging.structured.format.console`) with `sessionId`, metrics through Actuator: start duration, active sessions, errors by reason.

@@ -8,6 +8,7 @@ import java.util.UUID;
 /**
  * A version as developers and admins see it.
  *
+ * @param hasPrivateImage whether only the login of the hub leads to the image
  * @param reviewNote why the version was rejected, otherwise empty
  */
 public record VersionDetails(
@@ -17,6 +18,7 @@ public record VersionDetails(
         VersionStatus status,
         String imageReference,
         String imageDigest,
+        boolean hasPrivateImage,
         int minPlayers,
         int maxPlayers,
         int port,
@@ -36,6 +38,7 @@ public record VersionDetails(
                 version.getStatus(),
                 version.getImageReference(),
                 version.getImageDigest(),
+                version.hasPrivateImage(),
                 version.getMinPlayers(),
                 version.getMaxPlayers(),
                 version.getPort(),

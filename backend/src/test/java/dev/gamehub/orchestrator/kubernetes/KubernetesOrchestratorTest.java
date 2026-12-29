@@ -24,6 +24,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.Network;
+import org.testcontainers.lifecycle.Startables;
 
 class KubernetesOrchestratorTest extends OrchestratorTest {
 
@@ -35,18 +36,26 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
     private static final Network NETWORK = Network.newNetwork();
     private static final ImageRegistryContainer IMAGE_REGISTRY =
             new ImageRegistryContainer().withNetwork(NETWORK).withNetworkAliases("image-registry");
+    private static final ImageRegistryContainer PRIVATE_IMAGE_REGISTRY = new ImageRegistryContainer()
+            .withLogin(REGISTRY_USERNAME, REGISTRY_PASSWORD)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("private-image-registry");
+    private static final String PULL_SECRET_NAME = "game-images";
 
     private static GameCluster cluster;
     private static KubernetesClient adminClient;
 
     @BeforeAll
     static void startEnvironment() {
-        IMAGE_REGISTRY.start();
-        cluster = new GameCluster(IMAGE_REGISTRY, "image-registry", NETWORK);
+        Startables.deepStart(IMAGE_REGISTRY, PRIVATE_IMAGE_REGISTRY).join();
+        cluster = new GameCluster(
+                Map.of("image-registry", IMAGE_REGISTRY, "private-image-registry", PRIVATE_IMAGE_REGISTRY), NETWORK);
         cluster.start();
         adminClient = cluster.createAdminClient();
         cluster.createGamesNamespace(adminClient, NAMESPACE, Map.of());
         cluster.lockInstances(adminClient, NAMESPACE);
+        cluster.createPullSecret(
+                adminClient, NAMESPACE, PULL_SECRET_NAME, PRIVATE_IMAGE_REGISTRY, REGISTRY_USERNAME, REGISTRY_PASSWORD);
         cluster.createGamesNamespace(
                 adminClient, NAMESPACE_FOR_ONE_GAME, Map.of("limits.memory", new Quantity("100Mi")));
         cluster.lockInstances(adminClient, NAMESPACE_FOR_ONE_GAME);
@@ -58,6 +67,7 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
         adminClient.close();
         cluster.stop();
         IMAGE_REGISTRY.stop();
+        PRIVATE_IMAGE_REGISTRY.stop();
         NETWORK.close();
     }
 
@@ -65,6 +75,7 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
         return new KubernetesProperties(
                 namespace,
                 GameCluster.GAME_ACCOUNT,
+                PULL_SECRET_NAME,
                 "traefik",
                 // The same as in application.yaml.
                 "docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5",
@@ -98,6 +109,11 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
     @Override
     protected ImageRegistryContainer getImageRegistry() {
         return IMAGE_REGISTRY;
+    }
+
+    @Override
+    protected ImageRegistryContainer getPrivateImageRegistry() {
+        return PRIVATE_IMAGE_REGISTRY;
     }
 
     /** Only the first of the four parts exists. */
@@ -138,6 +154,7 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
                 spec.sessionId(),
                 spec.imageReference(),
                 spec.imageDigest(),
+                spec.hasPrivateImage(),
                 spec.publicAddress(),
                 spec.port(),
                 spec.healthEndpoint(),
@@ -249,6 +266,21 @@ class KubernetesOrchestratorTest extends OrchestratorTest {
         specs.forEach(orchestrator::ensureStarted);
 
         for (var spec : specs) awaitState(orchestrator, spec, InstanceState.IMAGE_UNAVAILABLE);
+    }
+
+    /** With an expired login, Kubernetes could not even load a public image. */
+    @Test
+    void aPublicImageDoesNotDependOnTheLogin() {
+        var spec = createSpec(publishImage("1.0.0", Map.of()), Map.of());
+        createOrchestrator().ensureStarted(spec);
+
+        var pod = adminClient
+                .pods()
+                .inNamespace(NAMESPACE)
+                .withName(spec.sessionId().toInstanceName())
+                .get();
+
+        assertThat(pod.getSpec().getImagePullSecrets()).isEmpty();
     }
 
     /** Whoever may look at pods must not see the instance token. */

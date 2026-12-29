@@ -1288,6 +1288,7 @@ export interface components {
             achievements: components["schemas"]["ManifestAchievement"][];
             /** Format: int32 */
             cpuMillis: number;
+            hasPrivateImage: boolean;
             healthEndpoint: string;
             /** Format: uuid */
             id: string;

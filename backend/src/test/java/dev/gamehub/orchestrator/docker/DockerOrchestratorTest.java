@@ -14,9 +14,11 @@ import dev.gamehub.orchestrator.InstanceSpec;
 import dev.gamehub.orchestrator.InstanceStartException;
 import dev.gamehub.orchestrator.InstanceState;
 import dev.gamehub.orchestrator.OrchestratorTest;
+import dev.gamehub.orchestrator.docker.DockerProperties.RegistryLogin;
 import dev.gamehub.support.ImageRegistryContainer;
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -31,6 +33,8 @@ import org.testcontainers.utility.DockerImageName;
 class DockerOrchestratorTest extends OrchestratorTest {
 
     private static final ImageRegistryContainer IMAGE_REGISTRY = new ImageRegistryContainer();
+    private static final ImageRegistryContainer PRIVATE_IMAGE_REGISTRY =
+            new ImageRegistryContainer().withLogin(REGISTRY_USERNAME, REGISTRY_PASSWORD);
     private static final Network NETWORK = Network.newNetwork();
 
     /** The same version and settings as in compose.yaml. */
@@ -50,7 +54,7 @@ class DockerOrchestratorTest extends OrchestratorTest {
 
     @BeforeAll
     static void startEnvironment() {
-        Startables.deepStart(IMAGE_REGISTRY, TRAEFIK).join();
+        Startables.deepStart(IMAGE_REGISTRY, PRIVATE_IMAGE_REGISTRY, TRAEFIK).join();
         properties = createProperties("test-" + UUID.randomUUID());
         dockerClient = DockerConfiguration.createDownloadClient(
                 DefaultDockerClientConfig.createDefaultConfigBuilder().build(), properties);
@@ -60,6 +64,7 @@ class DockerOrchestratorTest extends OrchestratorTest {
     static void stopEnvironment() {
         TRAEFIK.stop();
         IMAGE_REGISTRY.stop();
+        PRIVATE_IMAGE_REGISTRY.stop();
         NETWORK.close();
     }
 
@@ -68,6 +73,10 @@ class DockerOrchestratorTest extends OrchestratorTest {
                 hubName,
                 ((Network.NetworkImpl) NETWORK).getName(),
                 URI.create("http://localhost:" + TRAEFIK.getMappedPort(80)),
+                List.of(new RegistryLogin(
+                        "localhost:" + PRIVATE_IMAGE_REGISTRY.getMappedPort(5000),
+                        REGISTRY_USERNAME,
+                        REGISTRY_PASSWORD)),
                 Duration.ofSeconds(3),
                 Duration.ofSeconds(30),
                 Duration.ofSeconds(2));
@@ -90,6 +99,11 @@ class DockerOrchestratorTest extends OrchestratorTest {
     @Override
     protected ImageRegistryContainer getImageRegistry() {
         return IMAGE_REGISTRY;
+    }
+
+    @Override
+    protected ImageRegistryContainer getPrivateImageRegistry() {
+        return PRIVATE_IMAGE_REGISTRY;
     }
 
     /** The container exists, but nobody has started it. */
