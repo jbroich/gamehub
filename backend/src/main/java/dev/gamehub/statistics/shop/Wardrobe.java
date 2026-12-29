@@ -39,6 +39,9 @@ class Wardrobe {
     @Enumerated(EnumType.STRING)
     private @Nullable ShopItem title;
 
+    @Enumerated(EnumType.STRING)
+    private @Nullable ShopItem background;
+
     /** What each item cost when it was bought. */
     @ElementCollection
     @CollectionTable(schema = "statistics", name = "purchase", joinColumns = @JoinColumn(name = "user_id"))
@@ -61,7 +64,7 @@ class Wardrobe {
     }
 
     Look getLook() {
-        return new Look(picture, frame, nameColor, title);
+        return new Look(picture, frame, nameColor, title, background);
     }
 
     /** Negative if a rule for volts became stricter after the player spent them. */
@@ -99,5 +102,6 @@ class Wardrobe {
         frame = look.frame();
         nameColor = look.nameColor();
         title = look.title();
+        background = look.background();
     }
 }

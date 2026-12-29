@@ -347,6 +347,45 @@ In the suggested order, to be broken down after acceptance:
 5. Multiple hub replicas
 6. A more playful user interface, for example a 3D lobby or a 3D game selection
 
+## Phase 9: Arcade
+
+### 9.1 Backgrounds (M), after 7.4
+
+- [x] Buy and equip a single background with volts. Keep existing purchases and outfits.
+- [x] The trophy requires Big Win. All eight backgrounds ship locally.
+- [x] Allow bold effects on arena screens in CLAUDE.md.
+
+### 9.2 Lobby (L), after 9.1
+
+- [ ] Show illustrated lanes with frames, names, titles and status plus a vacant invitation slot.
+- [ ] Preserve lobby controls and connection feedback. Verify keyboard, 360px, long names and groups from one to more than twelve.
+
+### 9.3 Entrances and countdown (M), after 9.2
+
+- [ ] Show only the latest arrival, without blocking input. Respect reduced motion.
+- [ ] Count down only once the game is ready. Request the one-time code afterwards.
+
+### 9.4 Results (M), after 9.2
+
+- [ ] Celebrate results including ties and teams, with placements, volts, replay and workshop actions. Never invent winners.
+
+### 9.5 Workshop (M), after 9.2
+
+- [ ] Preview multiple items together, show missing volts and achievements, and buy the outfit together.
+
+### 9.6 Joining (S), after 9.2
+
+- [ ] Join ready with an opt-out and support direct invitation links for signed-in players.
+
+### 9.7 Player profiles (M), after 9.5
+
+- [ ] Let players choose whether to share their look, favourite game and selected achievements.
+
+### 9.8 Other screens (L), after 9.2
+
+- [ ] Apply arcade typography, buttons and portraits to home, game details, rankings and achievements in both themes. Keep the rotating robot on home only.
+- [ ] Feature the top three in rankings. Keep administrative and account pages restrained.
+
 ## Progress
 
 | Phase | Status |
@@ -361,3 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
+| 9 | In progress: backgrounds |

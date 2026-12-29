@@ -20,10 +20,16 @@ import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { achievementTexts } from "../achievements/texts";
 import { useOwnLook } from "./OwnLookProvider";
-import { PlayerName, PlayerPicture, PlayerTitle } from "./PlayerLook";
+import {
+  getBackgroundUrl,
+  PlayerName,
+  PlayerPicture,
+  PlayerTitle,
+} from "./PlayerLook";
 import { shopTexts } from "./texts";
 
 const places = {
+  BACKGROUND: "background",
   PICTURE: "picture",
   FRAME: "frame",
   NAME_COLOR: "nameColor",
@@ -308,6 +314,13 @@ function Sample({
   look: Look;
   name: string;
 }) {
+  if (kind === "BACKGROUND")
+    return (
+      <span
+        className="backdrop-sample"
+        style={{ backgroundImage: getBackgroundUrl(look.background) }}
+      />
+    );
   if (kind === "PICTURE" || kind === "FRAME") {
     return <PlayerPicture look={look} />;
   }

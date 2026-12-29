@@ -8,6 +8,15 @@ import org.jspecify.annotations.Nullable;
  * must never be renamed or removed.
  */
 public enum ShopItem {
+    BACKGROUND_SPACE(Kind.BACKGROUND, 300),
+    BACKGROUND_DEEP_SEA(Kind.BACKGROUND, 300),
+    BACKGROUND_JUNGLE(Kind.BACKGROUND, 300),
+    BACKGROUND_CASTLE(Kind.BACKGROUND, 450),
+    BACKGROUND_ARCADE(Kind.BACKGROUND, 450),
+    BACKGROUND_VOLCANO(Kind.BACKGROUND, 500),
+    BACKGROUND_AURORA(Kind.BACKGROUND, 800),
+    BACKGROUND_TROPHY(Kind.BACKGROUND, Achievement.BIG_WIN),
+
     PICTURE_PIRATE(Kind.PICTURE, 300),
     PICTURE_ASTRONAUT(Kind.PICTURE, 300),
     PICTURE_DETECTIVE(Kind.PICTURE, 300),
@@ -50,7 +59,8 @@ public enum ShopItem {
         PICTURE,
         FRAME,
         NAME_COLOR,
-        TITLE
+        TITLE,
+        BACKGROUND
     }
 
     private final Kind kind;

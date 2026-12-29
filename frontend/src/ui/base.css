@@ -1668,3 +1668,10 @@ main > a:first-child {
   height: 2.75rem;
   background: url("/gamehub.svg") center/contain no-repeat;
 }
+
+.backdrop-sample {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/2;
+  background: var(--color-violet) center 15% / cover;
+}

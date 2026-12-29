@@ -58,7 +58,7 @@ Applies to all code, including tests, in Java and TypeScript.
 - React, TypeScript in strict mode, Vite. No `any`.
 - API types are generated from OpenAPI and never edited by hand.
 - Every view handles loading, empty, error and lost connection.
-- Colors and spacing only through design tokens. Dark theme, restrained effects.
+- Colors and spacing only through design tokens. Use a dark arcade palette and bold effects in the lobby, entrances, countdown, results and workshop. Respect reduced motion. Support both themes elsewhere, with restrained effects in account, people, developer and administration views.
 - Usable from a width of 360 pixels, by keyboard, with contrast according to WCAG AA.
 - No tokens or one-time codes in `localStorage`, `sessionStorage` or logs.
 
