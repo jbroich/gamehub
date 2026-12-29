@@ -371,7 +371,7 @@ In the suggested order, to be broken down after acceptance:
 
 ### 9.5 Workshop (M), after 9.2
 
-- [ ] Preview multiple items together, show missing volts and achievements, and buy the outfit together.
+- [x] Preview multiple items together, show missing volts and achievements, and buy the outfit together.
 
 ### 9.6 Joining (S), after 9.2
 
@@ -400,4 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | In progress: backgrounds tested, lobby tested, entry effects tested, results under review |
+| 9 | In progress: backgrounds tested, lobby tested, entry effects tested, results tested, workshop under review |

@@ -107,7 +107,10 @@ const englishKinds: Record<ShopItemKind, { name: string; without: string }> = {
 
 export const shopTexts = defineTexts(
   {
-    title: "Shop",
+    title: "Werkstatt",
+    shuffle: "Zufallslook",
+    apply: "Anziehen",
+    toLobby: "Zur Lobby",
     items: german,
     kinds: germanKinds,
     fittingRoom: "Umkleide",
@@ -131,7 +134,10 @@ export const shopTexts = defineTexts(
     bought: (name: string) => `${name} gehört jetzt dir und ist angezogen.`,
   },
   {
-    title: "Shop",
+    title: "Workshop",
+    shuffle: "Shuffle",
+    apply: "Wear outfit",
+    toLobby: "To the lobby",
     items: english,
     kinds: englishKinds,
     fittingRoom: "Fitting room",

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import {
-  buyItem,
   changeLook,
   getShop,
   type Look,
@@ -20,12 +19,9 @@ import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { achievementTexts } from "../achievements/texts";
 import { useOwnLook } from "./OwnLookProvider";
-import {
-  getBackgroundUrl,
-  PlayerName,
-  PlayerPicture,
-  PlayerTitle,
-} from "./PlayerLook";
+import { getBackgroundUrl, PlayerName, PlayerPicture } from "./PlayerLook";
+import { PlayerLane } from "./PlayerLane";
+import "./workshop.css";
 import { shopTexts } from "./texts";
 
 const places = {
@@ -53,7 +49,7 @@ export function ShopPage() {
   const texts = useTexts(shopTexts);
   return (
     <>
-      <h1>{texts.title}</h1>
+      <h1 className="shop-loading">{texts.title}</h1>
       <RequireLogin>
         {(profile) => <LoadedShop profile={profile} />}
       </RequireLogin>
@@ -83,102 +79,152 @@ function Shelves({
   const { setOwnLook } = useOwnLook();
   const [look, setLook] = useState(shop.look);
   const { isRunning, error, run, clearError } = useAction();
-  const [triedOn, setTriedOn] = useState<ShopItemDetails>();
+  const { descriptions } = useTexts(achievementTexts);
+  const [active, setActive] = useState<ShopItemKind>(
+    kinds.find((kind) => shop.items.some((item) => item.kind === kind)) ??
+      "BACKGROUND",
+  );
+  const [preview, setPreview] = useState<Look>();
   const [boughtName, setBoughtName] = useState<string>();
-  const shownLook = triedOn ? putOn(look, triedOn.kind, triedOn.item) : look;
-
-  function showLook(newLook: Look) {
-    setLook(newLook);
-    setOwnLook(newLook);
-  }
-
-  async function wear(newLook: Look) {
-    const hasWorked = await run((csrf) => changeLook(csrf, newLook));
-    if (hasWorked) showLook(newLook);
-  }
-
-  function choose(kind: ShopItemKind, details: ShopItemDetails | undefined) {
+  const shown = preview ?? look;
+  const missing = shop.items.filter(
+    (details) => !details.owned && shown[places[details.kind]] === details.item,
+  );
+  const names = missing.map((details) => texts.items[details.item]).join(", ");
+  const price = missing.reduce(
+    (total, details) => total + (details.price ?? 0),
+    0,
+  );
+  const locked = missing.flatMap(({ achievement }) =>
+    achievement ? [descriptions[achievement].name] : [],
+  );
+  const shortfall = price - Math.max(shop.balance, 0);
+  async function wear(outfit: Look, buy = false) {
     clearError();
     setBoughtName(undefined);
-    if (details && !details.owned) {
-      setTriedOn(details);
-      return;
+    const worked = await run((csrf) => changeLook(csrf, outfit, buy));
+    if (worked) {
+      setLook(outfit);
+      setOwnLook(outfit);
+      setPreview(undefined);
+      if (buy) setBoughtName(names);
     }
-    setTriedOn(undefined);
-    void wear(putOn(look, kind, details?.item));
+    if (buy) await reload();
   }
 
-  async function buy(details: ShopItemDetails) {
-    const newLook = putOn(look, details.kind, details.item);
-    const hasWorked = await run(async (csrf) => {
-      await buyItem(csrf, details.item);
-      await changeLook(csrf, newLook);
-    });
-    // Also after a failure: the volts may have been spent on another device.
-    await reload();
-    if (!hasWorked) return;
-    showLook(newLook);
-    setTriedOn(undefined);
-    setBoughtName(texts.items[details.item]);
+  function choose(details?: ShopItemDetails) {
+    const outfit = putOn(shown, active, details?.item);
+    clearError();
+    setBoughtName(undefined);
+    if (preview || (details && !details.owned)) setPreview(outfit);
+    else void wear(outfit);
   }
 
+  function shuffle() {
+    clearError();
+    setBoughtName(undefined);
+    let outfit: Look = {};
+    for (const kind of kinds) {
+      const owned = shop.items.filter(
+        (details) => details.kind === kind && details.owned,
+      );
+      const choice = owned[Math.floor(Math.random() * owned.length)];
+      outfit = putOn(outfit, kind, choice?.item);
+    }
+    setPreview(outfit);
+  }
   return (
-    <>
-      <section className="panel fitting-room">
-        <div className="shown-look">
-          <PlayerPicture look={shownLook} />
-          <div>
-            <p className="muted">
-              {triedOn
-                ? texts.tryingOn(texts.items[triedOn.item])
-                : texts.yourLook}
-            </p>
-            <p className="shown-name">
-              <PlayerName name={profile.displayName} look={shownLook} />
-            </p>
-            <PlayerTitle look={shownLook} />
+    <div className="workshop">
+      <div className="arena-head">
+        <h1>{texts.title}</h1>
+        <Battery balance={shop.balance} />
+        <button
+          type="button"
+          className="shuffle"
+          disabled={isRunning}
+          onClick={shuffle}
+        >
+          {texts.shuffle}
+        </button>
+      </div>
+      <div className="workbench">
+        <aside>
+          <PlayerLane name={profile.displayName} look={shown} />
+        </aside>
+        <div>
+          <div className="categories">
+            {kinds.map((kind) => (
+              <button
+                type="button"
+                key={kind}
+                aria-pressed={kind === active}
+                onClick={() => setActive(kind)}
+              >
+                {texts.kinds[kind].name}
+              </button>
+            ))}
+          </div>
+          <Shelf
+            kind={active}
+            items={shop.items.filter((details) => details.kind === active)}
+            ownLook={look}
+            triedOn={preview}
+            name={profile.displayName}
+            isRunning={isRunning}
+            onChoose={choose}
+          />
+        </div>
+      </div>
+      <section className="race-bar" aria-label={texts.fittingRoom}>
+        <div>
+          <ChangeResult error={error}>
+            {boughtName && texts.bought(boughtName)}
+          </ChangeResult>
+          <strong>{names ? texts.tryingOn(names) : texts.yourLook}</strong>
+          <div role="status">
+            {locked.map((name) => (
+              <p key={name}>{texts.locked(name)}</p>
+            ))}
+            {shortfall > 0 && <p>{texts.missing(String(shortfall))}</p>}
           </div>
         </div>
-        <Battery balance={shop.balance} />
-      </section>
-      {kinds.map((kind) => (
-        <Shelf
-          key={kind}
-          kind={kind}
-          items={shop.items.filter((details) => details.kind === kind)}
-          ownLook={look}
-          triedOn={triedOn}
-          name={profile.displayName}
-          isRunning={isRunning}
-          onChoose={(details) => choose(kind, details)}
-        />
-      ))}
-      {(triedOn || error || boughtName) && (
-        <section className="panel offer" aria-label={texts.fittingRoom}>
-          <PlayerPicture look={shownLook} />
-          <div>
-            <ChangeResult error={error}>
-              {boughtName && texts.bought(boughtName)}
-            </ChangeResult>
-            {triedOn && (
-              <Offer
-                details={triedOn}
-                balance={shop.balance}
-                isRunning={isRunning}
-                onBuy={() => void buy(triedOn)}
-                onTakeOff={() => {
-                  clearError();
-                  setTriedOn(undefined);
-                }}
-              />
+        {preview && (
+          <div className="row">
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => {
+                setPreview(undefined);
+                clearError();
+              }}
+            >
+              {texts.takeOff}
+            </button>
+            {!locked.length && shortfall <= 0 && (
+              <button
+                className="primary"
+                type="button"
+                disabled={isRunning}
+                onClick={() => void wear(shown, price > 0)}
+              >
+                {price ? texts.buy(String(price)) : texts.apply}
+              </button>
             )}
           </div>
-        </section>
-      )}
-    </>
+        )}
+        {!preview && (
+          <Link className="button arcade-action primary" to="/lobby">
+            {texts.toLobby}
+          </Link>
+        )}
+      </section>
+      <p className="shop-help">
+        {texts.explanation}{" "}
+        <Link to="/achievements">{texts.toAchievements}</Link>
+      </p>
+    </div>
   );
 }
-
 function Battery({ balance }: { balance: number }) {
   const texts = useTexts(shopTexts);
   const { language } = useLanguage();
@@ -192,54 +238,7 @@ function Battery({ balance }: { balance: number }) {
           new Intl.NumberFormat(language).format(Math.max(balance, 0)),
         )}
       </p>
-      <p className="muted">{texts.explanation}</p>
-      <Link to="/achievements">{texts.toAchievements}</Link>
     </div>
-  );
-}
-
-/** What it takes to keep what the player is trying on. */
-function Offer({
-  details,
-  balance,
-  isRunning,
-  onBuy,
-  onTakeOff,
-}: {
-  details: ShopItemDetails;
-  balance: number;
-  isRunning: boolean;
-  onBuy: () => void;
-  onTakeOff: () => void;
-}) {
-  const texts = useTexts(shopTexts);
-  const { descriptions } = useTexts(achievementTexts);
-  const { price, achievement } = details;
-  return (
-    <>
-      <p role="status">
-        <strong>{texts.items[details.item]}</strong>{" "}
-        {achievement && texts.locked(descriptions[achievement].name)}
-        {price !== undefined &&
-          price > balance &&
-          texts.missing(String(price - balance))}
-      </p>
-      <div className="row">
-        {price !== undefined && price <= balance && (
-          <button
-            type="button"
-            className="primary"
-            disabled={isRunning}
-            onClick={onBuy}
-          >
-            {texts.buy(String(price))}
-          </button>
-        )}
-        <button type="button" disabled={isRunning} onClick={onTakeOff}>
-          {texts.takeOff}
-        </button>
-      </div>
-    </>
   );
 }
 
@@ -255,7 +254,7 @@ function Shelf({
   kind: ShopItemKind;
   items: ShopItemDetails[];
   ownLook: Look;
-  triedOn: ShopItemDetails | undefined;
+  triedOn: Look | undefined;
   name: string;
   isRunning: boolean;
   /** @param details nothing for what everybody has */
@@ -263,11 +262,10 @@ function Shelf({
 }) {
   const texts = useTexts(shopTexts);
   const wornItem = ownLook[places[kind]];
-  const triedOnItem = triedOn?.kind === kind ? triedOn.item : undefined;
-  const choices = [undefined, ...items];
+  const triedOnItem = triedOn?.[places[kind]];
+  const choices = kind === "BACKGROUND" ? items : [undefined, ...items];
   return (
     <section>
-      <h2>{texts.kinds[kind].name}</h2>
       <ul className="wares">
         {choices.map((details) => {
           const item = details?.item;
@@ -276,9 +274,9 @@ function Shelf({
               <button
                 type="button"
                 className={
-                  item && item === triedOnItem ? "tried-on" : undefined
+                  triedOn && item === triedOnItem ? "tried-on" : undefined
                 }
-                aria-pressed={item === wornItem}
+                aria-pressed={item === (triedOn ? triedOnItem : wornItem)}
                 disabled={isRunning}
                 onClick={() => onChoose(details)}
               >
@@ -301,6 +299,17 @@ function Shelf({
           );
         })}
       </ul>
+      {kind === "BACKGROUND" && (
+        <button
+          className="clear-backdrop"
+          type="button"
+          disabled={isRunning}
+          aria-pressed={!(triedOn ?? ownLook).background}
+          onClick={() => onChoose(undefined)}
+        >
+          {texts.kinds[kind].without}
+        </button>
+      )}
     </section>
   );
 }
