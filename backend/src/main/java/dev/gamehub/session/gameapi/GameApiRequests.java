@@ -35,6 +35,9 @@ class GameApiRequests {
 
     private static final String CONTRACT_FILE = "contracts/game-api/v1.openapi.yaml";
 
+    /** As in the contract. */
+    private static final int MAX_ROUNDS = 1000;
+
     /** Only a name for the schema library. It does not load anything from there. */
     private static final String CONTRACT_ADDRESS = "https://gamehub.dev/" + CONTRACT_FILE;
 
@@ -42,6 +45,7 @@ class GameApiRequests {
     private final JsonMapper jsonMapper;
     private final Schema ticketSchema;
     private final Map<String, Schema> resultSchemasByOutcome;
+    private final Schema roundSchema;
 
     GameApiRequests(GameApiProperties properties, JsonMapper jsonMapper) throws IOException {
         this.properties = properties;
@@ -52,7 +56,9 @@ class GameApiRequests {
         ticketSchema = getSchema(schemaRegistry, "TicketRedemption");
         resultSchemasByOutcome = Map.of(
                 "COMPLETED", getSchema(schemaRegistry, "CompletedResult"),
+                "ROUNDS_COMPLETED", getSchema(schemaRegistry, "RoundsCompletedResult"),
                 "ABORTED", getSchema(schemaRegistry, "AbortedResult"));
+        roundSchema = getSchema(schemaRegistry, "RoundResult");
     }
 
     private static Schema getSchema(SchemaRegistry schemaRegistry, String name) {
@@ -70,12 +76,32 @@ class GameApiRequests {
         var outcome = content.path("outcome").asString("");
         // The contract allows one of two schemas. Errors of the wrong one would only confuse the developer.
         var resultSchema = resultSchemasByOutcome.get(outcome);
-        if (resultSchema == null) throw createRequestInvalid("outcome: must be COMPLETED or ABORTED");
+        if (resultSchema == null) {
+            throw createRequestInvalid("outcome: must be COMPLETED, ROUNDS_COMPLETED or ABORTED");
+        }
         requireValid(resultSchema, content);
-        return "COMPLETED".equals(outcome)
-                ? new GameResult.Completed(parsePlayerResults(content.path("players")))
-                : new GameResult.Aborted(
+        return switch (outcome) {
+            case "COMPLETED" -> new GameResult.Completed(parsePlayerResults(content.path("players")));
+            case "ROUNDS_COMPLETED" -> new GameResult.RoundsCompleted();
+            default ->
+                new GameResult.Aborted(
                         VisibleText.removeInvisible(content.path("reason").asString()));
+        };
+    }
+
+    int parseRoundNumber(String round) {
+        // At most four digits, so that every number fits.
+        var number = round.matches("[0-9]{1,4}") ? Integer.parseInt(round) : 0;
+        if (number < 1 || number > MAX_ROUNDS) {
+            throw createRequestInvalid("round: must be a number from 1 to " + MAX_ROUNDS);
+        }
+        return number;
+    }
+
+    Map<String, PlayerResult> readRoundResult(HttpServletRequest request) throws IOException {
+        var content = readJson(request);
+        requireValid(roundSchema, content);
+        return parsePlayerResults(content.path("players"));
     }
 
     private static Map<String, PlayerResult> parsePlayerResults(JsonNode players) {

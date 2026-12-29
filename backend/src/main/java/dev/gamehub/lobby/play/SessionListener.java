@@ -1,6 +1,7 @@
 package dev.gamehub.lobby.play;
 
 import dev.gamehub.lobby.state.LobbyLocks;
+import dev.gamehub.session.RoundCompleted;
 import dev.gamehub.session.SessionEnded;
 import dev.gamehub.session.SessionReady;
 import java.time.Clock;
@@ -24,7 +25,12 @@ class SessionListener {
 
     @EventListener
     void showThatTheGameIsReady(SessionReady event) {
-        lobbyLocks.lockLobby(event.lobbyId()).ifPresent(lobby -> lobby.recordGameReady(clock.instant()));
+        lobbyLocks.lockLobby(event.lobbyId()).ifPresent(lobby -> lobby.recordGameProgress(clock.instant()));
+    }
+
+    @EventListener
+    void showTheRound(RoundCompleted event) {
+        lobbyLocks.lockLobby(event.lobbyId()).ifPresent(lobby -> lobby.recordGameProgress(clock.instant()));
     }
 
     @EventListener

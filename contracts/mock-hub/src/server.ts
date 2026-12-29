@@ -48,11 +48,13 @@ export function createMockHub(options: MockHubOptions) {
       return problem(401, "TOKEN_INVALID", "Instance token is not valid");
     }
     session.instanceRuns();
+    const round = /^PUT \/rounds\/([^/]+)$/.exec(operation)?.[1];
     const outage = session.outageFor(operation);
     if (outage !== "NONE") {
       if (operation === "PUT /result") {
         session.loseResult(await readJsonBody(request));
       }
+      if (round !== undefined) session.loseRound(Number(round));
       if (operation === "POST /tickets/redeem") {
         session.loseRedemption(await readJsonBody(request));
       }
@@ -69,6 +71,9 @@ export function createMockHub(options: MockHubOptions) {
     }
     if (operation === "PUT /result") {
       return session.submitResult(await readJsonBody(request));
+    }
+    if (round !== undefined) {
+      return session.submitRound(Number(round), await readJsonBody(request));
     }
     session.violate("GAME_API", `${operation} is not part of the Game API`);
     return problem(404, "NOT_FOUND", "Not part of the Game API");
@@ -155,6 +160,7 @@ export function createMockHub(options: MockHubOptions) {
         host: player.host,
         joined: session.hasJoined(player),
       })),
+      rounds: session.rounds,
       result: session.result,
       violations: session.violations,
       environment: options.check

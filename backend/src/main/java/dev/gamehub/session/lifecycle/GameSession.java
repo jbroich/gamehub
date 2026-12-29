@@ -148,6 +148,12 @@ public class GameSession {
         participants.forEach((playerId, participant) -> participant.recordResult(resultsByPlayerId.get(playerId)));
     }
 
+    /** The players played some rounds, which are stored on their own. */
+    void completeRounds(Instant now) {
+        requireTransition(status == SessionStatus.RUNNING, "be completed after its rounds");
+        end(SessionStatus.COMPLETED, now);
+    }
+
     private void end(SessionStatus finalStatus, Instant now) {
         status = finalStatus;
         endedAt = now;
@@ -199,6 +205,9 @@ public class GameSession {
     public Optional<GameResult> findResult() {
         if (endReason == EndReason.ABORTED_BY_GAME) return Optional.of(new GameResult.Aborted(abortReason));
         if (status != SessionStatus.COMPLETED) return Optional.empty();
+        if (participants.values().stream().noneMatch(Participant::hasResult)) {
+            return Optional.of(new GameResult.RoundsCompleted());
+        }
         return Optional.of(new GameResult.Completed(participants.entrySet().stream()
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, participant -> participant.getValue().getResult()))));

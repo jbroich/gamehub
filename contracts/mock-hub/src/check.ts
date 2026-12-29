@@ -261,7 +261,9 @@ function createReport(
 ): CheckReport {
   const { violations } = session;
   const joined = session.players.filter((player) => session.hasJoined(player));
-  const { heartbeats, longestGapSeconds, result, status } = session;
+  const { heartbeats, longestGapSeconds, result, rounds, status } = session;
+  const playedRounds =
+    rounds.length > 0 ? ` after ${rounds.length} rounds` : "";
   // Each entry describes what was seen, or is undefined if there was nothing.
   const observations: Record<Rule, [name: string, seen: string | undefined]> = {
     NON_ROOT: ["Non-root user", `User ${facts.user}`],
@@ -286,7 +288,9 @@ function createReport(
     ],
     RESULT: [
       "Result",
-      result ? `${status}, delivered despite an outage` : undefined,
+      result
+        ? `${status}${playedRounds}, delivered despite an outage`
+        : undefined,
     ],
     GAME_API: ["Game API", undefined],
   };

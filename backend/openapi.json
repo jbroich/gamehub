@@ -975,12 +975,16 @@
             },
             "type" : "array"
           },
+          "rounds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "status" : {
             "enum" : [ "STARTING", "RUNNING", "COMPLETED", "FAILED", "ABORTED" ],
             "type" : "string"
           }
         },
-        "required" : [ "id", "results", "status" ],
+        "required" : [ "id", "results", "rounds", "status" ],
         "type" : "object"
       },
       "SessionReward" : {

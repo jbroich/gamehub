@@ -303,6 +303,13 @@ Requested by the project owner: getting together without sending a link through 
 - [x] Nobody is disturbed during a game, and only the browser can read the message
 - [ ] It works on a real Android phone and a real iPhone
 
+### 8.4 Several rounds in a row (M), after 8.3
+An optional addition to contract v1, requested by the project owner.
+- [x] A game can submit a round and go on, so that players return to its own waiting room
+- [x] Every round counts like a session, whatever happens to the session afterwards
+- [x] Games that do not use it need no change
+- [ ] The quiz uses it
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing | Work packages |
@@ -343,4 +350,4 @@ In the suggested order, to be broken down after acceptance:
 | 5 | Done |
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
-| 8 | In progress: everything done except for the test of 8.3 on real phones |
+| 8 | In progress: everything done except for the test of 8.3 on real phones and the quiz in 8.4 |

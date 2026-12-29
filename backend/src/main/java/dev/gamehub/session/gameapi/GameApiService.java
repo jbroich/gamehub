@@ -3,9 +3,11 @@ package dev.gamehub.session.gameapi;
 import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.SessionStatus;
 import dev.gamehub.session.lifecycle.GameResult;
+import dev.gamehub.session.lifecycle.GameRoundRepository;
 import dev.gamehub.session.lifecycle.GameSession;
 import dev.gamehub.session.lifecycle.GameSessionRepository;
 import dev.gamehub.session.lifecycle.Participant;
+import dev.gamehub.session.lifecycle.PlayerResult;
 import dev.gamehub.session.lifecycle.SessionLifecycle;
 import dev.gamehub.session.ticket.OneTimeCode;
 import dev.gamehub.session.ticket.TicketService;
@@ -25,16 +27,19 @@ class GameApiService {
     private static final String NAME_OF_DELETED_PLAYERS = "Deleted player";
 
     private final GameSessionRepository sessionRepository;
+    private final GameRoundRepository roundRepository;
     private final SessionLifecycle sessionLifecycle;
     private final TicketService ticketService;
     private final GameDirectory gameDirectory;
 
     GameApiService(
             GameSessionRepository sessionRepository,
+            GameRoundRepository roundRepository,
             SessionLifecycle sessionLifecycle,
             TicketService ticketService,
             GameDirectory gameDirectory) {
         this.sessionRepository = sessionRepository;
+        this.roundRepository = roundRepository;
         this.sessionLifecycle = sessionLifecycle;
         this.ticketService = ticketService;
         this.gameDirectory = gameDirectory;
@@ -80,6 +85,21 @@ class GameApiService {
         return describePlayer(playerId, session.getParticipants().get(playerId));
     }
 
+    /** Stores a round and lets the session go on. Safe to repeat, also after the session has ended. */
+    @Transactional
+    void submitRound(UUID sessionId, int number, Map<String, PlayerResult> resultsByPlayerId) {
+        var session = lockSession(sessionId);
+        var storedRound = roundRepository.findBySessionIdAndNumber(sessionId, number);
+        if (storedRound.isPresent()) {
+            if (storedRound.get().getResults().equals(resultsByPlayerId)) return;
+            throw GameApiProblems.createResultConflict();
+        }
+        if (session.isEnded()) throw GameApiProblems.createSessionEnded();
+        requireOnlyParticipants(session, resultsByPlayerId);
+        if (session.getStatus() != SessionStatus.RUNNING) throw GameApiProblems.createSessionNotRunning();
+        sessionLifecycle.recordRound(session, number, resultsByPlayerId);
+    }
+
     /**
      * Ends the session. The same result again changes nothing, so that a game can repeat it if the answer got lost.
      */
@@ -96,6 +116,12 @@ class GameApiService {
                 if (session.getStatus() != SessionStatus.RUNNING) throw GameApiProblems.createSessionNotRunning();
                 sessionLifecycle.completeSession(sessionId, completed.resultsByPlayerId());
             }
+            case GameResult.RoundsCompleted roundsCompleted -> {
+                if (roundRepository.countBySessionId(sessionId) == 0) {
+                    throw GameApiProblems.createResultInvalid("No round was submitted before.");
+                }
+                sessionLifecycle.completeRounds(sessionId);
+            }
             case GameResult.Aborted aborted -> sessionLifecycle.abortSessionByGame(sessionId, aborted.reason());
         }
     }
@@ -105,16 +131,18 @@ class GameApiService {
         if (!storedResult.equals(result)) throw GameApiProblems.createResultConflict();
     }
 
-    private static void requireAllParticipants(GameSession session, GameResult.Completed result) {
-        var participantIds = session.getParticipants().keySet();
-        var submittedIds = result.resultsByPlayerId().keySet();
-        var unknownIds = new TreeSet<>(submittedIds);
-        unknownIds.removeAll(participantIds);
+    private static void requireOnlyParticipants(GameSession session, Map<String, PlayerResult> resultsByPlayerId) {
+        var unknownIds = new TreeSet<>(resultsByPlayerId.keySet());
+        unknownIds.removeAll(session.getParticipants().keySet());
         if (!unknownIds.isEmpty()) {
             throw GameApiProblems.createResultInvalid("Player " + unknownIds.first() + " does not take part.");
         }
-        var missingIds = new TreeSet<>(participantIds);
-        missingIds.removeAll(submittedIds);
+    }
+
+    private static void requireAllParticipants(GameSession session, GameResult.Completed result) {
+        requireOnlyParticipants(session, result.resultsByPlayerId());
+        var missingIds = new TreeSet<>(session.getParticipants().keySet());
+        missingIds.removeAll(result.resultsByPlayerId().keySet());
         if (!missingIds.isEmpty()) {
             throw GameApiProblems.createResultInvalid("Player " + missingIds.first() + " is missing.");
         }

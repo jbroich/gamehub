@@ -62,7 +62,11 @@ _Avoid_: Kick, ban (that sounds like the whole platform)
 
 **Session**:
 One play-through of a game by the members of a **Lobby**, from start to **Result**.
-_Avoid_: Match, round
+_Avoid_: Match, round (a session can have several)
+
+**Round**:
+One play-through within a **Session** after which the game goes on. Only some games have them. For the statistics, it counts like a **Session**.
+_Avoid_: Match, game
 
 **Instance**:
 The running copy of a game that exists for exactly one **Session**.

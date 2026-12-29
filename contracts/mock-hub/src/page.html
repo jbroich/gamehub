@@ -218,11 +218,10 @@
             ? "No heartbeat yet"
             : `Last heartbeat ${state.secondsSinceHeartbeat} s ago`,
         );
-        byId("result").hidden = !state.result;
-        setText(
-          byId("result"),
-          state.result ? JSON.stringify(state.result, null, 2) : "",
-        );
+        const { rounds, result } = state;
+        const report = rounds.length > 0 ? { rounds, result } : result;
+        byId("result").hidden = !report;
+        setText(byId("result"), report ? JSON.stringify(report, null, 2) : "");
         byId("cancel").disabled = state.status !== "RUNNING";
         for (const button of document.querySelectorAll("[data-mode]")) {
           button.setAttribute(

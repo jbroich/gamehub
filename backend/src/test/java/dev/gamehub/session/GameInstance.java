@@ -48,6 +48,11 @@ public class GameInstance {
         return call("PUT /result", jsonBody);
     }
 
+    /** @param players the content of the list with the results of this round */
+    public Page submitRound(int round, String players) {
+        return call("PUT /rounds/{round}", "/rounds/" + round, "{\"players\": [" + players + "]}", "application/json");
+    }
+
     /** The player ID of the participant who started the session. */
     public String findHostPlayerId() {
         return findPlayerId(true);
@@ -75,8 +80,12 @@ public class GameInstance {
     }
 
     public Page call(String operation, String body, String contentType) {
-        var methodAndPath = operation.split(" ");
-        var answer = send(methodAndPath[0], "/game-api/v1" + methodAndPath[1], body, contentType);
+        // Any round is good enough for calls that are about something else.
+        return call(operation, operation.split(" ")[1].replace("{round}", "1"), body, contentType);
+    }
+
+    private Page call(String operation, String path, String body, String contentType) {
+        var answer = send(operation.split(" ")[0], "/game-api/v1" + path, body, contentType);
         // The guide tells games to try again after these, whatever they contain.
         if (answer.status() < 500) {
             GameApiContract.assertAnswerMatches(

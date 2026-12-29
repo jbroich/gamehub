@@ -9,13 +9,15 @@ import org.jspecify.annotations.Nullable;
  *
  * @param endReason null unless the session ended without a result
  * @param abortReason untrusted text of the game, null unless the game ended the session without a result
- * @param results the best placement first, empty unless the session is completed
+ * @param rounds how many rounds the game has reported so far, 0 for most games
+ * @param results of the whole session or of the last round, the best placement first. Empty if there is none yet.
  */
 public record SessionDetails(
         UUID id,
         SessionStatus status,
         @Nullable EndReason endReason,
         @Nullable String abortReason,
+        int rounds,
         List<ParticipantResult> results) {
 
     /**

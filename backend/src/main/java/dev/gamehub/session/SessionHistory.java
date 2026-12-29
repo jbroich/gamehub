@@ -22,7 +22,10 @@ public class SessionHistory {
         this.historyRepository = historyRepository;
     }
 
-    /** The oldest first. Sessions without a result are missing, whoever is to blame for that. */
+    /**
+     * The oldest first. Sessions without a result are missing, whoever is to blame for that. Rounds are there in any
+     * case.
+     */
     @Transactional(readOnly = true)
     public List<CompletedSession> findCompletedSessions(Instant since) {
         return groupBySession(historyRepository.findPlacements(since));
@@ -37,14 +40,17 @@ public class SessionHistory {
     private static List<CompletedSession> groupBySession(List<PlacementRow> rows) {
         return rows.stream()
                 // Keeps the order of the query.
-                .collect(Collectors.groupingBy(PlacementRow::getSessionId, LinkedHashMap::new, Collectors.toList()))
+                .collect(Collectors.groupingBy(
+                        row -> List.of(row.getSessionId(), row.getRoundNumber()),
+                        LinkedHashMap::new,
+                        Collectors.toList()))
                 .values()
                 .stream()
                 .map(SessionHistory::describeSession)
                 .toList();
     }
 
-    /** @param rows all of the same session */
+    /** @param rows all of the same session or round */
     private static CompletedSession describeSession(List<PlacementRow> rows) {
         var anyRow = rows.getFirst();
         return new CompletedSession(

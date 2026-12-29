@@ -21,7 +21,7 @@ public class Participant {
     /** Null until the player entered the game. */
     private Instant joinedAt;
 
-    /** Null unless the session is completed. */
+    /** Null unless the session is completed with a result of its own and not only with rounds. */
     private Integer placement;
 
     private Long score;
@@ -55,8 +55,12 @@ public class Participant {
                 : result.achievements().stream().sorted().toArray(String[]::new);
     }
 
-    /** Only if the session is completed. */
-    public PlayerResult getResult() {
+    boolean hasResult() {
+        return placement != null;
+    }
+
+    /** Only if there is one. */
+    PlayerResult getResult() {
         return new PlayerResult(placement, score, finished, achievements == null ? Set.of() : Set.of(achievements));
     }
 

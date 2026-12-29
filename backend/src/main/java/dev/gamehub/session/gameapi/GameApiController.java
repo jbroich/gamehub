@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,6 +56,14 @@ class GameApiController {
     HeartbeatResponse receiveHeartbeat(@AuthenticationPrincipal UUID sessionId) {
         var isActive = sessionLifecycle.recordHeartbeat(sessionId);
         return new HeartbeatResponse(isActive ? HeartbeatAction.CONTINUE : HeartbeatAction.SHUTDOWN);
+    }
+
+    /** @param round as text, because the contract also defines the answer to a wrong one */
+    @PutMapping("/rounds/{round}")
+    void submitRound(@AuthenticationPrincipal UUID sessionId, @PathVariable String round, HttpServletRequest request)
+            throws IOException {
+        gameApiService.submitRound(
+                sessionId, gameApiRequests.parseRoundNumber(round), gameApiRequests.readRoundResult(request));
     }
 
     @PutMapping("/result")

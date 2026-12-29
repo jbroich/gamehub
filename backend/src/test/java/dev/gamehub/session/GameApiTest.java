@@ -39,7 +39,12 @@ class GameApiTest extends SessionTest {
     @Test
     void theComparisonWithTheContractFindsMistakes() {
         assertThat(GameApiContract.findOperations())
-                .containsExactlyInAnyOrder("GET /session", "POST /tickets/redeem", "POST /heartbeat", "PUT /result");
+                .containsExactlyInAnyOrder(
+                        "GET /session",
+                        "POST /tickets/redeem",
+                        "POST /heartbeat",
+                        "PUT /result",
+                        "PUT /rounds/{round}");
         assertThat(GameApiContract.findRequestErrors("PUT /result", "{\"outcome\":\"ABORTED\"}"))
                 .isNotEmpty();
         GameApiContract.assertAnswerMatches("POST /heartbeat", 200, "application/json", "{\"action\":\"SHUTDOWN\"}");

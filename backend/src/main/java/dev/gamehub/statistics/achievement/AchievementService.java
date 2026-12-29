@@ -8,10 +8,12 @@ import dev.gamehub.statistics.result.PlayerCalendar;
 import dev.gamehub.statistics.result.PlayerResult;
 import dev.gamehub.user.UserDirectory;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -66,7 +68,7 @@ public class AchievementService {
             int target,
             @Nullable Instant achievedAt) {}
 
-    /** What a single session brought. */
+    /** What a single session brought, with all of its rounds. */
     record SessionReward(int volts, List<Achievement> newAchievements, List<NewGameAchievement> newGameAchievements) {}
 
     record NewGameAchievement(String name, String description) {}
@@ -137,33 +139,42 @@ public class AchievementService {
         return new Earnings(progress.getVolts(), progress.getAchievedAt().keySet());
     }
 
-    /** Refuses with {@code NO_REWARD} if the session has no result or the player did not take part. */
+    /**
+     * Adds up all rounds of the session, also while it is still going on. Refuses with {@code NO_REWARD} if the player
+     * has finished none.
+     */
     @Transactional(readOnly = true)
     SessionReward getReward(String keycloakSubject, UUID sessionId) {
         var results = findResults(userDirectory.getUserId(keycloakSubject));
         var gameAchievements = findGameAchievements(results);
         var progress = createProgress(gameAchievements);
+        var volts = 0;
+        var newAchievements = new TreeSet<Achievement>();
+        var newGameAchievements = new ArrayList<NewGameAchievement>();
+        var hasFinishedRound = false;
         for (var result : results) {
             var voltsBefore = progress.getVolts();
             var achievedBefore = progress.getAchievedAt().keySet();
-            var achievedInGameBefore =
-                    progress.getGameAchievements(result.gameId()).keySet();
+            var achievedInGameBefore = progress.getGameAchievements(result.gameId());
             progress.add(result);
             if (!result.sessionId().equals(sessionId)) continue;
-            return new SessionReward(
-                    progress.getVolts() - voltsBefore,
-                    progress.getAchievedAt().keySet().stream()
-                            .filter(achievement -> !achievedBefore.contains(achievement))
-                            .sorted()
-                            .toList(),
-                    gameAchievements.getOrDefault(result.gameId(), List.of()).stream()
-                            .filter(achievement -> progress.getGameAchievements(result.gameId())
-                                    .containsKey(achievement.id()))
-                            .filter(achievement -> !achievedInGameBefore.contains(achievement.id()))
-                            .map(achievement -> new NewGameAchievement(achievement.name(), achievement.description()))
-                            .toList());
+
+            hasFinishedRound = true;
+            volts += progress.getVolts() - voltsBefore;
+            progress.getAchievedAt().keySet().stream()
+                    .filter(achievement -> !achievedBefore.contains(achievement))
+                    .forEach(newAchievements::add);
+            var achievedInGame = progress.getGameAchievements(result.gameId());
+            gameAchievements.getOrDefault(result.gameId(), List.of()).stream()
+                    .filter(achievement -> achievedInGame.containsKey(achievement.id()))
+                    .filter(achievement -> !achievedInGameBefore.containsKey(achievement.id()))
+                    .map(achievement -> new NewGameAchievement(achievement.name(), achievement.description()))
+                    .forEach(newGameAchievements::add);
         }
-        throw new ProblemException(HttpStatus.NOT_FOUND, "NO_REWARD", "You did not finish this session");
+        if (!hasFinishedRound) {
+            throw new ProblemException(HttpStatus.NOT_FOUND, "NO_REWARD", "You did not finish this session");
+        }
+        return new SessionReward(volts, List.copyOf(newAchievements), newGameAchievements);
     }
 
     /** In the order in which they were played. */

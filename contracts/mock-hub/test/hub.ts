@@ -10,6 +10,7 @@ interface State {
   status: string;
   outage: string;
   players: { name: string; joined: boolean }[];
+  rounds: unknown[];
   result: unknown;
   violations: { rule: string; message: string }[];
 }
@@ -49,7 +50,11 @@ export async function startHub(options: Partial<MockHubOptions> = {}) {
     const json = text
       ? (JSON.parse(text) as Record<string, unknown>)
       : undefined;
-    const deviations = responseErrors(operation, `${response.status}`, json);
+    const deviations = responseErrors(
+      operation.replace(/\/rounds\/[^/]+$/, "/rounds/{round}"),
+      `${response.status}`,
+      json,
+    );
     if (deviations.length > 0) throw new Error(deviations.join(", "));
     return { status: response.status, body: json };
   }

@@ -54,6 +54,11 @@ export const playTexts = defineTexts(
     cancel: "Spiel abbrechen",
     cancelWarning:
       "Das Spiel endet dann für alle ohne Ergebnis. Das lässt sich nicht rückgängig machen.",
+    end: "Spiel beenden",
+    endWarning:
+      "Das Spiel endet dann für alle. Eure bisherigen Runden zählen, nur die laufende nicht.",
+    endedByHost: "Der Host hat das Spiel beendet.",
+    lastRound: (rounds: number) => `Letzte Runde (${rounds} gespielt)`,
     cancelConfirm: "Für alle beenden",
     cancelStay: "Weiterspielen lassen",
     endReasons: endReasonsInGerman,
@@ -80,6 +85,11 @@ export const playTexts = defineTexts(
     cancel: "Cancel game",
     cancelWarning:
       "The game then ends for everyone without a result. This cannot be undone.",
+    end: "End game",
+    endWarning:
+      "The game then ends for everyone. Your rounds so far count, only the current one does not.",
+    endedByHost: "The host ended the game.",
+    lastRound: (rounds: number) => `Last round (${rounds} played)`,
     cancelConfirm: "End it for everyone",
     cancelStay: "Keep it running",
     endReasons: endReasonsInEnglish,

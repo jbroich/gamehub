@@ -38,11 +38,16 @@ export function SessionPanel({
         isTakingPart={you !== undefined && you.participation !== "NONE"}
         isEntering={isEntering}
       />
-      {session.status === "COMPLETED" && (
+      {session.rounds > 0 && <h3>{texts.lastRound(session.rounds)}</h3>}
+      {session.results.length > 0 && (
         <SessionResults results={session.results} yourUserId={you?.userId} />
       )}
-      {session.status === "COMPLETED" && tookPart && (
-        <SessionReward key={session.id} sessionId={session.id} />
+      {tookPart && (
+        <SessionReward
+          // Every round brings something.
+          key={`${session.id} ${session.rounds}`}
+          sessionId={session.id}
+        />
       )}
       {error && <ErrorMessage error={error} />}
       {isActive && (
@@ -96,6 +101,10 @@ function SessionStatus({
         return undefined;
       case "FAILED":
       case "ABORTED":
+        // Nothing was cancelled if the players had enough after some rounds.
+        if (session.endReason === "CANCELLED_BY_HOST" && session.rounds > 0) {
+          return texts.endedByHost;
+        }
         return session.endReason && texts.endReasons[session.endReason];
     }
   }

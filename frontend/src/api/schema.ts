@@ -1261,6 +1261,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             results: components["schemas"]["ParticipantResult"][];
+            /** Format: int32 */
+            rounds: number;
             /** @enum {string} */
             status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
         };

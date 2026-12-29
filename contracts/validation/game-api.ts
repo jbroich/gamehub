@@ -76,6 +76,7 @@ export function requestErrors(name: string, body: unknown): string[] {
 
 const resultSchemas = new Map<unknown, string>([
   ["COMPLETED", "CompletedResult"],
+  ["ROUNDS_COMPLETED", "RoundsCompletedResult"],
   ["ABORTED", "AbortedResult"],
 ]);
 
