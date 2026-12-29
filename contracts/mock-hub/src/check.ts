@@ -262,8 +262,16 @@ function createReport(
   const { violations } = session;
   const joined = session.players.filter((player) => session.hasJoined(player));
   const { heartbeats, longestGapSeconds, result, rounds, status } = session;
-  const playedRounds =
-    rounds.length > 0 ? ` after ${rounds.length} rounds` : "";
+  // A session with rounds may go on for hours, so its end is not required.
+  function describeResult(): string | undefined {
+    if (!result && rounds.length === 0) return undefined;
+    const reports = [
+      ...(rounds.length > 0 ? [`${rounds.length} rounds`] : []),
+      ...(result ? [status] : []),
+    ];
+    return `${reports.join(", ")}, delivered despite an outage`;
+  }
+
   // Each entry describes what was seen, or is undefined if there was nothing.
   const observations: Record<Rule, [name: string, seen: string | undefined]> = {
     NON_ROOT: ["Non-root user", `User ${facts.user}`],
@@ -286,12 +294,7 @@ function createReport(
         ? `${heartbeats} received, longest gap ${longestGapSeconds} s`
         : undefined,
     ],
-    RESULT: [
-      "Result",
-      result
-        ? `${status}${playedRounds}, delivered despite an outage`
-        : undefined,
-    ],
+    RESULT: ["Result", describeResult()],
     GAME_API: ["Game API", undefined],
   };
   let unchecked = 0;

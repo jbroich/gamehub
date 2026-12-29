@@ -80,8 +80,7 @@ public class GameInstance {
     }
 
     public Page call(String operation, String body, String contentType) {
-        // Any round is good enough for calls that are about something else.
-        return call(operation, operation.split(" ")[1].replace("{round}", "1"), body, contentType);
+        return call(operation, GameApiContract.createPath(operation), body, contentType);
     }
 
     private Page call(String operation, String path, String body, String contentType) {

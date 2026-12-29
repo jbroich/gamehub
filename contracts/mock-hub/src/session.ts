@@ -100,7 +100,7 @@ export interface SessionOptions {
   manifest: Manifest;
   sessionId?: string;
   playerCount?: number;
-  /** Refuse the first two attempts to submit the result. */
+  /** Refuse the first two attempts to submit a round or the result. */
   outageAtResult?: boolean;
   now: () => number;
 }
@@ -242,9 +242,10 @@ export class Session {
 
   /** How the hub fails for this call. */
   outageFor(operation: string): OutageMode {
-    if (this.outage !== "NONE" || operation !== "PUT /result") {
-      return this.outage;
-    }
+    // Whichever comes first has to prove that the game tries again.
+    const isResult =
+      operation === "PUT /result" || operation.startsWith("PUT /rounds/");
+    if (this.outage !== "NONE" || !isResult) return this.outage;
     return this.#outagesAtResult.shift() ?? "NONE";
   }
 

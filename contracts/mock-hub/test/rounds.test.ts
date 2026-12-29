@@ -118,3 +118,18 @@ test("a round that is sent again after an outage is fine", async () => {
   pass(25);
   expect((await state()).violations).toEqual([]);
 });
+
+test("a check makes sure that a game sends its rounds again", async () => {
+  const { call, state } = await startHub({ outageAtResult: true });
+  const [mia = ""] = await playerIds(call);
+  const round = { players: [{ playerId: mia, placement: 1 }] };
+
+  // First without any answer, then with one that is not part of the contract.
+  await expect(call("PUT /rounds/1", round)).rejects.toThrow();
+  await expect(call("PUT /rounds/1", round)).rejects.toThrow();
+
+  expect((await call("PUT /rounds/1", round)).status).toBe(200);
+  const ending = await call("PUT /result", { outcome: "ROUNDS_COMPLETED" });
+  expect(ending.status).toBe(200);
+  expect((await state()).violations).toEqual([]);
+});

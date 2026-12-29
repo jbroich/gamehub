@@ -21,7 +21,7 @@ class GameApiPortTest extends SessionTest {
 
         for (var operation : GameApiContract.findOperations()) {
             var methodAndPath = operation.split(" ");
-            var path = "/game-api/v1" + methodAndPath[1];
+            var path = "/game-api/v1" + GameApiContract.createPath(operation);
             for (var browser : List.of(openBrowser(), mia, admin)) {
                 var answer = browser.callApi(methodAndPath[0], path, null, headers);
                 assertThat(answer.status()).as(operation).isIn(401, 403);

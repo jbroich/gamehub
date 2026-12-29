@@ -465,7 +465,7 @@ docker run --rm --user root --volume /var/run/docker.sock:/var/run/docker.sock \
 – Result          Not checked
 ```
 
-Open `http://localhost:8081` and play one session to check the one-time codes and the result, too. If nobody opens the page or a player link, the check ends after about a minute. If you stop it before the result, it does not count as passed. When your game submits its result, the check refuses the first two attempts, so your game has to try again.
+Open `http://localhost:8081` and play one session to check the one-time codes and the result, too. If nobody opens the page or a player link, the check ends after about a minute. If you stop it before the result, it does not count as passed. When your game submits its result or its first round, the check refuses the first two attempts, so your game has to try again.
 
 The check has to control Docker to start your image. This gives it full access to your machine, so it needs the two additional options `--user root` and `--volume /var/run/docker.sock:…`. Development does not need them.
 
