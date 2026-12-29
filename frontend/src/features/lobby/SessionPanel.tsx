@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { LobbyDetails, SessionDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { ErrorMessage } from "../../ui/states";
@@ -47,7 +48,11 @@ export function SessionPanel({
       />
       {session.rounds > 0 && <h3>{texts.lastRound(session.rounds)}</h3>}
       {session.results.length > 0 && (
-        <SessionResults results={session.results} yourUserId={you?.userId} />
+        <SessionResults
+          celebrate={session.status === "COMPLETED"}
+          results={session.results}
+          yourUserId={you?.userId}
+        />
       )}
       {tookPart && (
         <SessionReward
@@ -55,6 +60,16 @@ export function SessionPanel({
           key={`${session.id} ${session.rounds}`}
           sessionId={session.id}
         />
+      )}
+      {session.status === "COMPLETED" && session.results.length > 0 && (
+        <div className="race-bar">
+          <Link to="/shop" className="button arcade-action">
+            {texts.workshop}
+          </Link>
+          <a href="#play-again" className="button arcade-action primary">
+            {texts.replay}
+          </a>
+        </div>
       )}
       {error && <ErrorMessage error={error} />}
       {isActive && (

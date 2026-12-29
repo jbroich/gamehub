@@ -203,7 +203,7 @@ function LobbyContent({
         isHost={isHost}
         isInterrupted={isInterrupted}
       />
-      <div className="race-bar">
+      <div className="race-bar" id="play-again" tabIndex={-1}>
         <LobbyStatus lobby={lobby} />
         {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
         {you && !isHost && (

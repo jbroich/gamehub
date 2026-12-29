@@ -40,6 +40,9 @@ export const playTexts = defineTexts(
   {
     start: "Spiel starten",
     started: "Das Spiel startet.",
+    victory: "Sieg!",
+    replay: "Nochmal!",
+    workshop: "Zur Werkstatt",
     go: "Los!",
     currentGame: "Laufendes Spiel",
     lastGame: "Letztes Spiel",
@@ -73,6 +76,9 @@ export const playTexts = defineTexts(
   {
     start: "Start game",
     started: "The game is starting.",
+    victory: "Victory!",
+    replay: "Play again!",
+    workshop: "Workshop",
     go: "Go!",
     currentGame: "Current game",
     lastGame: "Last game",
