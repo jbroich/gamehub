@@ -13,10 +13,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
+  # One after the other, these tests take more than ten minutes, so they share the work.
+  backend-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Starts a whole Kubernetes.
+          - group: kubernetes
+            tests: KubernetesOrchestratorTest
+          - group: session
+            tests: dev/gamehub/session/**
+          - group: lobby
+            tests: dev/gamehub/lobby/**,dev/gamehub/login/**
+          # Everything that is in none of the others, so that a new test always runs.
+          - group: rest
+            tests: "!KubernetesOrchestratorTest,!dev/gamehub/session/**,!dev/gamehub/lobby/**,!dev/gamehub/login/**"
+    name: backend (${{ matrix.group }})
     runs-on: ubuntu-latest
-    # The tests start a whole Kubernetes and take about 13 minutes.
-    timeout-minutes: 25
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -27,7 +42,21 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: ./mvnw -B verify
+      - run: ./mvnw -B verify "-Dtest=$TESTS"
+        env:
+          TESTS: ${{ matrix.tests }}
+
+  # The ruleset of main asks for this name. Without always(), it would be skipped after a failure,
+  # and GitHub accepts a skipped check.
+  backend:
+    if: always()
+    needs: backend-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.backend-tests.result }}
 
   frontend:
     runs-on: ubuntu-latest
