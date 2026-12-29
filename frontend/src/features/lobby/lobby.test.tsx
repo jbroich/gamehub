@@ -48,6 +48,14 @@ const getMembers = () =>
   );
 
 describe("what everyone sees", () => {
+  test("only the latest arrival is featured", async () => {
+    const { lobbySocket } = await openLobby();
+    const members = [mia, createMember("jonas"), createMember("eva")];
+    await lobbySocket.send({ members });
+    await lobbySocket.send({ members: [...members, createMember("lea")] });
+    expect(document.querySelectorAll(".arrival")).toHaveLength(1);
+    expect(document.querySelector(".arrival")).toHaveTextContent("lea");
+  });
   test("the members in their order, described in words", async () => {
     await openLobby({
       members: [
@@ -104,6 +112,7 @@ describe("what everyone sees", () => {
       "status",
     );
     expect(getMembers()).toHaveLength(3);
+    expect(document.querySelector(".arrival")).toHaveTextContent("eva");
 
     // Being ready is visible, but would be too much to listen to.
     await lobbySocket.send({

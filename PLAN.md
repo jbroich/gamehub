@@ -362,8 +362,8 @@ In the suggested order, to be broken down after acceptance:
 
 ### 9.3 Entrances and countdown (M), after 9.2
 
-- [ ] Show only the latest arrival, without blocking input. Respect reduced motion.
-- [ ] Count down only once the game is ready. Request the one-time code afterwards.
+- [x] Show only the latest arrival, without blocking input. Respect reduced motion.
+- [x] Count down only once the game is ready. Request the one-time code afterwards.
 
 ### 9.4 Results (M), after 9.2
 
@@ -400,4 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | In progress: backgrounds tested, arena layout under review |
+| 9 | In progress: backgrounds tested, lobby tested, entry effects under review |

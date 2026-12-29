@@ -1,5 +1,11 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
 
 import type {
   LobbyDetails,
@@ -149,8 +155,16 @@ describe("starting a game", () => {
   });
 });
 
+async function finishCountdown() {
+  expect(screen.getByText("3")).toBeInTheDocument();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  vi.useRealTimers();
+}
+
 describe("entering a game", () => {
-  test("everyone gets into it as soon as it is ready", async () => {
+  test("the ticket waits until the game is ready and the countdown finishes", async () => {
     const { hub, lobbySocket, leaveTo } = await openLobby(
       { members: createMembersOfJonas() },
       { isStrict: true },
@@ -160,9 +174,20 @@ describe("entering a game", () => {
     );
     expect(hub.calls).not.toContain(entryCall);
 
+    vi.useFakeTimers();
     await lobbySocket.send(
       createGame("RUNNING", createMembersOfJonas("NOT_ENTERED")),
     );
+    expect(screen.getByText("3")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2999);
+    });
+    expect(screen.getByText("Go!")).toBeInTheDocument();
+    expect(hub.calls).not.toContain(entryCall);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    vi.useRealTimers();
 
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith(gameAddress));
     // Whatever else happens in the lobby, only once.
@@ -172,13 +197,17 @@ describe("entering a game", () => {
 
   test("also after the page was opened while it was starting", async () => {
     const { lobbySocket, leaveTo } = await openLobby(createGame("STARTING"));
+    vi.useFakeTimers();
     await lobbySocket.send(createGame("RUNNING"));
+    await finishCountdown();
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith(gameAddress));
   });
 
   test("also if a short interruption hid that it was starting", async () => {
     const { lobbySocket, leaveTo } = await openLobby();
+    vi.useFakeTimers();
     await lobbySocket.send(createGame("RUNNING"));
+    await finishCountdown();
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith(gameAddress));
   });
 
@@ -224,18 +253,22 @@ describe("entering a game", () => {
     );
     hub.answers["POST /sessions/session-2/ticket"] = () =>
       Response.json({ address: gameAddress });
+    vi.useFakeTimers();
     await lobbySocket.send({
       status: "IN_GAME",
       session: createSession({ id: "session-2" }),
       members: createMembers("NOT_ENTERED"),
     });
+    await finishCountdown();
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith(gameAddress));
   });
 
   test("an entry that did not work can be tried again", async () => {
     const { hub, lobbySocket, leaveTo } = await openLobby();
     hub.answers[entryCall] = () => createProblem(500, "INTERNAL_ERROR");
+    vi.useFakeTimers();
     await lobbySocket.send(createGame("RUNNING"));
+    await finishCountdown();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That did not work",
     );

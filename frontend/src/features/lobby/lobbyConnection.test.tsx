@@ -132,7 +132,9 @@ describe("codes of the hub", () => {
     lobbySocket.lobby = newLobby;
     fireEvent.click(getButton("To my current lobby"));
     await passTime(0);
-    expect(screen.getByText("eva")).toBeInTheDocument();
+    expect(
+      screen.getByText("eva", { selector: ".lanes .player-name" }),
+    ).toBeInTheDocument();
     expect(lobbySocket.connections[1]?.url).toMatch(/lobby-2$/);
   });
 
@@ -159,7 +161,9 @@ describe("a lost connection", () => {
     await passTime(499);
     expect(lobbySocket.connections).toHaveLength(1);
     await passTime(1);
-    expect(screen.getByText("eva")).toBeInTheDocument();
+    expect(
+      screen.getByText("eva", { selector: ".lanes .player-name" }),
+    ).toBeInTheDocument();
     await passTime(10_000);
     expect(isInterruptionShown()).toBe(false);
   });

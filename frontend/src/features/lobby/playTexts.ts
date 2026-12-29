@@ -40,6 +40,7 @@ export const playTexts = defineTexts(
   {
     start: "Spiel starten",
     started: "Das Spiel startet.",
+    go: "Los!",
     currentGame: "Laufendes Spiel",
     lastGame: "Letztes Spiel",
     starting:
@@ -72,6 +73,7 @@ export const playTexts = defineTexts(
   {
     start: "Start game",
     started: "The game is starting.",
+    go: "Go!",
     currentGame: "Current game",
     lastGame: "Last game",
     starting:

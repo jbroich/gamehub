@@ -6,6 +6,7 @@ export interface LobbyNews {
   about: "JOINED" | "LEFT" | "HOST" | "YOU_ARE_HOST" | "GAME";
   /** Of the member or of the game. */
   name: string;
+  userId?: string;
 }
 
 const hasMember = (lobby: LobbyDetails, userId: string) =>
@@ -20,7 +21,7 @@ function findNews(before: LobbyDetails, now: LobbyDetails): LobbyNews[] {
   }
   for (const { userId, displayName } of now.members) {
     if (!hasMember(before, userId)) {
-      news.push({ about: "JOINED", name: displayName });
+      news.push({ about: "JOINED", name: displayName, userId });
     }
   }
   const hostBefore = before.members.find((member) => member.host);

@@ -1,5 +1,5 @@
 import "./arena.css";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { findCurrentLobby, leaveLobby, type LobbyDetails } from "../../api/hub";
@@ -9,6 +9,8 @@ import { useAction } from "../../login/useAction";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { CallablePlayers } from "../calls/CallablePlayers";
+import { PlayerLane } from "../shop/PlayerLane";
+import { useLooks } from "../shop/useLooks";
 import { GamePanel } from "./GamePanel";
 import { InviteCodeForm } from "./InviteCodeForm";
 import { InvitePanel } from "./InvitePanel";
@@ -144,6 +146,14 @@ function LobbyContent({
 }) {
   const texts = useTexts(lobbyTexts);
   const news = useLobbyNews(lobby);
+  const arrival = news.findLast(({ about }) => about === "JOINED");
+  const [dismissed, setDismissed] = useState<typeof arrival>();
+  useEffect(() => {
+    if (!arrival) return;
+    const timer = window.setTimeout(() => setDismissed(arrival), 2000);
+    return () => window.clearTimeout(timer);
+  }, [arrival]);
+  const looks = useLooks(lobby.members.map((member) => member.userId));
   // Not in the panel, which only appears together with the game. It could not
   // tell a game that just got ready from one the player came back from.
   const gameEntry = useGameEntry(lobby, leaveTo);
@@ -158,6 +168,13 @@ function LobbyContent({
       <p role="status" className="lobby-news">
         {news.map(({ about, name }) => texts.news[about](name)).join(" ")}
       </p>
+      {arrival?.userId &&
+        arrival !== dismissed &&
+        gameEntry.countdown === undefined && (
+          <div className="arrival" key={arrival.userId} aria-hidden="true">
+            <PlayerLane name={arrival.name} look={looks[arrival.userId]} />
+          </div>
+        )}
       {lobby.session && (
         <SessionPanel
           lobby={lobby}
@@ -180,7 +197,12 @@ function LobbyContent({
           {texts.invite}
         </a>
       </div>
-      <MemberList lobby={lobby} isHost={isHost} isInterrupted={isInterrupted} />
+      <MemberList
+        looks={looks}
+        lobby={lobby}
+        isHost={isHost}
+        isInterrupted={isInterrupted}
+      />
       <div className="race-bar">
         <LobbyStatus lobby={lobby} />
         {isHost && <StartGame lobby={lobby} isInterrupted={isInterrupted} />}
