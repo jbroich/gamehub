@@ -83,7 +83,7 @@ public class Lobby {
 
     public void join(UUID userId, int maxPlayers, Instant now) {
         requireRoomFor(userId, maxPlayers);
-        members.put(userId, new Membership(false, now));
+        members.put(userId, new Membership(true, now));
         recordChange(now);
     }
 

@@ -50,7 +50,7 @@ class MembershipTest extends LobbyTest {
                 .as("in the order they joined")
                 .containsExactly(getOwnUserId(lobby), getOwnUserId(joinedLobby));
         assertThat(findOwnMember(joinedLobby).path("displayName").asString()).startsWith("jonas-");
-        assertThat(findOwnMember(joinedLobby).path("ready").asBoolean(true)).isFalse();
+        assertThat(findOwnMember(joinedLobby).path("ready").asBoolean()).isTrue();
         assertThat(findHostUserId(joinedLobby)).isEqualTo(getOwnUserId(lobby));
         assertThat(getUserIds(getLobby(mia, lobby))).isEqualTo(getUserIds(joinedLobby));
         assertThat(findCurrentLobbyId(jonas)).isEqualTo(getId(lobby));

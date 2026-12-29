@@ -72,7 +72,9 @@ class StartTest extends SessionTest {
     @Test
     void everyoneHasToBeReady() {
         var lobby = createReadyLobby(mia, jonas);
-        joinLobby(registerPlayer("lea"), lobby);
+        var lea = registerPlayer("lea");
+        joinLobby(lea, lobby);
+        assertThat(setReady(lea, lobby, false).status()).isEqualTo(204);
 
         var answer = requestStart(mia, lobby);
 

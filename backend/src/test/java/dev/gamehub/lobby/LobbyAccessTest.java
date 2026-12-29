@@ -78,6 +78,7 @@ class LobbyAccessTest extends LobbyTest {
         var jonas = registerPlayer("jonas");
         var lobby = createLobby(mia, publishGame(4));
         var jonasUserId = getOwnUserId(joinLobby(jonas, lobby));
+        assertThat(setReady(jonas, lobby, false).status()).isEqualTo(204);
 
         var answer = mia.callApi(
                 "PUT", getPath(lobby) + "/members/" + jonasUserId + "/ready", toJson(Map.of("ready", true)));
