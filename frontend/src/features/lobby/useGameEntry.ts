@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { createGameEntry, type LobbyDetails } from "../../api/hub";
 import { useAction } from "../../login/useAction";
@@ -33,19 +33,39 @@ export function useGameEntry(
       leaveTo(await createGameEntry(csrf, sessionId));
     });
 
-  const knownSessionId = useRef(openSessionId);
-  useEffect(() => {
-    if (!openSessionId || knownSessionId.current === openSessionId) return;
-    knownSessionId.current = openSessionId;
-    void enter(openSessionId);
+  // Returning from a running game must not schedule another automatic entry.
+  const [knownSessionId, setKnownSessionId] = useState(openSessionId);
+  const [countdown, setCountdown] = useState<number>();
+  if (openSessionId !== knownSessionId) {
+    setKnownSessionId(openSessionId);
+    setCountdown(openSessionId ? 3 : undefined);
+  }
+  const enterAfterCountdown = useEffectEvent((sessionId: string) => {
+    setCountdown(undefined);
+    void enter(sessionId);
   });
+  const isCounting = countdown !== undefined;
+  useEffect(() => {
+    if (!isCounting || !openSessionId) return;
+    let remaining = 3;
+    const timer = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining >= 0) setCountdown(remaining);
+      else {
+        window.clearInterval(timer);
+        enterAfterCountdown(openSessionId);
+      }
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [openSessionId, isCounting]);
 
   return {
-    canEnter: openSessionId !== undefined,
+    countdown,
+    canEnter: openSessionId !== undefined && !isCounting,
     isEntering: isRunning,
     error,
     enter: () => {
-      if (openSessionId) void enter(openSessionId);
+      if (openSessionId && !isCounting) void enter(openSessionId);
     },
   };
 }

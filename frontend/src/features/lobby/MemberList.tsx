@@ -13,16 +13,17 @@ import { ChangeResult } from "../../ui/ChangeResult";
 import { Icon } from "../../ui/Icon";
 import { Confirmation } from "../../ui/Confirmation";
 import { PlayerLane } from "../shop/PlayerLane";
-import { useLooks } from "../shop/useLooks";
 import { lobbyTexts } from "./texts";
 
 type HostAction = "REMOVE" | "HAND_OVER";
 
 export function MemberList({
+  looks,
   lobby,
   isHost,
   isInterrupted,
 }: {
+  looks: Record<string, Look>;
   lobby: LobbyDetails;
   /** Whether the player may decide about the others. */
   isHost: boolean;
@@ -35,7 +36,6 @@ export function MemberList({
     userId: string;
   }>();
   const [done, setDone] = useState<{ action: HostAction; name: string }>();
-  const looks = useLooks(lobby.members.map(({ userId }) => userId));
   const isDisabled = isRunning || isInterrupted;
 
   async function decide(action: HostAction, member: LobbyMember) {

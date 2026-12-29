@@ -446,3 +446,74 @@ body:has(.arena, .workshop) .header nav a[aria-current="page"] {
 .driver-tools button:is(:hover, :focus-visible) {
   background: var(--race-purple);
 }
+
+.arrival,
+.countdown {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+}
+.arrival .lane {
+  width: min(85vw, 38rem);
+  box-shadow: 0 var(--space-4) var(--space-10) var(--race-shade);
+}
+.arrival .lane-scene {
+  min-height: clamp(9rem, 25vw, 15rem);
+  align-items: center;
+  justify-content: flex-end;
+}
+.arrival .lane-scene > img {
+  width: 42%;
+  height: 100%;
+  left: 0;
+  bottom: 0;
+}
+.arrival .lane-caption {
+  width: 58%;
+  padding: var(--space-3);
+  background: var(--race-shade);
+}
+.arrival .lane-name {
+  font-size: clamp(1.5rem, 5vw, 4rem);
+}
+.countdown {
+  background: var(--race-shade);
+}
+.countdown strong {
+  font: italic 900 min(55vw, 55vh)/1 var(--race-font);
+  color: var(--race-yellow);
+  text-shadow: var(--space-2) var(--space-2) var(--race-pink);
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrival {
+    animation: arrival 2s both;
+  }
+  @keyframes arrival {
+    0% {
+      transform: translateX(110%);
+    }
+    15%,
+    82% {
+      transform: none;
+    }
+    100% {
+      transform: translateX(-110%);
+    }
+  }
+  .countdown strong {
+    animation: count 0.7s ease-out;
+  }
+  @keyframes count {
+    from {
+      transform: scale(1.3) rotate(-6deg);
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+}

@@ -32,6 +32,13 @@ export function SessionPanel({
 
   return (
     <section className="panel session">
+      {gameEntry.countdown !== undefined && (
+        <div className="countdown" role="status">
+          <strong key={gameEntry.countdown}>
+            {gameEntry.countdown || texts.go}
+          </strong>
+        </div>
+      )}
       <h2>{isActive ? texts.currentGame : texts.lastGame}</h2>
       <SessionStatus
         session={session}
