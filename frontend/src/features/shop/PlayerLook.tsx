@@ -3,7 +3,7 @@ import { useTexts } from "../../i18n/language";
 import { shopTexts } from "./texts";
 
 /** Named after the item, for example `/robots/in-love.svg`. */
-function createPictureUrl(picture: Look["picture"]): string {
+export function createPictureUrl(picture: Look["picture"]): string {
   const name = picture?.replace("PICTURE_", "") ?? "CLASSIC";
   return `/robots/${name.toLowerCase().replace("_", "-")}.svg`;
 }

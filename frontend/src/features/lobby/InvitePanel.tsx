@@ -44,7 +44,7 @@ export function InvitePanel({
   }
 
   return (
-    <section className="panel invite-panel">
+    <section id="invite-players" tabIndex={-1} className="panel invite-panel">
       <h2>{texts.invite}</h2>
       {children}
       <div className="row">

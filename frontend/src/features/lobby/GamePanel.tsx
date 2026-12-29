@@ -9,7 +9,6 @@ import {
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
-import { GameImage } from "../../ui/GameImage";
 import { ErrorMessage, LoadedContent } from "../../ui/states";
 import { commonTexts } from "../../ui/texts";
 import { useLoading } from "../../ui/useLoading";
@@ -26,20 +25,11 @@ export function GamePanel({
   isHost: boolean;
   isInterrupted: boolean;
 }) {
-  const texts = useTexts(lobbyTexts);
   const catalog = useTexts(catalogTexts);
   const { game } = lobby;
   return (
-    <section className="panel">
-      <h2>{texts.game}</h2>
-      <GameImage
-        // An image that could not be loaded must not stay for the next game.
-        key={game.slug}
-        slug={game.slug}
-        name={game.name}
-        hasImage={game.hasImage}
-      />
-      <h3>{game.name}</h3>
+    <section className="arena-game">
+      <h2>{game.name}</h2>
       <p className="muted">
         {catalog.players(game.minPlayers, game.maxPlayers)}
       </p>

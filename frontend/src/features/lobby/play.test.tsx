@@ -375,7 +375,11 @@ describe("after a game", () => {
       },
     );
     expect(await screen.findByText("Night owl")).toBeInTheDocument();
-    const pictures = [...document.querySelectorAll("main .player-picture img")];
+    const pictures = [
+      ...document.querySelectorAll(
+        "main .player-picture img, main .lane-scene > img",
+      ),
+    ];
     expect(pictures.map((picture) => picture.getAttribute("src"))).toEqual([
       "/robots/classic.svg",
       "/robots/in-love.svg",

@@ -357,8 +357,8 @@ In the suggested order, to be broken down after acceptance:
 
 ### 9.2 Lobby (L), after 9.1
 
-- [ ] Show illustrated lanes with frames, names, titles and status plus a vacant invitation slot.
-- [ ] Preserve lobby controls and connection feedback. Verify keyboard, 360px, long names and groups from one to more than twelve.
+- [x] Show illustrated lanes with frames, names, titles and status plus a vacant invitation slot.
+- [x] Preserve lobby controls and connection feedback. Verify keyboard, 360px, long names and groups from one to more than twelve.
 
 ### 9.3 Entrances and countdown (M), after 9.2
 
@@ -400,4 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | In progress: backgrounds |
+| 9 | In progress: backgrounds tested, arena layout under review |

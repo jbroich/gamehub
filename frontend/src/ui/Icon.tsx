@@ -1,4 +1,11 @@
 const symbols = {
+  crown: <path d="M3 6l5 4 4-7 4 7 5-4-2 12H5zM5 21h14" />,
+  removePerson: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20v-1a7 5 0 0 1 14 0v1M16 9h6" />
+    </>
+  ),
   moon: <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />,
   sun: (
     <>
