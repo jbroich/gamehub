@@ -67,11 +67,9 @@ describe("rounds", () => {
     );
   });
 
-  test("are completed without repeating them", () => {
-    expect(resultErrors({ outcome: "ROUNDS_COMPLETED" })).toEqual([]);
-    expect(
-      resultErrors({ outcome: "ROUNDS_COMPLETED", players: [mia] }),
-    ).not.toEqual([]);
+  test("are not repeated at the end", () => {
+    expect(resultErrors({ outcome: "ENDED" })).toEqual([]);
+    expect(resultErrors({ outcome: "ENDED", players: [mia] })).not.toEqual([]);
   });
 });
 

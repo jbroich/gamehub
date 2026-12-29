@@ -116,11 +116,9 @@ class GameApiService {
                 if (session.getStatus() != SessionStatus.RUNNING) throw GameApiProblems.createSessionNotRunning();
                 sessionLifecycle.completeSession(sessionId, completed.resultsByPlayerId());
             }
-            case GameResult.RoundsCompleted roundsCompleted -> {
-                if (roundRepository.countBySessionId(sessionId) == 0) {
-                    throw GameApiProblems.createResultInvalid("No round was submitted before.");
-                }
-                sessionLifecycle.completeRounds(sessionId);
+            case GameResult.Ended ended -> {
+                if (session.getStatus() != SessionStatus.RUNNING) throw GameApiProblems.createSessionNotRunning();
+                sessionLifecycle.completeWithoutResult(sessionId);
             }
             case GameResult.Aborted aborted -> sessionLifecycle.abortSessionByGame(sessionId, aborted.reason());
         }

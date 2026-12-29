@@ -308,6 +308,8 @@ An optional addition to contract v1, requested by the project owner.
 - [x] A game can submit a round and go on, so that players return to its own waiting room
 - [x] Every round counts like a session, whatever happens to the session afterwards
 - [x] Games that do not use it need no change
+- [x] A game without any results can end a session without looking aborted
+- [x] The guide describes staying in the game as the normal case
 - [ ] The quiz uses it
 
 ## Coverage of the MVP Steps

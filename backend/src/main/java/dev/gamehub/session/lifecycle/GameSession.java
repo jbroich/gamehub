@@ -148,9 +148,9 @@ public class GameSession {
         participants.forEach((playerId, participant) -> participant.recordResult(resultsByPlayerId.get(playerId)));
     }
 
-    /** The players played some rounds, which are stored on their own. */
-    void completeRounds(Instant now) {
-        requireTransition(status == SessionStatus.RUNNING, "be completed after its rounds");
+    /** The players are done. Their rounds are stored on their own, if the game has any. */
+    void completeWithoutResult(Instant now) {
+        requireTransition(status == SessionStatus.RUNNING, "be completed without a result");
         end(SessionStatus.COMPLETED, now);
     }
 
@@ -206,7 +206,7 @@ public class GameSession {
         if (endReason == EndReason.ABORTED_BY_GAME) return Optional.of(new GameResult.Aborted(abortReason));
         if (status != SessionStatus.COMPLETED) return Optional.empty();
         if (participants.values().stream().noneMatch(Participant::hasResult)) {
-            return Optional.of(new GameResult.RoundsCompleted());
+            return Optional.of(new GameResult.Ended());
         }
         return Optional.of(new GameResult.Completed(participants.entrySet().stream()
                 .collect(Collectors.toMap(

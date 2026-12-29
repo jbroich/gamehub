@@ -137,7 +137,7 @@ paths:
       tags: [Session]
       summary: Submit the result of a round and keep the session running
       description: |
-        Optional, for games in which players can play several rounds in a row. Each round counts for the players like a session of its own, no matter how the session ends later. Sending the same result again for the same round succeeds, so games can safely retry.
+        Optional, for games in which players stay for several rounds and that want to report results. Each round counts for the players like a session of its own, no matter how the session ends later. Sending the same result again for the same round succeeds, so games can safely retry.
 
         The session goes on until `PUT /result`.
       parameters:
@@ -248,10 +248,10 @@ paths:
                     - playerId: p_Qz71
                       placement: 2
                       finished: false
-              roundsCompleted:
-                summary: The players played some rounds and have left
+              ended:
+                summary: Everybody has left, and there is no result besides the rounds, if there were any
                 value:
-                  outcome: ROUNDS_COMPLETED
+                  outcome: ENDED
               aborted:
                 value:
                   outcome: ABORTED
@@ -406,13 +406,13 @@ components:
     Result:
       oneOf:
         - $ref: "#/components/schemas/CompletedResult"
-        - $ref: "#/components/schemas/RoundsCompletedResult"
+        - $ref: "#/components/schemas/EndedResult"
         - $ref: "#/components/schemas/AbortedResult"
       discriminator:
         propertyName: outcome
         mapping:
           COMPLETED: "#/components/schemas/CompletedResult"
-          ROUNDS_COMPLETED: "#/components/schemas/RoundsCompletedResult"
+          ENDED: "#/components/schemas/EndedResult"
           ABORTED: "#/components/schemas/AbortedResult"
 
     CompletedResult:
@@ -430,15 +430,15 @@ components:
           items:
             $ref: "#/components/schemas/PlayerResult"
 
-    RoundsCompletedResult:
-      description: Ends a session whose rounds were all submitted already.
+    EndedResult:
+      description: The players are done, and there is no result for the whole session. Rounds that were submitted stay. Games without any results use it, too.
       type: object
       additionalProperties: false
       required: [outcome]
       properties:
         outcome:
           type: string
-          const: ROUNDS_COMPLETED
+          const: ENDED
 
     RoundResult:
       type: object

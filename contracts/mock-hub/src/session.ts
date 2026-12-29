@@ -37,7 +37,7 @@ interface PlayerResult {
 
 type Result =
   | { outcome: "COMPLETED"; players: PlayerResult[] }
-  | { outcome: "ROUNDS_COMPLETED" }
+  | { outcome: "ENDED" }
   | { outcome: "ABORTED"; reason: string };
 
 interface Ticket {
@@ -269,9 +269,6 @@ export class Session {
     }
     const mismatch = this.#compareWithParticipants(result);
     if (mismatch.length > 0) return { answer: this.#refusePlayers(mismatch) };
-    if (result.outcome === "ROUNDS_COMPLETED" && this.#rounds.size === 0) {
-      return { answer: this.#refuseResult("No round was submitted before") };
-    }
     if (result.outcome === "COMPLETED") {
       this.#findUnknownAchievements(result.players);
     }

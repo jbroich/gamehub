@@ -57,6 +57,7 @@ export const playTexts = defineTexts(
     end: "Spiel beenden",
     endWarning:
       "Das Spiel endet dann für alle. Eure bisherigen Runden zählen, nur die laufende nicht.",
+    ended: "Das Spiel ist vorbei.",
     endedByHost: "Der Host hat das Spiel beendet.",
     lastRound: (rounds: number) => `Letzte Runde (${rounds} gespielt)`,
     cancelConfirm: "Für alle beenden",
@@ -88,6 +89,7 @@ export const playTexts = defineTexts(
     end: "End game",
     endWarning:
       "The game then ends for everyone. Your rounds so far count, only the current one does not.",
+    ended: "The game is over.",
     endedByHost: "The host ended the game.",
     lastRound: (rounds: number) => `Last round (${rounds} played)`,
     cancelConfirm: "End it for everyone",

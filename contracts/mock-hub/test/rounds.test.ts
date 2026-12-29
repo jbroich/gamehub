@@ -38,8 +38,8 @@ test("rounds are stored while the session goes on", async () => {
   });
   expect((await call("POST /heartbeat")).body).toEqual({ action: "CONTINUE" });
 
-  expect((await submit({ outcome: "ROUNDS_COMPLETED" })).status).toBe(200);
-  expect((await submit({ outcome: "ROUNDS_COMPLETED" })).status).toBe(200);
+  expect((await submit({ outcome: "ENDED" })).status).toBe(200);
+  expect((await submit({ outcome: "ENDED" })).status).toBe(200);
   expect(await state()).toMatchObject({ status: "COMPLETED", violations: [] });
   expect((await call("POST /heartbeat")).body).toEqual({ action: "SHUTDOWN" });
 });
@@ -81,14 +81,10 @@ test.each([0, 1001, 1.5, "one"])("%s is not a round", async (round) => {
   expect(answer.body).toMatchObject({ code: "REQUEST_INVALID" });
 });
 
-test("without a round, there is nothing to complete", async () => {
+test("a game without results can end the session, too", async () => {
   const { submit, state } = await startedGame();
-  const answer = await submit({ outcome: "ROUNDS_COMPLETED" });
-  expect(answer.status).toBe(422);
-  expect(await state()).toMatchObject({
-    status: "RUNNING",
-    violations: [{ message: "No round was submitted before" }],
-  });
+  expect((await submit({ outcome: "ENDED" })).status).toBe(200);
+  expect(await state()).toMatchObject({ rounds: [], violations: [] });
 });
 
 test("a round has to survive an outage of the hub", async () => {
@@ -129,7 +125,7 @@ test("a check makes sure that a game sends its rounds again", async () => {
   await expect(call("PUT /rounds/1", round)).rejects.toThrow();
 
   expect((await call("PUT /rounds/1", round)).status).toBe(200);
-  const ending = await call("PUT /result", { outcome: "ROUNDS_COMPLETED" });
+  const ending = await call("PUT /result", { outcome: "ENDED" });
   expect(ending.status).toBe(200);
   expect((await state()).violations).toEqual([]);
 });

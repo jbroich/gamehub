@@ -97,8 +97,8 @@ function SessionStatus({
         if (!isTakingPart) return texts.runningWithoutYou;
         return isEntering ? texts.entering : texts.running;
       case "COMPLETED":
-        // The results speak for themselves.
-        return undefined;
+        // Results speak for themselves, but not every game has some.
+        return session.results.length > 0 ? undefined : texts.ended;
       case "FAILED":
       case "ABORTED":
         // Nothing was cancelled if the players had enough after some rounds.

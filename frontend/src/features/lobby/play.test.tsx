@@ -410,6 +410,16 @@ describe("after a game", () => {
     ).toBeInTheDocument();
   });
 
+  test("a game without results simply ends", async () => {
+    const { hub } = await openLobby({
+      ...createGame("RUNNING", createMembers("NONE")),
+      status: "OPEN",
+      session: createSession({ status: "COMPLETED" }),
+    });
+    expect(screen.getByText("The game is over.")).toBeInTheDocument();
+    expect(hub.calls).not.toContain(rewardCall);
+  });
+
   test("the host learns that the rounds count", async () => {
     const rounds = { rounds: 3, results: [createResult("mia")] };
     const { hub, lobbySocket } = await openLobby({

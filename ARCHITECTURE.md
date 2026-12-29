@@ -403,7 +403,7 @@ Request to `PUT /result`:
 - For `COMPLETED`, every participant must appear exactly once. `placement` alone decides who won, ties are allowed. `score` is an optional whole number and only displayed.
 - `finished: false` optionally marks participants who left early or never joined.
 - `achievements` optionally lists IDs from the manifest for each player. The hub ignores IDs it does not know and counts each one once.
-- Games in which players play several rounds submit each of them on its own. They end with `ROUNDS_COMPLETED`, which contains nothing else. Every round counts like a session, whatever happens afterwards.
+- Players normally stay in the game for several rounds. A game may submit each of them on its own, and every round counts like a session, whatever happens afterwards. Such games, and games without any results, end with `ENDED`, which contains nothing else.
 - For `ABORTED`, `players` is omitted and `reason` is required, a short text for the players.
 - Settings, teams and rules belong to the game, the hub does not know them (ADR 015).
 - Sending the same result again returns `200`, a different one returns `409`.

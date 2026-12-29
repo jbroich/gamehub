@@ -11,7 +11,7 @@ Authoritative are the [manifest schema](game-manifest/v1.schema.json) and the [G
 | Login, catalog, lobby, invitations | Everything from the first screen of the game |
 | Decides who takes part, and who is the host | Rules, settings, teams, rounds, scoring |
 | Starts one instance per session and removes it | Decides when to start, how long to wait and when it is over |
-| Shows the result in the lobby | Reports the result |
+| Shows results in the lobby and counts them for the leaderboards | Reports results, if it has any |
 
 The hub knows nothing about your settings. If the host should choose the number of rounds, show the choice to the player with `host: true`.
 
@@ -21,9 +21,65 @@ The hub knows nothing about your settings. If the host should choose the number 
 2. Your health endpoint returns `200`. The hub now lets the players in.
 3. Each player's browser opens your start page with a one-time code. Your backend redeems it and learns who the player is.
 4. The game runs. Your backend sends a heartbeat every 15 seconds.
-5. Your backend submits the result. The players return to the lobby.
-   If your game has a waiting room of its own, players can also stay and play [several rounds in a row](#several-rounds-in-a-row).
-6. The hub removes the instance. Nothing in it is kept.
+5. The players stay in your game as long as they like. After a round, lead them back to a waiting room of your own, where they can start the next one. If you want, [submit each round](#stay-in-the-game).
+6. Once everybody has left, your backend ends the session. The players find themselves in the lobby of the hub.
+7. The hub removes the instance. Nothing in it is kept.
+
+## Stay in the Game
+
+People meet to play for a whole evening, not for a single round. So this is how a game should work, unless one session is naturally one long game: **after a round, the players return to a waiting room of your game and start the next round there**, as often as they like. Nobody has to go back to the lobby of the hub in between. The hub does not notice any of this, so you need no call for it.
+
+Whether you report results is up to you:
+
+| Your game | What it submits |
+|---|---|
+| Has no winners, or does not want to report them | Nothing until everybody has left, then `ENDED` |
+| Has a result after each round | Each round with `PUT /rounds/<number>`, and `ENDED` after everybody has left |
+| Has one result at the very end | [`COMPLETED`](#7-send-heartbeats-submit-the-result-and-survive-an-outage-of-the-hub) with all participants |
+
+Only what you report counts for leaderboards, achievements and volts.
+
+Submit a round as soon as it is over. The session goes on:
+
+```http
+PUT /game-api/v1/rounds/1 HTTP/1.1
+Host: hub:8081
+Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>
+Content-Type: application/json
+
+{
+  "players": [
+    { "playerId": "p_8Kx2", "placement": 1, "score": 1200 },
+    { "playerId": "p_Qz71", "placement": 2, "score": 950 }
+  ]
+}
+
+HTTP/1.1 200 OK
+```
+
+- The number in the address counts the rounds of this session, starting with 1. Sending the same round again is harmless, so retry like with the result.
+- `players` contains whoever played this round, with the same fields as in [the result](#7-send-heartbeats-submit-the-result-and-survive-an-outage-of-the-hub). Leave out everybody who had left before it began.
+- **Each round counts like a session of its own.** It stays, even if the host ends the game later or your game crashes. If you only report at the very end, a crash costs the whole evening.
+
+Once everybody has been gone for a minute or two, end the session. There is nothing to repeat:
+
+```http
+PUT /game-api/v1/result HTTP/1.1
+Host: hub:8081
+Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>
+Content-Type: application/json
+
+{ "outcome": "ENDED" }
+
+HTTP/1.1 200 OK
+```
+
+Things to keep in mind:
+
+- Show a link to `GAMEHUB_RETURN_URL` in your waiting room, so that players can get out.
+- Set `maxSessionDurationMinutes` to a whole evening, up to 240 minutes. The session ends then at the latest, together with the round that is running. `endsAt` tells you when.
+- The participants stay the same. Whoever joins the lobby of the hub in the meantime takes part in the next session.
+- If you submit `COMPLETED` at the end, it counts as one more round.
 
 ## Manifest
 
@@ -44,7 +100,7 @@ The manifest describes one version of your game. You submit it to the hub, and a
     "cpu": "250m",
     "memory": "256Mi"
   },
-  "maxSessionDurationMinutes": 120
+  "maxSessionDurationMinutes": 240
 }
 ```
 
@@ -173,7 +229,7 @@ Content-Type: application/json
 ```
 
 - `players` contains everyone from the lobby and never changes. Some of them may never open the game. How long you wait for them is up to you.
-- Players may also simply close your game. The hub does not notice that, so end the session yourself once everybody has been gone for a minute or two. Otherwise it keeps a place on the server until `maxSessionDurationMinutes` is over. If at least one of them finished, submit the result, otherwise `ABORTED`.
+- Players may also simply close your game. The hub does not notice that, so end the session yourself once everybody has been gone for a minute or two. Otherwise it keeps a place on the server until `maxSessionDurationMinutes` is over. If the game never really began, submit `ABORTED`, otherwise the result or `ENDED`.
 - If nobody at all redeems a code within 5 minutes, the hub aborts the session.
 - Display names come from players. Escape them like any other user input.
 
@@ -283,7 +339,7 @@ Content-Type: application/json
 
 `SHUTDOWN` means that the session has ended, for example because the host cancelled it. Stop the game and link the players to `GAMEHUB_RETURN_URL`. The instance is removed shortly afterwards.
 
-**Result:** submit it once when the game is over. This also ends the session.
+**Result:** submit it once when the game is over for good. This also ends the session. If players can go on after a round, read [Stay in the Game](#stay-in-the-game) first.
 
 ```http
 PUT /game-api/v1/result HTTP/1.1
@@ -346,7 +402,7 @@ PUT /result  → 200                  done
 | `RESULT_CONFLICT` | 409 | A different result is already stored, for the session or for this round |
 | `SESSION_ENDED` | 409 | The session ended before this call |
 | `TICKET_INVALID` | 422 | The one-time code is unknown, expired or already used |
-| `RESULT_INVALID` | 422 | The players do not match the participants of the session, or no round was submitted before `ROUNDS_COMPLETED` |
+| `RESULT_INVALID` | 422 | The players do not match the participants of the session |
 
 ### 8. No internet access from the backend, no persistent storage
 
@@ -377,52 +433,6 @@ Content-Type: application/json
 ```
 
 In the other direction the hub is strict: unknown fields in your requests are rejected with `400`, so that you notice typos right away.
-
-## Several Rounds in a Row
-
-This is optional. Normally, a session is over with its result, and for the next one everybody starts again from the lobby of the hub. If your game has a waiting room of its own, players can return there instead and start the next round whenever they like.
-
-Submit each round as soon as it is over. The session goes on:
-
-```http
-PUT /game-api/v1/rounds/1 HTTP/1.1
-Host: hub:8081
-Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>
-Content-Type: application/json
-
-{
-  "players": [
-    { "playerId": "p_8Kx2", "placement": 1, "score": 1200 },
-    { "playerId": "p_Qz71", "placement": 2, "score": 950 }
-  ]
-}
-
-HTTP/1.1 200 OK
-```
-
-- The number in the address counts the rounds of this session, starting with 1. Sending the same round again is harmless, so retry like with the result.
-- `players` contains whoever played this round, with the same fields as in [the result](#7-send-heartbeats-submit-the-result-and-survive-an-outage-of-the-hub). Leave out everybody who had left before it began.
-- **Each round counts like a session of its own**, for leaderboards, achievements and volts. It stays, even if the host ends the game later or your game crashes.
-
-Once everybody has been gone for a minute or two, end the session. All rounds are stored already, so there is nothing to repeat:
-
-```http
-PUT /game-api/v1/result HTTP/1.1
-Host: hub:8081
-Authorization: Bearer <GAMEHUB_INSTANCE_TOKEN>
-Content-Type: application/json
-
-{ "outcome": "ROUNDS_COMPLETED" }
-
-HTTP/1.1 200 OK
-```
-
-Things to keep in mind:
-
-- Show a link to `GAMEHUB_RETURN_URL` in your waiting room, so that players can get out.
-- The session ends after `maxSessionDurationMinutes` at the latest, together with the round that is running then. `endsAt` tells you when. Allow enough time for a whole evening, up to 240 minutes.
-- The participants stay the same. Whoever joins the lobby of the hub in the meantime takes part in the next session.
-- If you submit `COMPLETED` at the end, it counts as one more round.
 
 ## Build and Test Without the GameHub
 

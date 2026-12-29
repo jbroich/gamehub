@@ -56,7 +56,7 @@ class GameApiRequests {
         ticketSchema = getSchema(schemaRegistry, "TicketRedemption");
         resultSchemasByOutcome = Map.of(
                 "COMPLETED", getSchema(schemaRegistry, "CompletedResult"),
-                "ROUNDS_COMPLETED", getSchema(schemaRegistry, "RoundsCompletedResult"),
+                "ENDED", getSchema(schemaRegistry, "EndedResult"),
                 "ABORTED", getSchema(schemaRegistry, "AbortedResult"));
         roundSchema = getSchema(schemaRegistry, "RoundResult");
     }
@@ -77,12 +77,12 @@ class GameApiRequests {
         // The contract allows one of two schemas. Errors of the wrong one would only confuse the developer.
         var resultSchema = resultSchemasByOutcome.get(outcome);
         if (resultSchema == null) {
-            throw createRequestInvalid("outcome: must be COMPLETED, ROUNDS_COMPLETED or ABORTED");
+            throw createRequestInvalid("outcome: must be COMPLETED, ENDED or ABORTED");
         }
         requireValid(resultSchema, content);
         return switch (outcome) {
             case "COMPLETED" -> new GameResult.Completed(parsePlayerResults(content.path("players")));
-            case "ROUNDS_COMPLETED" -> new GameResult.RoundsCompleted();
+            case "ENDED" -> new GameResult.Ended();
             default ->
                 new GameResult.Aborted(
                         VisibleText.removeInvisible(content.path("reason").asString()));

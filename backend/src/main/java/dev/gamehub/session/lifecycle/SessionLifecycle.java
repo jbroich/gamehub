@@ -94,8 +94,8 @@ public class SessionLifecycle {
     }
 
     @Transactional
-    public void completeRounds(UUID sessionId) {
-        endSession(sessionId, GameSession::completeRounds);
+    public void completeWithoutResult(UUID sessionId) {
+        endSession(sessionId, GameSession::completeWithoutResult);
     }
 
     /** The caller has locked the session and knows that it is running and that there is no such round yet. */

@@ -4,16 +4,17 @@ Status: Accepted · 2026-12-29
 
 ## Context
 
-A session ends with its result, and the instance is removed. For another round, everybody has to go back to the lobby of the hub, get ready again and wait for a new instance. For short games, that is annoying. Many games have a waiting room of their own, and players want to return there and start the next round. A game can already do that and submit one result at the very end, but then a whole evening counts as a single session.
+A session ends with its result, and the instance is removed. For another round, everybody has to go back to the lobby of the hub, get ready again and wait for a new instance. For short games, that is annoying. Nobody develops a game for that: people meet to play for hours. They want to return to the waiting room of the game and start the next round there. A game can already do that and submit one result at the very end, but then a whole evening counts as a single session. A game without winners can only end as aborted, as if something had gone wrong.
 
 ## Decision
 
+- **Staying in the game is the normal case**, and the guide for developers describes it as such. Whether a game reports results, after each round or once at the end, is up to the game.
 - An optional addition to contract v1: **`PUT /rounds/{round}` stores the result of a round, and the session goes on.** A game that does not use it works exactly as before.
 - **For the statistics, a round counts like a session**: points, wins, volts and achievements. Because statistics are calculated (ADR 025, ADR 026), only the query over the stored results had to change.
 - Rounds are stored right away and **stay, however the session ends**. If the host ends the game or it crashes in the fifth round, four rounds count.
 - A round only contains those who played it. So nobody loses points because they left earlier.
 - The game numbers its rounds. The same round again changes nothing, so that a game can safely retry.
-- A session with rounds ends with the outcome `ROUNDS_COMPLETED`, which repeats nothing. A final `COMPLETED` counts as one more round.
+- The new outcome `ENDED` ends a session that has no result of its own, because its rounds are stored already or because the game has no results at all. A final `COMPLETED` counts as one more round.
 - The lobby of the hub shows the last round, also while the game is running, and the host learns that the rounds so far count.
 
 ## Alternatives

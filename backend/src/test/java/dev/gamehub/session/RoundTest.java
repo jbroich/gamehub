@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 /** Players play several rounds in a row and stay in the game. */
 class RoundTest extends SessionTest {
 
-    private static final String ROUNDS_COMPLETED = "{\"outcome\": \"ROUNDS_COMPLETED\"}";
+    private static final String ENDED = "{\"outcome\": \"ENDED\"}";
 
     private JsonNode lobby;
     private String sessionId;
@@ -79,8 +79,8 @@ class RoundTest extends SessionTest {
         assertThat(session.path("results").path(0).path("displayName").asString())
                 .startsWith("jonas-");
 
-        assertThat(instance.submitResult(ROUNDS_COMPLETED).status()).isEqualTo(200);
-        assertThat(instance.submitResult(ROUNDS_COMPLETED).status()).as("again").isEqualTo(200);
+        assertThat(instance.submitResult(ENDED).status()).isEqualTo(200);
+        assertThat(instance.submitResult(ENDED).status()).as("again").isEqualTo(200);
 
         assertThat(instance.sendHeartbeat().body()).contains("SHUTDOWN");
         var endedSession = getSession(mia, lobby);
@@ -98,7 +98,7 @@ class RoundTest extends SessionTest {
 
         play(2, miaId, jonasId);
         play(3, miaId, jonasId);
-        instance.submitResult(ROUNDS_COMPLETED);
+        instance.submitResult(ENDED);
 
         assertThat(describeStanding(mia)).isEqualTo("3 points, 3 wins, 3 sessions");
         assertThat(describeStanding(jonas)).isEqualTo("0 points, 0 wins, 3 sessions");
@@ -126,7 +126,7 @@ class RoundTest extends SessionTest {
                 .isEqualTo(200);
         assertThat(instance.submitRound(2, createRound(miaId, jonasId)).getCode())
                 .isEqualTo("SESSION_ENDED");
-        assertThat(instance.submitResult(ROUNDS_COMPLETED).getCode()).isEqualTo("SESSION_ENDED");
+        assertThat(instance.submitResult(ENDED).getCode()).isEqualTo("SESSION_ENDED");
     }
 
     @Test
@@ -178,12 +178,24 @@ class RoundTest extends SessionTest {
                         .getCode())
                 .isEqualTo("RESULT_INVALID");
         assertThat(instance.submitRound(1, "").getCode()).isEqualTo("REQUEST_INVALID");
-        assertThat(instance.submitResult(ROUNDS_COMPLETED).getCode())
-                .as("there is none")
-                .isEqualTo("RESULT_INVALID");
 
         assertThat(getSession(mia, lobby).path("rounds").asInt()).isZero();
         assertThat(getSession(mia, lobby).path("status").asString()).isEqualTo("RUNNING");
+    }
+
+    /** For games without winners, or that do not want to report them. */
+    @Test
+    void aGameNeedsNoResultAtAll() {
+        assertThat(instance.submitResult(ENDED).status()).isEqualTo(200);
+
+        var session = getSession(mia, lobby);
+        assertThat(session.path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(session.has("endReason")).as("nothing went wrong").isFalse();
+        assertThat(session.path("rounds").asInt()).isZero();
+        assertThat(session.path("results")).isEmpty();
+        assertThat(getLobby(mia, lobby).path("status").asString()).isEqualTo("OPEN");
+        assertThat(describeStanding(mia)).isEqualTo("missing");
+        assertThat(mia.callApi("/api/v1/me/rewards/" + sessionId).getCode()).isEqualTo("NO_REWARD");
     }
 
     @ParameterizedTest
