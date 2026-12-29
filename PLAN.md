@@ -367,7 +367,7 @@ In the suggested order, to be broken down after acceptance:
 
 ### 9.4 Results (M), after 9.2
 
-- [ ] Celebrate results including ties and teams, with placements, volts, replay and workshop actions. Never invent winners.
+- [x] Celebrate results including ties and teams, with placements, personal volts, replay and workshop actions. Never invent winners.
 
 ### 9.5 Workshop (M), after 9.2
 
@@ -400,4 +400,4 @@ In the suggested order, to be broken down after acceptance:
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | In progress: backgrounds tested, lobby tested, entry effects under review |
+| 9 | In progress: backgrounds tested, lobby tested, entry effects tested, results under review |

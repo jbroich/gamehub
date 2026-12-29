@@ -517,3 +517,60 @@ body:has(.arena, .workshop) .header nav a[aria-current="page"] {
     }
   }
 }
+
+.arena .session {
+  margin: 0;
+  padding: var(--space-5) var(--gutter);
+  background: var(--race-lines), var(--race-panel);
+}
+.arena .session h2 {
+  font: italic 900 2.4rem/1 var(--race-font);
+  text-transform: uppercase;
+}
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  align-items: center;
+  margin: var(--space-5) 0;
+}
+.champions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-1);
+  padding-inline: var(--space-4);
+}
+.champions .lane-scene {
+  min-height: 21rem;
+}
+.champions .badge {
+  color: var(--race-midnight);
+  background: var(--race-yellow);
+  font-size: 1.75rem;
+  padding-inline: var(--space-4);
+}
+.podium .placement {
+  color: var(--race-yellow);
+  font: italic 900 2rem var(--race-font);
+}
+.arena .session .race-bar {
+  margin-top: var(--space-4);
+}
+.arena .session .arcade-action {
+  background: var(--race-light);
+  color: var(--race-midnight);
+}
+.arena .session .arcade-action.primary {
+  background: var(--race-yellow);
+}
+@media (width<48rem) {
+  .podium {
+    grid-template-columns: 100%;
+  }
+  .champions {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+  .arena .session .race-bar {
+    padding-inline: var(--space-3);
+  }
+}

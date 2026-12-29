@@ -386,6 +386,11 @@ describe("after a game", () => {
       }),
     });
     expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
+    expect(document.querySelectorAll(".champions .lane")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Play again!" })).toHaveAttribute(
+      "href",
+      "#play-again",
+    );
     expect(screen.getByText("First win")).toBeInTheDocument();
     expect(screen.getByText("Know-it-all")).toBeInTheDocument();
   });
@@ -407,10 +412,14 @@ describe("after a game", () => {
         ],
       },
     );
-    expect(await screen.findByText("Night owl")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Night owl", {
+        selector: ".lanes .player-title",
+      }),
+    ).toBeInTheDocument();
     const pictures = [
       ...document.querySelectorAll(
-        "main .player-picture img, main .lane-scene > img",
+        "main .player-picture img, main .lanes .lane-scene > img",
       ),
     ];
     expect(pictures.map((picture) => picture.getAttribute("src"))).toEqual([
@@ -453,6 +462,7 @@ describe("after a game", () => {
       status: "OPEN",
       session: createSession({ status: "COMPLETED" }),
     });
+    expect(document.querySelector(".champions")).toBeNull();
     expect(screen.getByText("The game is over.")).toBeInTheDocument();
     expect(hub.calls).not.toContain(rewardCall);
   });
@@ -476,6 +486,7 @@ describe("after a game", () => {
         endReason: "CANCELLED_BY_HOST",
       }),
     });
+    expect(document.querySelector(".champions")).toBeNull();
     expect(screen.getByText("The host ended the game.")).toBeInTheDocument();
     expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
   });
