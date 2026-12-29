@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: GameHub Game API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Calls from a game backend to the hub. The guide for game developers is `GAME_CONTRACT.md`.
 
@@ -131,6 +131,78 @@ paths:
         "401":
           $ref: "#/components/responses/TokenInvalid"
 
+  /rounds/{round}:
+    put:
+      operationId: submitRound
+      tags: [Session]
+      summary: Submit the result of a round and keep the session running
+      description: |
+        Optional, for games in which players stay for several rounds and that want to report results. Each round counts for the players like a session of its own, no matter how the session ends later. Sending the same result again for the same round succeeds, so games can safely retry.
+
+        The session goes on until `PUT /result`.
+      parameters:
+        - name: round
+          in: path
+          required: true
+          description: Number of the round in this session, starting with 1.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoundResult"
+            examples:
+              round:
+                value:
+                  players:
+                    - playerId: p_8Kx2
+                      placement: 1
+                      score: 1200
+                    - playerId: p_Qz71
+                      placement: 2
+                      score: 950
+      responses:
+        "200":
+          description: Round stored, or the same result was already stored for it.
+        "400":
+          $ref: "#/components/responses/RequestInvalid"
+        "401":
+          $ref: "#/components/responses/TokenInvalid"
+        "409":
+          description: A different result is already stored for this round, or the session has ended.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                roundConflict:
+                  value:
+                    type: about:blank
+                    title: A different result is already stored
+                    status: 409
+                    code: RESULT_CONFLICT
+                sessionEnded:
+                  $ref: "#/components/examples/SessionEnded"
+        "422":
+          description: A player does not take part in the session or appears more than once.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                resultInvalid:
+                  value:
+                    type: about:blank
+                    title: Result does not match the participants
+                    status: 422
+                    code: RESULT_INVALID
+                    detail: Player p_Qz72 does not take part.
+
   /result:
     put:
       operationId: submitResult
@@ -176,6 +248,10 @@ paths:
                     - playerId: p_Qz71
                       placement: 2
                       finished: false
+              ended:
+                summary: Everybody has left, and there is no result besides the rounds, if there were any
+                value:
+                  outcome: ENDED
               aborted:
                 value:
                   outcome: ABORTED
@@ -203,7 +279,7 @@ paths:
                 sessionEnded:
                   $ref: "#/components/examples/SessionEnded"
         "422":
-          description: The players in the result are not exactly the participants of the session.
+          description: The players in the result are not exactly the participants of the session, or there was no round to complete.
           content:
             application/problem+json:
               schema:
@@ -330,11 +406,13 @@ components:
     Result:
       oneOf:
         - $ref: "#/components/schemas/CompletedResult"
+        - $ref: "#/components/schemas/EndedResult"
         - $ref: "#/components/schemas/AbortedResult"
       discriminator:
         propertyName: outcome
         mapping:
           COMPLETED: "#/components/schemas/CompletedResult"
+          ENDED: "#/components/schemas/EndedResult"
           ABORTED: "#/components/schemas/AbortedResult"
 
     CompletedResult:
@@ -347,6 +425,28 @@ components:
           const: COMPLETED
         players:
           description: Every participant exactly once, including those who left or never joined.
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/PlayerResult"
+
+    EndedResult:
+      description: The players are done, and there is no result for the whole session. Rounds that were submitted stay. Games without any results use it, too.
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          const: ENDED
+
+    RoundResult:
+      type: object
+      additionalProperties: false
+      required: [players]
+      properties:
+        players:
+          description: Everyone who played this round. Whoever left before it or did not join is not in it.
           type: array
           minItems: 1
           items:

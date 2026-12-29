@@ -33,7 +33,7 @@ export function CancelGame({
         onConfirm={() => void cancel()}
         onCancel={() => setIsConfirming(false)}
       >
-        {texts.cancelWarning}
+        {session.rounds > 0 ? texts.endWarning : texts.cancelWarning}
       </Confirmation>
     );
   }
@@ -49,7 +49,7 @@ export function CancelGame({
           else setIsConfirming(true);
         }}
       >
-        {texts.cancel}
+        {session.rounds > 0 ? texts.end : texts.cancel}
       </button>
     </>
   );

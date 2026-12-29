@@ -52,6 +52,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 029 | Lobbies are public for everybody with an account, unless the host decides otherwise | A friends list: everybody here knows somebody already |
 | 030 | Members call players who are online into their lobby, calls and presence are only in memory | Storing them: they are over after ten minutes anyway |
 | 031 | Calls also reach players without an open page, through the push services of their browsers | An app in the stores: a lot more work for the same message |
+| 032 | Games may submit rounds while the session goes on, and each counts like a session | A button "Again" in the lobby: players would still leave the game after every round |
 
 ## 2. Overview
 
@@ -367,6 +368,7 @@ All calls go from the game backend to the hub, with `Authorization: Bearer <GAME
 | `GET /game-api/v1/session` | Session, participants and latest end time |
 | `POST /game-api/v1/tickets/redeem` | Exchange a one-time code for a player identity |
 | `POST /game-api/v1/heartbeat` | Sign of life, the response contains `CONTINUE` or `SHUTDOWN` |
+| `PUT /game-api/v1/rounds/{round}` | Optional: result of a round, after which the session goes on (ADR 032) |
 | `PUT /game-api/v1/result` | End of game and result in one call |
 
 End of game and result are deliberately **one** call. This rules out a state of "ended, but the result is missing".
@@ -401,6 +403,7 @@ Request to `PUT /result`:
 - For `COMPLETED`, every participant must appear exactly once. `placement` alone decides who won, ties are allowed. `score` is an optional whole number and only displayed.
 - `finished: false` optionally marks participants who left early or never joined.
 - `achievements` optionally lists IDs from the manifest for each player. The hub ignores IDs it does not know and counts each one once.
+- Players normally stay in the game for several rounds. A game may submit each of them on its own, and every round counts like a session, whatever happens afterwards. Such games, and games without any results, end with `ENDED`, which contains nothing else.
 - For `ABORTED`, `players` is omitted and `reason` is required, a short text for the players.
 - Settings, teams and rules belong to the game, the hub does not know them (ADR 015).
 - Sending the same result again returns `200`, a different one returns `409`.
@@ -579,6 +582,13 @@ Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 **`session.session_participant`**
 `session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_at`, `placement`, `score`, `finished`, `achievements` (IDs as the game reported them)
 Unique: (`session_id`, `player_id`), (`session_id`, `user_id`)
+
+**`session.session_round`**
+`id`, `session_id`, `number` (given by the game), `ended_at`
+Unique: (`session_id`, `number`)
+
+**`session.round_result`**
+`round_id`, `player_id`, `placement`, `score`, `finished`, `achievements`: only of those who played the round. Who that was is only in `session_participant`.
 
 **`session.join_ticket`**
 `token_hash`, `session_id`, `player_id`, `expires_at`, `used_at`

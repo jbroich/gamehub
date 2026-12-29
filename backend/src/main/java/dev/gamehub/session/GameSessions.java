@@ -25,12 +25,17 @@ public class GameSessions {
     private final GameSessionRepository sessionRepository;
     private final SessionLifecycle sessionLifecycle;
     private final TicketService ticketService;
+    private final SessionDescriber sessionDescriber;
 
     GameSessions(
-            GameSessionRepository sessionRepository, SessionLifecycle sessionLifecycle, TicketService ticketService) {
+            GameSessionRepository sessionRepository,
+            SessionLifecycle sessionLifecycle,
+            TicketService ticketService,
+            SessionDescriber sessionDescriber) {
         this.sessionRepository = sessionRepository;
         this.sessionLifecycle = sessionLifecycle;
         this.ticketService = ticketService;
+        this.sessionDescriber = sessionDescriber;
     }
 
     /**
@@ -60,7 +65,7 @@ public class GameSessions {
                 .findActiveByLobbyId(lobbyId)
                 // Only then by time, because the clock of a server can be set back.
                 .or(() -> sessionRepository.findFirstByLobbyIdOrderByCreatedAtDesc(lobbyId))
-                .map(SessionDescriber::describeSession);
+                .map(sessionDescriber::describeSession);
     }
 
     /** Everyone who may enter the active session of the lobby, by their user ID. Empty if there is none. */

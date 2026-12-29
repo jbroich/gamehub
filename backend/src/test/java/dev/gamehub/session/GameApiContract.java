@@ -48,6 +48,11 @@ final class GameApiContract {
                 .toList();
     }
 
+    /** Any round is good enough for calls that are about something else. */
+    static String createPath(String operation) {
+        return operation.split(" ")[1].replace("{round}", "1");
+    }
+
     private static String createPointer(String operation) {
         var methodAndPath = operation.split(" ");
         return "/paths/" + escape(methodAndPath[1]) + "/" + methodAndPath[0].toLowerCase();

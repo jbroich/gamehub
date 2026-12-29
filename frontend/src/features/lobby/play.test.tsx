@@ -31,6 +31,7 @@ const createSession = (
 ): SessionDetails => ({
   id: "session-1",
   status: "RUNNING",
+  rounds: 0,
   results: [],
   ...changes,
 });
@@ -381,6 +382,65 @@ describe("after a game", () => {
       "/robots/classic.svg",
       "/robots/in-love.svg",
     ]);
+  });
+
+  test("the lobby shows the last round while the game goes on", async () => {
+    const { hub, lobbySocket } = await openLobby({
+      ...createGame("RUNNING", createMembers("ENTERED")),
+      session: createSession({
+        rounds: 1,
+        results: [createResult("mia"), createResult("jonas")],
+      }),
+    });
+    expect(screen.getByText("The game is running.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Last round (1 played)" }),
+    ).toBeInTheDocument();
+    expect(getButton("Back to the game")).toBeEnabled();
+    const countRewards = () =>
+      hub.calls.filter((call) => call === rewardCall).length;
+    await waitFor(() => expect(countRewards()).toBe(1));
+
+    await lobbySocket.send({
+      session: createSession({ rounds: 2, results: [createResult("jonas")] }),
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "Last round (2 played)" }),
+    ).toBeInTheDocument();
+  });
+
+  test("a game without results simply ends", async () => {
+    const { hub } = await openLobby({
+      ...createGame("RUNNING", createMembers("NONE")),
+      status: "OPEN",
+      session: createSession({ status: "COMPLETED" }),
+    });
+    expect(screen.getByText("The game is over.")).toBeInTheDocument();
+    expect(hub.calls).not.toContain(rewardCall);
+  });
+
+  test("the host learns that the rounds count", async () => {
+    const rounds = { rounds: 3, results: [createResult("mia")] };
+    const { hub, lobbySocket } = await openLobby({
+      ...createGame("RUNNING", createMembers("ENTERED")),
+      session: createSession(rounds),
+    });
+    fireEvent.click(getButton("End game"));
+    expect(screen.getByText(/Your rounds so far count/)).toBeInTheDocument();
+    fireEvent.click(getButton("End it for everyone"));
+    await waitFor(() => expect(hub.calls).toContain(cancelCall));
+
+    await lobbySocket.send({
+      status: "OPEN",
+      session: createSession({
+        ...rounds,
+        status: "ABORTED",
+        endReason: "CANCELLED_BY_HOST",
+      }),
+    });
+    expect(screen.getByText("The host ended the game.")).toBeInTheDocument();
+    expect(await screen.findByText("+65 volts charged")).toBeInTheDocument();
   });
 
   test("whoever only watched the lobby gets nothing", async () => {

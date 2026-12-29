@@ -8,6 +8,9 @@ public sealed interface GameResult {
     /** @param resultsByPlayerId one for each participant */
     record Completed(Map<String, PlayerResult> resultsByPlayerId) implements GameResult {}
 
+    /** The players are done, and there is nothing to report besides the rounds that are already stored. */
+    record Ended() implements GameResult {}
+
     /** @param reason text of the game for the players, without invisible characters */
     record Aborted(String reason) implements GameResult {}
 }

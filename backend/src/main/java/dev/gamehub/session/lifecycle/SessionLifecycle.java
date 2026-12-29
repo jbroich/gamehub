@@ -2,6 +2,7 @@ package dev.gamehub.session.lifecycle;
 
 import dev.gamehub.registry.GameVersionSummary;
 import dev.gamehub.session.EndReason;
+import dev.gamehub.session.RoundCompleted;
 import dev.gamehub.session.SessionEnded;
 import dev.gamehub.session.SessionReady;
 import dev.gamehub.session.SessionStatus;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SessionLifecycle {
 
     private final GameSessionRepository sessionRepository;
+    private final GameRoundRepository roundRepository;
     private final UserDirectory userDirectory;
     private final SessionProperties properties;
     private final ApplicationEventPublisher eventPublisher;
@@ -31,11 +33,13 @@ public class SessionLifecycle {
 
     SessionLifecycle(
             GameSessionRepository sessionRepository,
+            GameRoundRepository roundRepository,
             UserDirectory userDirectory,
             SessionProperties properties,
             ApplicationEventPublisher eventPublisher,
             Clock clock) {
         this.sessionRepository = sessionRepository;
+        this.roundRepository = roundRepository;
         this.userDirectory = userDirectory;
         this.properties = properties;
         this.eventPublisher = eventPublisher;
@@ -87,6 +91,18 @@ public class SessionLifecycle {
     @Transactional
     public void completeSession(UUID sessionId, Map<String, PlayerResult> resultsByPlayerId) {
         endSession(sessionId, (session, now) -> session.complete(resultsByPlayerId, now));
+    }
+
+    @Transactional
+    public void completeWithoutResult(UUID sessionId) {
+        endSession(sessionId, GameSession::completeWithoutResult);
+    }
+
+    /** The caller has locked the session and knows that it is running and that there is no such round yet. */
+    @Transactional
+    public void recordRound(GameSession session, int number, Map<String, PlayerResult> resultsByPlayerId) {
+        roundRepository.save(new GameRound(session.getId(), number, resultsByPlayerId, clock.instant()));
+        eventPublisher.publishEvent(new RoundCompleted(session.getId(), session.getLobbyId()));
     }
 
     private void endSession(UUID sessionId, BiConsumer<GameSession, Instant> transition) {

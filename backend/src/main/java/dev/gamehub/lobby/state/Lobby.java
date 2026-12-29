@@ -167,8 +167,8 @@ public class Lobby {
         recordChange(now);
     }
 
-    /** The members can enter the game now. What the lobby shows about the session has changed. */
-    public void recordGameReady(Instant now) {
+    /** The members can enter the game now, or finished a round. What the lobby shows about the session has changed. */
+    public void recordGameProgress(Instant now) {
         if (status == LobbyStatus.IN_GAME) recordChange(now);
     }
 

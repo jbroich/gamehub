@@ -12,12 +12,13 @@ function resultErrors(body: unknown) {
   return requestErrors("PUT /result", body);
 }
 
-test("the Game API consists of exactly four calls", () => {
+test("the Game API consists of exactly five calls", () => {
   expect(operations.toSorted()).toEqual([
     "GET /session",
     "POST /heartbeat",
     "POST /tickets/redeem",
     "PUT /result",
+    "PUT /rounds/{round}",
   ]);
 });
 
@@ -50,6 +51,25 @@ describe("completed result", () => {
   test("rejects a reason", () => {
     const body = { outcome: "COMPLETED", players: [mia], reason: "Done" };
     expect(resultErrors(body)).not.toEqual([]);
+  });
+});
+
+describe("rounds", () => {
+  const roundErrors = (body: unknown) =>
+    requestErrors("PUT /rounds/{round}", body);
+
+  test("consist of the players who played them", () => {
+    expect(roundErrors({ players: [mia, jonas] })).toEqual([]);
+    expect(roundErrors({ players: [mia] })).toEqual([]);
+    expect(roundErrors({ players: [] })).not.toEqual([]);
+    expect(roundErrors({ outcome: "COMPLETED", players: [mia] })).not.toEqual(
+      [],
+    );
+  });
+
+  test("are not repeated at the end", () => {
+    expect(resultErrors({ outcome: "ENDED" })).toEqual([]);
+    expect(resultErrors({ outcome: "ENDED", players: [mia] })).not.toEqual([]);
   });
 });
 

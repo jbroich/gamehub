@@ -48,7 +48,8 @@ const exchanges = codeBlocks(guide, "http")
     ...exchange,
     operation: exchange.request.startLine
       .replace("/game-api/v1", "")
-      .replace(" HTTP/1.1", ""),
+      .replace(" HTTP/1.1", "")
+      .replace(/\/rounds\/\d+$/, "/rounds/{round}"),
   }));
 
 describe("guide for game developers", () => {

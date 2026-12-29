@@ -37,6 +37,7 @@ interface PlayerResult {
 
 type Result =
   | { outcome: "COMPLETED"; players: PlayerResult[] }
+  | { outcome: "ENDED" }
   | { outcome: "ABORTED"; reason: string };
 
 interface Ticket {
@@ -78,8 +79,12 @@ function sessionEnded(): Answer {
 
 /** Brings equal results into the same form, so that they can be compared. */
 function normalize(result: Result): Result {
-  if (result.outcome === "ABORTED") return result;
-  const players = result.players
+  if (result.outcome !== "COMPLETED") return result;
+  return { ...result, players: normalizePlayers(result.players) };
+}
+
+function normalizePlayers(players: PlayerResult[]): PlayerResult[] {
+  return players
     .map(({ achievements = [], ...player }) => ({
       ...player,
       finished: player.finished ?? true,
@@ -89,14 +94,13 @@ function normalize(result: Result): Result {
         : {}),
     }))
     .toSorted((a, b) => (a.playerId < b.playerId ? -1 : 1));
-  return { ...result, players };
 }
 
 export interface SessionOptions {
   manifest: Manifest;
   sessionId?: string;
   playerCount?: number;
-  /** Refuse the first two attempts to submit the result. */
+  /** Refuse the first two attempts to submit a round or the result. */
   outageAtResult?: boolean;
   now: () => number;
 }
@@ -114,6 +118,9 @@ export class Session {
   #status: SessionStatus = "RUNNING";
   #endedAt: number | undefined;
   #result: Result | undefined;
+  readonly #rounds = new Map<number, PlayerResult[]>();
+  /** When the game last tried to submit a round that got lost in an outage. */
+  readonly #lostRounds = new Map<number, number>();
   /** The last attempt to submit a result that got lost in an outage. */
   #lostResult: { result: Result | undefined; at: number } | undefined;
   readonly #outagesAtResult: OutageMode[];
@@ -187,8 +194,42 @@ export class Session {
     this.#lostResult = undefined;
     if ("answer" in judged) return judged.answer;
     this.#result = judged.result;
-    this.#end(judged.result.outcome);
+    this.#end(judged.result.outcome === "ABORTED" ? "ABORTED" : "COMPLETED");
     return { status: 200 };
+  }
+
+  /** The result of a round, after which the session goes on. */
+  submitRound(round: number, body: unknown): Answer {
+    this.#lostRounds.delete(round);
+    const invalid = this.#checkRequest("PUT /rounds/{round}", "RESULT", body);
+    if (invalid) return invalid;
+    if (!Number.isInteger(round) || round < 1 || round > 1000) {
+      this.violate("RESULT", `${round} is not the number of a round`);
+      const detail = "round: must be a number from 1 to 1000";
+      return problem(400, "REQUEST_INVALID", "Request is not valid", detail);
+    }
+    const players = normalizePlayers(
+      (body as { players: PlayerResult[] }).players,
+    );
+    const stored = this.#rounds.get(round);
+    if (stored) {
+      if (isDeepStrictEqual(players, stored)) return { status: 200 };
+      this.violate("RESULT", `Round ${round} was sent with another result`);
+      const title = "A different result is already stored";
+      return problem(409, "RESULT_CONFLICT", title);
+    }
+    if (this.ended) return sessionEnded();
+    const mismatch = this.#findWrongPlayers(players);
+    if (mismatch.length > 0) return this.#refusePlayers(mismatch);
+    this.#findUnknownAchievements(players);
+    this.#rounds.set(round, players);
+    return { status: 200 };
+  }
+
+  loseRound(round: number): void {
+    if (!this.ended && !this.#rounds.has(round)) {
+      this.#lostRounds.set(round, this.#now());
+    }
   }
 
   /** Mistakes are noted right away, because the game might not try again. */
@@ -201,9 +242,10 @@ export class Session {
 
   /** How the hub fails for this call. */
   outageFor(operation: string): OutageMode {
-    if (this.outage !== "NONE" || operation !== "PUT /result") {
-      return this.outage;
-    }
+    // Whichever comes first has to prove that the game tries again.
+    const isResult =
+      operation === "PUT /result" || operation.startsWith("PUT /rounds/");
+    if (this.outage !== "NONE" || !isResult) return this.outage;
     return this.#outagesAtResult.shift() ?? "NONE";
   }
 
@@ -226,42 +268,70 @@ export class Session {
       this.violate("RESULT", "The result changed between two attempts");
     }
     const mismatch = this.#compareWithParticipants(result);
-    if (mismatch) {
-      this.violate("RESULT", mismatch);
-      const title = "Result does not match the participants";
-      return { answer: problem(422, "RESULT_INVALID", title, mismatch) };
+    if (mismatch.length > 0) return { answer: this.#refusePlayers(mismatch) };
+    if (result.outcome === "COMPLETED") {
+      this.#findUnknownAchievements(result.players);
     }
-    this.#findUnknownAchievements(result);
     return { result };
   }
 
+  #refusePlayers(mismatch: string[]): Answer {
+    return this.#refuseResult(`Players in the result: ${mismatch.join(", ")}`);
+  }
+
+  #refuseResult(detail: string): Answer {
+    this.violate("RESULT", detail);
+    const title = "Result does not match the participants";
+    return problem(422, "RESULT_INVALID", title, detail);
+  }
+
   /** The hub ignores them, so nobody would notice the typo. */
-  #findUnknownAchievements(result: Result): void {
-    if (result.outcome === "ABORTED") return;
+  #findUnknownAchievements(players: PlayerResult[]): void {
     const known = (this.#manifest.achievements ?? []).map(({ id }) => id);
-    for (const id of result.players.flatMap((p) => p.achievements ?? [])) {
+    for (const id of players.flatMap((p) => p.achievements ?? [])) {
       if (!known.includes(id)) {
         this.violate("RESULT", `Achievement ${id} is not in the manifest`);
       }
     }
   }
 
-  #compareWithParticipants(result: Result): string | undefined {
-    if (result.outcome === "ABORTED") return undefined;
+  #compareWithParticipants(result: Result): string[] {
+    if (result.outcome !== "COMPLETED") return [];
     const ids = result.players.map((player) => player.playerId);
-    const problems = [
+    const missing = this.players
+      .filter(({ playerId }) => !ids.includes(playerId))
+      .map(({ displayName }) => `${displayName} is missing`);
+    return [...this.#findWrongPlayers(result.players), ...missing];
+  }
+
+  #findWrongPlayers(players: PlayerResult[]): string[] {
+    const ids = players.map((player) => player.playerId);
+    return [
       ...ids
         .filter((id) => !this.players.some((p) => p.playerId === id))
         .map((id) => `${id} does not take part`),
-      ...this.players.flatMap(({ playerId, displayName }) => {
-        const count = ids.filter((id) => id === playerId).length;
-        if (count === 1) return [];
-        return `${displayName} ${count === 0 ? "is missing" : "appears more than once"}`;
-      }),
+      ...this.players
+        .filter(
+          ({ playerId }) => ids.indexOf(playerId) !== ids.lastIndexOf(playerId),
+        )
+        .map(({ displayName }) => `${displayName} appears more than once`),
     ];
-    return problems.length > 0
-      ? `Players in the result: ${problems.join(", ")}`
-      : undefined;
+  }
+
+  /** The rounds so far with names instead of IDs. */
+  get rounds(): unknown[] {
+    return [...this.#rounds.entries()]
+      .toSorted(([a], [b]) => a - b)
+      .map(([round, players]) => ({ round, players: this.#name(players) }));
+  }
+
+  #name(players: PlayerResult[]) {
+    return players
+      .map(({ playerId, ...rest }) => ({
+        name: this.players.find((p) => p.playerId === playerId)?.displayName,
+        ...rest,
+      }))
+      .toSorted((a, b) => a.placement - b.placement);
   }
 
   /** The result with names instead of IDs, as the lobby would show it. */
@@ -269,12 +339,7 @@ export class Session {
     if (this.#result?.outcome !== "COMPLETED") return this.#result;
     return {
       outcome: "COMPLETED",
-      players: this.#result.players
-        .map(({ playerId, ...rest }) => ({
-          name: this.players.find((p) => p.playerId === playerId)?.displayName,
-          ...rest,
-        }))
-        .toSorted((a, b) => a.placement - b.placement),
+      players: this.#name(this.#result.players),
     };
   }
 
@@ -291,6 +356,7 @@ export class Session {
     if (this.ended) return false;
     return (
       this.#lostResult !== undefined ||
+      this.#lostRounds.size > 0 ||
       this.#unusedTickets().some((t) => this.#now() <= t.expiresAt)
     );
   }
@@ -419,6 +485,14 @@ export class Session {
         "RESULT",
         `Not submitted again within ${resultRetrySeconds} s after an outage of the hub`,
       );
+    }
+    for (const [round, lostAt] of this.#lostRounds) {
+      if (this.#now() > lostAt + resultRetrySeconds * 1000) {
+        this.violate(
+          "RESULT",
+          `Round ${round} was not submitted again within ${resultRetrySeconds} s after an outage of the hub`,
+        );
+      }
     }
     const gapSeconds = this.longestGapSeconds;
     const tooLong = gapSeconds > longestHeartbeatGapSeconds;

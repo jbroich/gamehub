@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A session with a result.
+ * A session with a result, or a single round of a session in which the players played several. Both count the same.
  *
  * @param players everybody who entered the game. Whoever was only in the lobby is missing.
  */
