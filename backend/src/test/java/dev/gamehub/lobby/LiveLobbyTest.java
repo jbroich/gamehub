@@ -125,7 +125,7 @@ class LiveLobbyTest extends LobbyTest {
         var page = openLobby(mia, lobby);
 
         assertDone(jonas.callApi("PATCH", "/api/v1/me", "{\"displayName\":\"Captain\"}"));
-        awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "Captain"));
+        awaitLatest(page, LiveLobbyTest::describeMembers, List.of("mia*+", "Captain+"));
 
         approveVersion("1.1.0", 6);
         awaitLatest(page, message -> message.path("game").path("maxPlayers").asInt(), 6);
