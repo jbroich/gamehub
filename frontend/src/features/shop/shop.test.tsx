@@ -14,7 +14,7 @@ import {
 
 const shopCall = "GET /me/shop";
 const lookCall = "PUT /me/look";
-const buyCall = "PUT /me/shop/items/PICTURE_PIRATE";
+const buyCall = "PUT /me/look?buyMissing=true";
 
 const pirate: ShopItemDetails = {
   item: "PICTURE_PIRATE",
@@ -71,7 +71,7 @@ test("the account menu leads to the shop", async () => {
   startHubWithShop();
   openPage("/");
   await findButton("Log out");
-  fireEvent.click(screen.getByRole("link", { name: "Shop" }));
+  fireEvent.click(screen.getByRole("link", { name: "Workshop" }));
 
   expect(await screen.findByText("720 volts")).toBeInTheDocument();
   expect(screen.getByText("Lucky one")).toBeInTheDocument();
@@ -92,7 +92,7 @@ test("a player tries something on, buys it and wears it", async () => {
     await screen.findByText("Pirate is yours now, and you are wearing it."),
   ).toHaveFocus();
   // What the player wore before stays.
-  expect(hub.bodies[lookCall]).toEqual({
+  expect(hub.bodies[buyCall]).toEqual({
     picture: "PICTURE_PIRATE",
     title: "TITLE_LUCKY",
   });
@@ -104,6 +104,7 @@ test("a player tries something on, buys it and wears it", async () => {
 test("own items are worn right away and can be taken off", async () => {
   const hub = startHubWithShop();
   openPage("/shop");
+  fireEvent.click(await findItem(/^Frames$/));
   fireEvent.click(await findItem(/^Neon/));
   await waitFor(() =>
     expect(getButton("NeonWearing")).toHaveAttribute("aria-pressed", "true"),
@@ -195,4 +196,22 @@ test("wearing a background preserves the current title", async () => {
       background: "BACKGROUND_SPACE",
     }),
   );
+});
+
+test("a whole outfit is confirmed together at the combined price", async () => {
+  const hub = startHubWithShop({ items: [pirate, { ...neon, owned: false }] });
+  openPage("/shop");
+  fireEvent.click(await findItem(/^Pirate/));
+  fireEvent.click(getButton("Frames"));
+  fireEvent.click(await findItem(/^Neon/));
+  expect(hub.calls).not.toContain(buyCall);
+  fireEvent.click(getButton("Buy for 700 volts"));
+  await waitFor(() =>
+    expect(hub.bodies[buyCall]).toEqual({
+      picture: "PICTURE_PIRATE",
+      frame: "FRAME_NEON",
+      title: "TITLE_LUCKY",
+    }),
+  );
+  expect(hub.calls.filter((call) => call === buyCall)).toHaveLength(1);
 });

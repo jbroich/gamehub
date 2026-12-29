@@ -1,0 +1,162 @@
+main:has(.workshop) .shop-loading {
+  display: none;
+}
+.workshop .arena-head {
+  padding-block: var(--space-4);
+}
+.workshop h1,
+.workshop .battery p {
+  margin: 0;
+}
+.workshop .battery {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.workshop .battery .amount {
+  font: italic 800 1.5rem var(--race-font);
+  color: var(--race-yellow);
+}
+.workbench {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: 0 var(--gutter) var(--space-5);
+}
+.workbench aside {
+  align-self: start;
+  position: sticky;
+  top: var(--space-5);
+  margin: 0 var(--space-4);
+}
+.workbench .lane-scene {
+  min-height: clamp(22rem, 55vh, 40rem);
+}
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+.categories button,
+.workshop .wares button {
+  background: var(--race-panel);
+  border: 2px solid var(--race-edge);
+  color: var(--race-light);
+  border-radius: 0;
+}
+.categories button {
+  flex: auto;
+  transform: skew(-8deg);
+  background: var(--race-purple);
+  border: 0;
+  font: italic 800 1.2rem var(--race-font);
+  text-transform: uppercase;
+  padding: var(--space-2);
+}
+.workshop .wares {
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+}
+.workshop .wares button {
+  clip-path: var(--race-cut);
+  overflow: hidden;
+  padding: 0 0 var(--space-2);
+  width: 100%;
+  min-height: 6rem;
+}
+.workshop .wares .player-picture {
+  margin: var(--space-2) 0;
+}
+.workshop .wares .item-name {
+  font: italic 800 1.3rem var(--race-font);
+  text-transform: uppercase;
+}
+.workshop .wares .price {
+  color: inherit;
+}
+.workshop .wares .backdrop-sample {
+  background-position: center 10%;
+  max-height: 10rem;
+}
+.categories button[aria-pressed="true"],
+.workshop .wares button:is([aria-pressed="true"], .tried-on) {
+  color: var(--race-midnight);
+  background: var(--race-yellow);
+  border-color: var(--race-yellow);
+}
+.workshop .wares button:focus-visible,
+.workshop .wares button:hover {
+  border-color: var(--race-mint);
+  box-shadow: inset 0 0 0 var(--space-1) var(--race-purple);
+}
+.workshop .race-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  gap: var(--space-2);
+}
+.workshop .race-bar p {
+  margin: 0;
+  background: var(--race-shade);
+  padding: var(--space-1);
+}
+.workshop .race-bar .row {
+  margin: 0;
+}
+.shop-help {
+  padding: var(--space-4) var(--gutter);
+}
+@media (width<48rem) {
+  .workbench {
+    display: block;
+  }
+  .workbench aside {
+    z-index: 1;
+    top: 0;
+    margin: 0 auto var(--space-4);
+    width: min(90%, 24rem);
+  }
+  .workbench .lane-scene {
+    min-height: 8rem;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .workbench .lane-scene > img {
+    width: 45%;
+    height: 100%;
+    left: 0;
+    bottom: 0;
+  }
+  .workbench .lane-caption {
+    width: 55%;
+    padding: var(--space-2);
+    background: var(--race-shade);
+  }
+  .workbench .lane-name {
+    font-size: 2rem;
+  }
+  .workshop .race-bar {
+    padding: var(--space-3) var(--space-5);
+    max-height: 35svh;
+    overflow: auto;
+  }
+  .workshop .race-bar button {
+    font-size: 1.1rem;
+    padding: var(--space-2);
+  }
+  .workshop .battery .muted {
+    display: none;
+  }
+  .categories button {
+    font-size: 1rem;
+  }
+}
+
+.clear-backdrop {
+  margin-top: var(--space-3);
+}
+.workshop .wares button {
+  scroll-margin-block: 28svh;
+}

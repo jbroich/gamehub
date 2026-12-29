@@ -57,6 +57,21 @@ class ShopTest extends SessionTest {
     }
 
     @Test
+    void buyingAnOutfitIsAtomicAndSafeToRepeat() {
+        var path = "/api/v1/me/look?buyMissing=true";
+        var tooMuch = """
+                {"frame":"FRAME_VIOLET","title":"TITLE_LUCKY"}
+                """;
+        assertThat(mia.callApi("PUT", path, tooMuch).getCode()).isEqualTo("NOT_ENOUGH_VOLTS");
+        assertThat(getBalance(mia)).isEqualTo(115);
+        assertThat(findOwned(mia)).isEmpty();
+        assertThat(mia.callApi("PUT", path, LOOK_WITH_FRAME).status()).isEqualTo(204);
+        assertThat(mia.callApi("PUT", path, LOOK_WITH_FRAME).status()).isEqualTo(204);
+        assertThat(getBalance(mia)).isEqualTo(15);
+        assertThat(mia.callApi("/api/v1/me/look").body()).isEqualTo(LOOK_WITH_FRAME);
+    }
+
+    @Test
     void aPlayerBuysAndWearsAnItem() {
         assertThat(getBalance(mia)).isEqualTo(115);
         assertThat(findOwned(mia)).isEmpty();

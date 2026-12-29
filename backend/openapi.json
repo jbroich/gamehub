@@ -2411,6 +2411,15 @@
       },
       "put" : {
         "operationId" : "wear",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "buyMissing",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {

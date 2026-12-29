@@ -52,8 +52,11 @@ class ShopController {
 
     @PutMapping("/me/look")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void wear(Authentication authentication, @RequestBody Look look) {
-        shopService.wear(authentication.getName(), look);
+    void wear(
+            Authentication authentication,
+            @RequestBody Look look,
+            @RequestParam(defaultValue = "false") boolean buyMissing) {
+        shopService.wear(authentication.getName(), look, buyMissing);
     }
 
     /** For everyone who is logged in: they already know the ID from a lobby, and a look says nothing about a person. */

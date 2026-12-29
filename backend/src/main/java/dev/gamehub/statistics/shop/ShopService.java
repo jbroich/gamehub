@@ -68,9 +68,15 @@ class ShopService {
     }
 
     @Transactional
-    void wear(String keycloakSubject, Look look) {
-        changeWardrobe(
-                keycloakSubject, (wardrobe, userId) -> wardrobe.wear(look, achievementService.getEarnings(userId)));
+    void wear(String keycloakSubject, Look look, boolean buyMissing) {
+        changeWardrobe(keycloakSubject, (wardrobe, userId) -> {
+            var earnings = achievementService.getEarnings(userId);
+            // A refused item rolls back the entire outfit, including earlier purchases.
+            if (buyMissing && look.hasMatchingKinds()) {
+                look.findItems().forEach(item -> wardrobe.buy(item, earnings));
+            }
+            wardrobe.wear(look, earnings);
+        });
     }
 
     private void changeWardrobe(String keycloakSubject, BiConsumer<Wardrobe, UUID> change) {

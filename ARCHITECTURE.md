@@ -632,7 +632,7 @@ The user interface is available in German and English. It translates errors by t
 | `GET /me/rewards/{sessionId}` | What a finished session brought | whoever took part |
 | `GET /me/shop` | All items, what belongs to the player, and the volts that are left | logged in |
 | `PUT /me/shop/items/{item}` | Buy an item, costs nothing if the player has it already | logged in |
-| `GET, PUT /me/look` | What the player wears, only what belongs to them | logged in |
+| `GET, PUT /me/look` | What the player wears. PUT optionally buys missing items in the same transaction with `buyMissing=true` | logged in |
 | `GET /looks?userIds=` | How other players look | logged in |
 | `GET, PUT /leaderboard/me` | Whether others see this player there | logged in |
 | `POST /password-resets/check` | Whose password a link is for | whoever has the code |

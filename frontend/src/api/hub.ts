@@ -382,8 +382,17 @@ export function getOwnLook(): Promise<Look> {
 }
 
 /** Whatever is missing is taken off. */
-export async function changeLook(csrf: Csrf, look: Look): Promise<void> {
-  await callHub("PUT", "/me/look", csrf, look);
+export async function changeLook(
+  csrf: Csrf,
+  look: Look,
+  buyMissing = false,
+): Promise<void> {
+  await callHub(
+    "PUT",
+    buyMissing ? "/me/look?buyMissing=true" : "/me/look",
+    csrf,
+    look,
+  );
 }
 
 /** Players who never changed their look may be missing. */

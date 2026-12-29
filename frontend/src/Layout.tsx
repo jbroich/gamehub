@@ -28,7 +28,7 @@ const layoutTexts = defineTexts(
     people: "Leute",
     profile: "Profil",
     achievements: "Erfolge",
-    shop: "Shop",
+    shop: "Werkstatt",
     language: "Sprache",
   },
   {
@@ -44,7 +44,7 @@ const layoutTexts = defineTexts(
     people: "People",
     profile: "Profile",
     achievements: "Achievements",
-    shop: "Shop",
+    shop: "Workshop",
     language: "Language",
   },
 );

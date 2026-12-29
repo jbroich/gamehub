@@ -2446,7 +2446,9 @@ export interface operations {
     };
     wear: {
         parameters: {
-            query?: never;
+            query?: {
+                buyMissing?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
