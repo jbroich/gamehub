@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -163,7 +164,7 @@ class SimultaneousSessionRequestsTest extends SessionTest {
     }
 
     @Test
-    void whoeverJoinsDuringTheStartEitherWaitsOrStopsIt() {
+    void whoeverJoinsDuringTheStartPlaysOnlyIfTheyJoinedBeforeIt() {
         var game = publishGame(8);
         var lea = registerPlayer("lea");
         for (var round = 0; round < ROUNDS; round++) {
@@ -171,23 +172,28 @@ class SimultaneousSessionRequestsTest extends SessionTest {
             requestToJoin(jonas, getInviteCode(lobby), true);
             getReady(lobby, jonas);
 
+            // The join response describes the lobby under lock, before a competing start can change it.
+            var statusAtJoin = new AtomicReference<String>();
             var statuses = sendTogether(List.of(
-                    () -> requestToJoin(lea, getInviteCode(lobby), true),
+                    () -> {
+                        var answer = requestToJoin(lea, getInviteCode(lobby), true);
+                        statusAtJoin.set(answer.parseJson().path("status").asString());
+                        return answer;
+                    },
                     () -> requestStart(mia, lobby),
                     // Is in the lobby already, but takes the same locks as a real join.
                     () -> requestToJoin(jonas, getInviteCode(lobby), true)));
 
-            assertThat(getUserIds(getLobby(mia, lobby))).hasSize(3);
-            if (statuses.contains(202)) {
-                assertThat(statuses).containsExactlyInAnyOrder(200, 200, 202);
-                var sessionId = getId(getSession(mia, lobby));
-                assertThat(count("session_participant", "session_id", sessionId))
-                        .isEqualTo(2);
-                requestCancel(mia, sessionId);
-            } else {
-                assertThat(statuses).containsExactlyInAnyOrder(200, 200, 409);
-                assertThat(getLobby(mia, lobby).path("status").asString()).isEqualTo("OPEN");
-            }
+            assertThat(statuses).containsExactlyInAnyOrder(200, 200, 202);
+            assertThat(statusAtJoin.get()).isIn("OPEN", "IN_GAME");
+            var joinedBeforeStart = "OPEN".equals(statusAtJoin.get());
+            var members = getLobby(mia, lobby).path("members");
+            assertThat(members.valueStream()
+                            .map(member -> member.path("participation").asString()))
+                    .containsExactly("NOT_ENTERED", "NOT_ENTERED", joinedBeforeStart ? "NOT_ENTERED" : "NONE");
+            var sessionId = getId(getSession(mia, lobby));
+            assertThat(count("session_participant", "session_id", sessionId)).isEqualTo(joinedBeforeStart ? 3 : 2);
+            requestCancel(mia, sessionId);
         }
     }
 
