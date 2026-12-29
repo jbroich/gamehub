@@ -3,6 +3,10 @@ import {
   type AchievementDetails,
   type PlayedGame,
 } from "../../api/hub";
+import { Link } from "react-router";
+import { shopTexts } from "../shop/texts";
+import { PlayerPicture } from "../shop/PlayerLook";
+import { useOwnLook } from "../shop/OwnLookProvider";
 import { useLanguage, useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { Icon } from "../../ui/Icon";
@@ -29,11 +33,17 @@ function OwnAchievements() {
   const texts = useTexts(achievementTexts);
   const { language } = useLanguage();
   const loading = useLoading(getAchievements);
+  const { ownLook } = useOwnLook();
+  const workshop = useTexts(shopTexts);
   return (
     <LoadedContent {...loading}>
       {({ volts, achievements, voltsPerGameAchievement, games }) => (
         <>
           <section className="panel volts">
+            <Link className="button arcade-action" to="/shop">
+              <PlayerPicture look={ownLook} />
+              {workshop.title}
+            </Link>
             <p className="muted">{texts.earned}</p>
             <p className="amount">
               <Icon name="bolt" />

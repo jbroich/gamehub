@@ -74,6 +74,10 @@ describe("the leaderboard", () => {
       "2.Mia (you)729",
       "2.Lea729",
     ]);
+    const badges = document.querySelectorAll(".top-three .badge");
+    expect(
+      [...badges].map((badge) => badge.textContent?.split(".")[0]),
+    ).toEqual(["1", "2", "2"]);
     expect(getButton("This month")).toHaveAttribute("aria-pressed", "true");
   });
 

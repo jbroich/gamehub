@@ -165,3 +165,16 @@
     0 100%
   );
 }
+
+:root {
+  --arcade-surface: light-dark(#fff, var(--race-panel));
+  --arcade-bg: light-dark(#f4f1ff, #180c36);
+  --arcade-tint: linear-gradient(
+    90deg,
+    #180c36f5 0%,
+    #24133ec9 36%,
+    transparent 75%
+  );
+  --arcade-active: light-dark(#5630be, var(--race-accent));
+  --arcade-ink: light-dark(#230f49, var(--race-light));
+}

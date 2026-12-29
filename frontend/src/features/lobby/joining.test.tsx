@@ -135,6 +135,28 @@ beforeEach(() => {
 });
 
 describe("creating a lobby from the catalog", () => {
+  test("the current lobby can be reopened from home without another join", async () => {
+    const hub = startHubWithLobby();
+    openPage("/");
+    expect(await screen.findByText("Your lobby")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("link", { name: /^To the lobby/ }));
+    await findLobbyPage();
+    expect(hub.calls).not.toContain(joinCall);
+    expect(hub.calls).not.toContain(createCall);
+  });
+  test("the host can make a new lobby private before it opens", async () => {
+    const hub = startHubWithLobby();
+    openPage("/");
+    fireEvent.click(await findButton("+ New lobby"));
+    fireEvent.click(getButton("Invite only"));
+    fireEvent.click(getButton("Create lobby"));
+    await findLobbyPage();
+    expect(hub.bodies[createCall]).toEqual({
+      gameSlug: "quiz",
+      privateLobby: true,
+      leaveCurrentLobby: false,
+    });
+  });
   test("a shortcut asks before switching and keeps the selected game", async () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, createCall);

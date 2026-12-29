@@ -112,6 +112,14 @@ export function Layout() {
   }, [pathname]);
 
   const roles: Role[] = login.state === "LOGGED_IN" ? login.profile.roles : [];
+  const arcadeNav =
+    login.state === "LOGGED_IN" &&
+    !roles.includes("DEVELOPER") &&
+    !roles.includes("ADMIN") &&
+    (["/", "/lobby", "/shop", "/leaderboard", "/achievements"].includes(
+      pathname,
+    ) ||
+      pathname.startsWith("/games/"));
   return (
     <>
       <a className="skip" href="#content">
@@ -121,7 +129,10 @@ export function Layout() {
         <Link className="brand" to="/">
           GameHub
         </Link>
-        <nav aria-label={texts.navigation}>
+        <nav
+          aria-label={texts.navigation}
+          className={arcadeNav ? "arcade-nav" : undefined}
+        >
           <Link
             to="/"
             aria-current={
@@ -148,6 +159,18 @@ export function Layout() {
                 <Icon name="trophy" />
                 {texts.leaderboard}
               </NavLink>
+              {arcadeNav && (
+                <>
+                  <NavLink to="/achievements">
+                    <Icon name="bolt" />
+                    {texts.achievements}
+                  </NavLink>
+                  <NavLink to="/shop">
+                    <Icon name="bag" />
+                    {texts.shop}
+                  </NavLink>
+                </>
+              )}
             </>
           )}
           {roles.includes("DEVELOPER") && (
@@ -210,26 +233,31 @@ export function Layout() {
                   </span>
                   <span>{texts.profile}</span>
                 </NavLink>
-                <NavLink
-                  className="profile-link"
-                  to="/achievements"
-                  onClick={() => {
-                    if (account.current) account.current.open = false;
-                  }}
-                >
-                  <Icon name="bolt" />
-                  <span>{texts.achievements}</span>
-                </NavLink>
-                <NavLink
-                  className="profile-link"
-                  to="/shop"
-                  onClick={() => {
-                    if (account.current) account.current.open = false;
-                  }}
-                >
-                  <Icon name="bag" />
-                  <span>{texts.shop}</span>
-                </NavLink>
+                {!arcadeNav && (
+                  <>
+                    {" "}
+                    <NavLink
+                      className="profile-link"
+                      to="/achievements"
+                      onClick={() => {
+                        if (account.current) account.current.open = false;
+                      }}
+                    >
+                      <Icon name="bolt" />
+                      <span>{texts.achievements}</span>
+                    </NavLink>
+                    <NavLink
+                      className="profile-link"
+                      to="/shop"
+                      onClick={() => {
+                        if (account.current) account.current.open = false;
+                      }}
+                    >
+                      <Icon name="bag" />
+                      <span>{texts.shop}</span>
+                    </NavLink>
+                  </>
+                )}
                 <button
                   className="logout"
                   type="button"

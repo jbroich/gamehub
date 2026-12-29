@@ -12,6 +12,7 @@ import { useCatalogLobby } from "./useCatalogLobby";
 import { lobbyTexts } from "../lobby/texts";
 import { PublicLobbies } from "../lobby/PublicLobbies";
 import { InviteCodeForm } from "../lobby/InviteCodeForm";
+import { HomeLobby, LobbyPicker } from "./HomeLobby";
 import { Playroom } from "./Playroom";
 import { Cartridges } from "./Cartridges";
 import { catalogTexts } from "./texts";
@@ -59,7 +60,7 @@ export function CatalogPage() {
   }
   return (
     <>
-      <section className="sky">
+      <section className="sky arcade-sky">
         <Playroom />
         <div className="headline">
           {suggestion ? (
@@ -81,33 +82,19 @@ export function CatalogPage() {
             <>
               <p className="greet">
                 {login.state === "LOGGED_IN"
-                  ? texts.hello(login.profile.displayName)
+                  ? texts.hello(
+                      login.profile.displayName,
+                      new Date().getHours(),
+                    )
                   : texts.welcome}
-                <svg
-                  aria-hidden="true"
-                  width="22"
-                  height="25"
-                  viewBox="0 0 26 25"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                >
-                  <path d="M5 11 8 3M11 15l9-8M15 21l8-2" />
-                </svg>
               </p>
-              <h2>
-                {texts.question}{" "}
-                <em>
-                  {texts.highlight}
-                  <svg aria-hidden="true" viewBox="0 0 144 17">
-                    <path
-                      fill="currentColor"
-                      d="M2 12Q58 -7 138 6Q145 8 139 11Q69 6 6 16Q0 17 2 12"
-                    />
-                  </svg>
-                </em>
-              </h2>
+              {login.state === "LOGGED_IN" ? (
+                <HomeLobby key={generation} />
+              ) : (
+                <h2>
+                  {texts.question} <em>{texts.highlight}</em>
+                </h2>
+              )}
             </>
           )}
           <div className="calls">
@@ -135,6 +122,13 @@ export function CatalogPage() {
                 <Icon name="play" />
                 {texts.enter}
               </a>
+            )}
+            {!suggestion && login.state === "LOGGED_IN" && games.length > 0 && (
+              <LobbyPicker
+                games={games}
+                startLobby={startLobby}
+                disabled={isCreating}
+              />
             )}
             {games.length > 0 && (
               <button

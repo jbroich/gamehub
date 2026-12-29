@@ -2,7 +2,22 @@ import { defineTexts } from "../../i18n/language";
 
 export const catalogTexts = defineTexts(
   {
-    hello: (name: string) => `Hey, ${name}!`,
+    hello: (name: string, hour: number) =>
+      (hour < 5 || hour >= 18
+        ? "Guten Abend"
+        : hour < 11
+          ? "Guten Morgen"
+          : "Hallo") +
+      ", " +
+      name +
+      "!",
+    yourLobby: "Deine Lobby",
+    newLobby: "Neue Lobby",
+    returnLobby: "Zur Lobby",
+    isPrivate: "Nur mit Einladung",
+    pickGame: "Spiel auswählen",
+    openLobby: "Öffentlich",
+    invites: "Du kannst nach dem Erstellen direkt Mitspieler einladen.",
     welcome: "Willkommen im GameHub",
     question: "Was spielen",
     highlight: "wir?",
@@ -48,7 +63,22 @@ export const catalogTexts = defineTexts(
     noDescription: "Der Entwickler hat noch keine Beschreibung geschrieben.",
   },
   {
-    hello: (name: string) => `Hey, ${name}!`,
+    hello: (name: string, hour: number) =>
+      (hour < 5 || hour >= 18
+        ? "Good evening"
+        : hour < 12
+          ? "Good morning"
+          : "Hello") +
+      ", " +
+      name +
+      "!",
+    yourLobby: "Your lobby",
+    newLobby: "New lobby",
+    returnLobby: "To the lobby",
+    isPrivate: "Invite only",
+    pickGame: "Choose a game",
+    openLobby: "Public",
+    invites: "Invite players as soon as the lobby opens.",
     welcome: "Welcome to GameHub",
     question: "What shall we",
     highlight: "play?",

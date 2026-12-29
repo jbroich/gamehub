@@ -390,7 +390,7 @@ main:has(.arena, .workshop) > h1 {
   .starting-grid .lane-name {
     font-size: 1.75rem;
   }
-  .lane-badges {
+  .starting-grid .lane-badges {
     position: static;
     margin-top: var(--space-1);
   }

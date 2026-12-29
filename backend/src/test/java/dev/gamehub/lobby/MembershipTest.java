@@ -13,6 +13,18 @@ import tools.jackson.databind.JsonNode;
 class MembershipTest extends LobbyTest {
 
     @Test
+    void theHostCanChoosePrivacyBeforeTheLobbyIsVisible() {
+        var game = publishGame(4);
+        var host = registerPlayer("mia");
+        var answer = host.callApi(
+                "POST", "/api/v1/lobbies", toJson(java.util.Map.of("gameSlug", game, "privateLobby", true)));
+        assertThat(answer.status()).isEqualTo(201);
+        var lobby = answer.parseJson();
+        assertThat(lobby.path("visibility").asString()).isEqualTo("PRIVATE");
+        assertThat(getLobby(host, lobby).path("visibility").asString()).isEqualTo("PRIVATE");
+    }
+
+    @Test
     void whoeverCreatesALobbyIsItsHost() {
         var game = publishGame(4);
 

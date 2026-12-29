@@ -648,7 +648,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /invitations/redeem` | Create an account with an invitation | whoever has the code |
 | `GET /games`, `GET /games/{slug}` | Catalog and details | public |
 | `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
-| `POST /lobbies` | Create a lobby | logged in |
+| `POST /lobbies` | Create a public lobby unless the host selects `privateLobby` | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
 | `GET /lobbies` | Public lobbies in which somebody is there, without invite codes | logged in |
 | `POST /lobbies/{id}/join` | Join a public lobby, or one that a member called the player into | logged in |

@@ -476,6 +476,9 @@
           },
           "leaveCurrentLobby" : {
             "type" : "boolean"
+          },
+          "privateLobby" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "gameSlug" ],

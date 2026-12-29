@@ -67,7 +67,7 @@ const findItem = (name: RegExp) => screen.findByRole("button", { name });
 const getOwnPicture = () =>
   within(screen.getByRole("banner")).getByRole("presentation");
 
-test("the account menu leads to the shop", async () => {
+test("the navigation leads to the workshop", async () => {
   startHubWithShop();
   openPage("/");
   await findButton("Log out");

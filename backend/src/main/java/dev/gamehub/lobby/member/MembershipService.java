@@ -9,6 +9,7 @@ import dev.gamehub.lobby.state.LobbyExit;
 import dev.gamehub.lobby.state.LobbyLocks;
 import dev.gamehub.lobby.state.LobbyProblems;
 import dev.gamehub.lobby.state.LobbyRepository;
+import dev.gamehub.lobby.state.LobbyVisibility;
 import dev.gamehub.platform.ProblemException;
 import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.GameSessions;
@@ -63,7 +64,8 @@ class MembershipService {
     }
 
     @Transactional
-    LobbyDetails createLobby(String keycloakSubject, String gameSlug, boolean mayLeaveCurrentLobby) {
+    LobbyDetails createLobby(
+            String keycloakSubject, String gameSlug, boolean mayLeaveCurrentLobby, boolean privateLobby) {
         var userId = lobbyLocks.lockPlayer(keycloakSubject);
         var game = gameDirectory.getPlayableGame(gameSlug);
         var currentLobbyId = lobbyRepository.findIdByMember(userId);
@@ -72,6 +74,7 @@ class MembershipService {
                 .flatMap(lobbyLocks::lockLobby)
                 .ifPresent(currentLobby -> leaveForAnotherLobby(currentLobby, userId, mayLeaveCurrentLobby));
         var lobby = lobbyRepository.save(new Lobby(userId, game.id(), generateUnusedInviteCode(), clock.instant()));
+        if (privateLobby) lobby.changeVisibility(LobbyVisibility.PRIVATE, clock.instant());
         return lobbyDescriber.describeLobby(lobby, userId);
     }
 
