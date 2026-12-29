@@ -396,7 +396,7 @@ Replaces the first look of phase 9 with the design of the project owner: slanted
 - [x] The arena fits on a screen with the start button, for one to more than twelve players. Inviting, changing the game and leaving open as dialogs.
 - [x] The winners get the whole stage until the player wants another game.
 - [x] Leaderboard, achievements, profile, workshop, developer and admin pages and the login page share the same design. Checked with sample data from 320 to 1440 pixels.
-- [ ] Both local Playwright flows and the login tests pass with the new design.
+- [x] Both Playwright flows and the login tests pass with the new design. Verified in CI.
 
 ## Progress
 
@@ -412,4 +412,4 @@ Replaces the first look of phase 9 with the design of the project owner: slanted
 | 6 | In progress: everything done except for 6.3 |
 | 7 | Done |
 | 8 | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5 |
-| 9 | 9.1 to 9.8 done, 9.9 waits for the flows with a real hub. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
+| 9 | Done. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
