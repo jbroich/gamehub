@@ -2,11 +2,13 @@ import { defineTexts } from "../../i18n/language";
 
 export const lobbyTexts = defineTexts(
   {
-    title: "Arena",
+    title: "Lobby",
     toGames: "Zu den Spielen",
 
     // Getting into a lobby
     create: "Lobby erstellen",
+    openLobby: "Lobby öffnen",
+    openLobbyFor: (game: string) => `Lobby öffnen: ${game}`,
     logInToCreate: "Anmelden, um eine Lobby zu erstellen",
     openInvitation: "Einladung öffnen",
     linkOrCode: "Einladungslink oder Code",
@@ -21,9 +23,7 @@ export const lobbyTexts = defineTexts(
     switchLobby: "Andere Lobby verlassen",
     stay: "In meiner Lobby bleiben",
     noLobby:
-      "Du bist gerade in keiner Lobby. In einer Lobby trifft sich eure Gruppe, bevor das Spiel beginnt.",
-    noLobbyHint:
-      "Wähle ein Spiel für deine eigene Lobby oder öffne eine Einladung.",
+      "Du bist gerade in keiner Lobby. Mach bei anderen mit oder erstelle deine eigene.",
 
     // Lobbies that everybody finds
     publicLobbies: "Gerade offen",
@@ -68,7 +68,7 @@ export const lobbyTexts = defineTexts(
     memberCount: (count: number, max: number) => `${count} von ${max}`,
     isPublic: "Öffentlich",
     isPrivate: "Privat",
-    hasArrived: "ist in der Arena!",
+    hasArrived: "ist in der Lobby!",
     changeLook: "Look ändern",
     host: "Host",
     ready: "Bereit",
@@ -157,10 +157,12 @@ export const lobbyTexts = defineTexts(
       "Dein Browser hat das Kopieren nicht erlaubt. Markiere den Link und kopiere ihn selbst.",
   },
   {
-    title: "Arena",
+    title: "Lobby",
     toGames: "To the games",
 
     create: "Create lobby",
+    openLobby: "Open lobby",
+    openLobbyFor: (game: string) => `Open lobby: ${game}`,
     logInToCreate: "Log in to create a lobby",
     openInvitation: "Open invitation",
     linkOrCode: "Invite link or code",
@@ -175,9 +177,7 @@ export const lobbyTexts = defineTexts(
     switchLobby: "Leave the other lobby",
     stay: "Stay in my lobby",
     noLobby:
-      "You are not in a lobby at the moment. A lobby is where your group meets before the game starts.",
-    noLobbyHint:
-      "Choose a game to create your own lobby or open an invitation.",
+      "You are not in a lobby right now. Join others or create your own.",
 
     publicLobbies: "Open right now",
     playerCount: (count: number, max: number) => `${count} of ${max} players`,
@@ -219,7 +219,7 @@ export const lobbyTexts = defineTexts(
     memberCount: (count: number, max: number) => `${count} of ${max}`,
     isPublic: "Public",
     isPrivate: "Private",
-    hasArrived: "is in the arena!",
+    hasArrived: "is in the lobby!",
     changeLook: "Change look",
     host: "Host",
     ready: "Ready",

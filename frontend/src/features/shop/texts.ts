@@ -110,7 +110,7 @@ export const shopTexts = defineTexts(
     title: "Werkstatt",
     shuffle: "Zufallslook",
     apply: "Anziehen",
-    toArena: "Zur Arena",
+    toLobby: "Zur Lobby",
     items: german,
     kinds: germanKinds,
     yourLook: {
@@ -141,7 +141,7 @@ export const shopTexts = defineTexts(
     title: "Workshop",
     shuffle: "Shuffle",
     apply: "Wear outfit",
-    toArena: "To the arena",
+    toLobby: "To the lobby",
     items: english,
     kinds: englishKinds,
     yourLook: {

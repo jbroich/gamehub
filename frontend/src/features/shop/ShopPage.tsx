@@ -243,7 +243,7 @@ function Shelves({
           </button>
         ) : (
           <Link className="button primary" to="/lobby">
-            {texts.toArena}
+            {texts.toLobby}
           </Link>
         )}
       </StageBar>

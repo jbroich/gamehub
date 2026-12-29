@@ -20,7 +20,7 @@ const layoutTexts = defineTexts(
     signIn: "Anmelden",
     navigation: "Hauptnavigation",
     games: "Spiele",
-    arena: "Arena",
+    lobby: "Lobby",
     leaderboard: "Rangliste",
     developer: "Meine Spiele",
     admin: "Freigaben",
@@ -37,7 +37,7 @@ const layoutTexts = defineTexts(
     signIn: "Log in",
     navigation: "Main navigation",
     games: "Games",
-    arena: "Arena",
+    lobby: "Lobby",
     leaderboard: "Leaderboard",
     developer: "My games",
     admin: "Approvals",
@@ -213,7 +213,7 @@ export function Layout() {
             <>
               <NavLink to="/lobby" end>
                 <Icon name="arena" />
-                {texts.arena}
+                {texts.lobby}
               </NavLink>
               <NavLink to="/leaderboard">
                 <Icon name="trophy" />

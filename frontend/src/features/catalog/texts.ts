@@ -8,7 +8,6 @@ export const catalogTexts = defineTexts(
         : hour < 11
           ? "Guten Morgen"
           : "Hallo",
-    yourLobby: "Deine Lobby",
     waiting: (names: string[]) =>
       names.length === 0
         ? "Hol dir Mitspieler dazu"
@@ -32,8 +31,7 @@ export const catalogTexts = defineTexts(
     privateLobbyHint: "Nur mit Link oder Einladung.",
     friends: "Freunde einladen",
     friendsHint:
-      "Sobald die Lobby offen ist, siehst du, wer gerade online ist, und kannst alle mit einem Klick einladen.",
-    roomFor: (max: number) => `Platz für ${max} Spieler`,
+      "Sobald die Lobby offen ist, siehst du sofort, wer gerade online ist, und kannst alle mit einem Klick einladen.",
 
     // All games
     refresh: "Aktualisieren",
@@ -65,7 +63,6 @@ export const catalogTexts = defineTexts(
         : hour < 12
           ? "Good morning"
           : "Hello",
-    yourLobby: "Your lobby",
     waiting: (names: string[]) =>
       names.length === 0
         ? "Get some players to join you"
@@ -88,8 +85,7 @@ export const catalogTexts = defineTexts(
     privateLobbyHint: "Only with the link or an invitation.",
     friends: "Invite friends",
     friendsHint:
-      "As soon as the lobby is open, you see who is online and can invite everybody with one click.",
-    roomFor: (max: number) => `Room for ${max} players`,
+      "As soon as the lobby is open, you see right away who is online and can invite everybody with one click.",
 
     refresh: "Refresh",
     refreshing: "Refreshing…",

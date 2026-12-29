@@ -58,7 +58,7 @@ describe("a call", () => {
     hub.answers[joinCall] = () => Response.json(createLobbyDetails());
     fireEvent.click(within(calls).getByRole("button", { name: "Join" }));
     expect(
-      await screen.findByRole("heading", { name: "Arena" }),
+      await screen.findByRole("heading", { name: "Lobby" }),
     ).toBeInTheDocument();
     expect(hub.bodies[joinCall]).toEqual({ leaveCurrentLobby: false });
 
@@ -152,6 +152,28 @@ describe("the lobby", () => {
 
     expect(await screen.findByText("Invited")).toBeInTheDocument();
     expect(hub.calls).toContain(callJonas);
+  });
+
+  test("calls everybody at once, even if somebody has just left", async () => {
+    const hub = await openLobby(
+      jonas,
+      { ...jonas, userId: "id-of-lea", displayName: "lea" },
+      { ...jonas, userId: "id-of-ben", displayName: "ben", call: "DECLINED" },
+      { ...jonas, userId: "id-of-kim", displayName: "kim", online: false },
+    );
+    const callJonas = "PUT /lobbies/lobby-1/calls/id-of-jonas";
+    const callLea = "PUT /lobbies/lobby-1/calls/id-of-lea";
+    hub.answers[callJonas] = () => createProblem(409, "PLAYER_NOT_AVAILABLE");
+    hub.answers[callLea] = createEmptyAnswer;
+
+    fireEvent.click(getButton("Invite all"));
+
+    await waitFor(() => expect(hub.calls).toContain(callLea));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(hub.calls.filter((call) => call.startsWith("PUT"))).toEqual([
+      callJonas,
+      callLea,
+    ]);
   });
 
   test("tells apart who only gets a message", async () => {

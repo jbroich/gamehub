@@ -1,6 +1,5 @@
 /* The arcade at night, in both themes */
-.hero,
-.lobby-banner {
+.hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -23,7 +22,7 @@
 .hero {
   display: flex;
   align-items: center;
-  min-height: clamp(18rem, 34vw, 32rem);
+  min-height: clamp(11rem, 15vw, 14.5rem);
 }
 
 .hero::before {
@@ -53,8 +52,9 @@
 
 .hero-copy {
   position: relative;
-  width: 62%;
-  padding: 3.45vw 3.9vw;
+  width: 74%;
+  padding: clamp(var(--space-4), 1.6vw, var(--space-6))
+    clamp(var(--space-4), 2.4vw, var(--space-10));
   pointer-events: none;
 }
 
@@ -66,8 +66,8 @@
 }
 
 .hero h1 {
-  margin: 0 0 2.4vw;
-  font: 800 clamp(1.9rem, 5.1vw, 5rem) / 1.05 var(--font);
+  margin: 0 0 var(--space-2);
+  font: 800 clamp(1.7rem, 2.9vw, 2.75rem) / 1.05 var(--font);
   letter-spacing: -0.05em;
   text-shadow: 0 3px 4px #16082f33;
   text-transform: none;
@@ -80,28 +80,27 @@
 
 .hero h2 {
   margin: 0;
-  font: 700 clamp(1.25rem, 2.78vw, 2.6rem) / 1.15 var(--font);
+  font: 700 clamp(1.1rem, 1.6vw, 1.5rem) / 1.15 var(--font);
   letter-spacing: -0.035em;
   text-transform: none;
 }
 
-.own-lobby strong {
-  display: block;
-  margin-bottom: 0.7em;
-  color: #99ebce;
-  font-size: clamp(0.7rem, 1.12vw, 1rem);
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+/* One line: a dot, the game, who is waiting */
+.own-lobby {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
 }
 
-.own-lobby strong::before {
+.own-lobby h2::before {
   content: "";
   display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-right: 0.6em;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.5em;
   border-radius: 50%;
-  background: currentColor;
+  background: #99ebce;
 }
 
 .own-lobby p {
@@ -109,9 +108,8 @@
   align-items: center;
   gap: 0.7em;
   min-height: 2.25rem;
-  margin: 0.55em 0 0;
+  margin: 0;
   color: #e0d9fa;
-  font-size: clamp(0.85rem, 1.38vw, 1.15rem);
 }
 
 .own-lobby .player-picture {
@@ -127,11 +125,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: clamp(var(--space-4), 2.2vw, var(--space-8));
+  margin-top: var(--space-3);
 }
 
 .calls .button {
-  font-size: clamp(1.0625rem, 2.1vw, 1.6rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.35rem);
 }
 
 .calls .plain {
@@ -145,8 +143,8 @@
   position: absolute;
   z-index: 0;
   top: 0;
-  right: 7%;
-  width: 35%;
+  right: 5%;
+  width: 20%;
   height: 97%;
 }
 
@@ -183,8 +181,8 @@
 
 .turn-buttons {
   position: absolute;
-  right: -11%;
-  bottom: 1%;
+  right: -8%;
+  bottom: 3%;
   display: flex;
   align-items: center;
   border: 1px solid #ffffff36;
@@ -295,7 +293,7 @@
 
 .catalog {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(15rem, 27vw), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(var(--space-3), 1.95vw, var(--space-8));
   margin: 0;
   padding: 0;
@@ -304,6 +302,23 @@
 
 .catalog li {
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.catalog .tile {
+  flex: 1;
+}
+
+.catalog li:has(.open-lobby) .tile {
+  border-bottom: 0;
+  clip-path: none;
+}
+
+.catalog .open-lobby {
+  width: 100%;
+  clip-path: none;
+  font-size: clamp(1.0625rem, 1.5vw, 1.35rem);
 }
 
 .tile-caption {
@@ -374,56 +389,20 @@
 
 /* A new lobby */
 
-.lobby-banner {
+.no-lobby {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(var(--space-3), 1.75vw, var(--space-6));
-  min-height: clamp(6rem, 13vw, 11.5rem);
-  margin-bottom: clamp(var(--space-5), 2.4vw, var(--space-10));
-  padding-inline: clamp(var(--space-3), 2.4vw, var(--space-8));
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
 }
 
-.lobby-banner::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    #180e32fa 4%,
-    #241346ce 34%,
-    transparent 77%
-  );
-}
-
-.lobby-banner .vista {
-  object-position: center 55%;
-}
-
-.lobby-banner .button {
-  flex: none;
-  width: 3.1rem;
-  padding: 0;
-  background: #ffffff1a;
-}
-
-.lobby-banner h1 {
+.no-lobby p {
   margin: 0;
-  font-size: clamp(1.5rem, 4vw, 3rem);
 }
 
-.lobby-banner p {
-  margin: 0.3em 0 0;
-  color: #e3daf6;
-  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
-}
-
-.lobby-host {
-  align-self: flex-end;
-  flex: none;
-  width: clamp(6.5rem, 14.5vw, 13rem);
-  margin: 0 clamp(0rem, 8vw, 9rem) -3% auto;
-  filter: drop-shadow(-4px 2px 6px #13072980);
+.no-lobby ~ h2 {
+  margin-top: clamp(var(--space-6), 3vw, var(--space-12));
 }
 
 .lobby-options {
@@ -457,7 +436,11 @@
   outline-color: var(--ink);
 }
 
+/* Within reach, no matter how many games there are */
 .launch {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
   margin-top: var(--space-4);
   clip-path: var(--corner);
 }
@@ -472,12 +455,11 @@
 
 @media (width <= 42rem) {
   .hero {
-    min-height: 22rem;
-    align-items: stretch;
+    min-height: 0;
   }
 
   .hero::before {
-    background: linear-gradient(90deg, #18102dfc, #241341c9 37%, #2413414a 77%);
+    background: linear-gradient(90deg, #18102dfc, #241341c9 45%, #2413414a 85%);
   }
 
   .vista {
@@ -485,33 +467,35 @@
   }
 
   .hero-copy {
-    display: flex;
-    flex-direction: column;
     width: 100%;
-    padding: var(--space-5) var(--space-4);
+    padding: var(--space-4);
   }
 
-  .hero h1 {
-    margin-bottom: var(--space-5);
-    font-size: clamp(1.5rem, 7.05vw, 2.4rem);
-  }
-
-  .own-lobby,
-  .hero h2 {
-    max-width: 56%;
+  .hero h1,
+  .hero h2,
+  .own-lobby {
+    max-width: 68%;
   }
 
   .own-lobby h2 {
     max-width: none;
   }
 
+  .hero h1 {
+    font-size: clamp(1.4rem, 6.4vw, 2.2rem);
+  }
+
   .own-lobby .pictures {
     display: none;
   }
 
+  .own-lobby p {
+    min-height: 0;
+    font-size: 0.85rem;
+  }
+
   .calls {
-    margin-top: auto;
-    padding-top: var(--space-6);
+    gap: var(--space-1) var(--space-2);
   }
 
   .hero-copy > .calls {
@@ -524,17 +508,17 @@
     padding-inline: 0.8em;
   }
 
+  /* A finger on the robot turns it as well. The buttons are for the keyboard. */
   .turnable-robot {
-    top: 19%;
-    right: -1%;
-    width: 45%;
-    height: 40%;
+    top: 2%;
+    right: 2%;
+    width: 27%;
+    height: 50%;
   }
 
-  .turn-buttons {
-    top: 100%;
-    right: 20%;
-    bottom: auto;
+  .turn-buttons:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .shelf-tools {
@@ -552,9 +536,14 @@
     grid-template-columns: 1fr;
   }
 
+  .catalog li {
+    flex-direction: row;
+  }
+
   .catalog .tile {
     display: grid;
-    grid-template-columns: 36% 1fr;
+    grid-template-columns: 40% 1fr;
+    min-width: 0;
   }
 
   .catalog .game-image {
@@ -564,7 +553,7 @@
 
   .tile-caption {
     align-self: center;
-    padding-right: 3.5rem;
+    min-width: 0;
   }
 
   .tile-caption h3 .icon,
@@ -573,10 +562,23 @@
   }
 
   .favorite {
-    top: 50%;
+    top: 0;
+    right: auto;
+    left: 0;
     background: none;
-    color: var(--color-accent);
-    translate: 0 -50%;
+    filter: drop-shadow(0 0 3px #150726) drop-shadow(0 0 2px #150726);
+    transform: none;
+  }
+
+  /* The plus says it as well, and the button keeps its name. */
+  .catalog .open-lobby {
+    flex: none;
+    width: 3.25rem;
+    padding: 0;
+  }
+
+  .catalog .open-lobby span {
+    display: none;
   }
 
   .game,
@@ -586,9 +588,5 @@
 
   .game-picker .game-image {
     width: 30%;
-  }
-
-  .lobby-host {
-    margin-right: 0;
   }
 }

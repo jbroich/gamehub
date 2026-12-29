@@ -66,7 +66,6 @@ function OwnLobby() {
         <>
           {lobby ? (
             <div className="own-lobby">
-              <strong>{texts.yourLobby}</strong>
               <h2>{lobby.game.name}</h2>
               <p>
                 <span className="pictures">

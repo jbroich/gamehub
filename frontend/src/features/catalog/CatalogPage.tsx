@@ -8,6 +8,7 @@ import { GameImage } from "../../ui/GameImage";
 import { Icon } from "../../ui/Icon";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
+import { OpenLobbyButton } from "../lobby/OpenLobbyButton";
 import { PublicLobbies } from "../lobby/PublicLobbies";
 import "./catalog.css";
 import { HomeHero } from "./HomeHero";
@@ -199,6 +200,7 @@ function GameTile({
   onToggleFavorite: () => void;
 }) {
   const texts = useTexts(catalogTexts);
+  const { login } = useLogin();
   return (
     <li>
       <Link className="tile" to={`/games/${game.slug}`}>
@@ -224,6 +226,7 @@ function GameTile({
       >
         <Icon name="heart" />
       </button>
+      {login.state === "LOGGED_IN" && <OpenLobbyButton game={game} />}
     </li>
   );
 }

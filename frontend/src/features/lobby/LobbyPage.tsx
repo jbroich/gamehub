@@ -1,6 +1,6 @@
 import "./arena.css";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 
 import {
   findCurrentLobby,
@@ -11,7 +11,7 @@ import {
 import { useTexts } from "../../i18n/language";
 import { RequireLogin } from "../../login/RequireLogin";
 import { useAction } from "../../login/useAction";
-import { EmptyMessage, LoadedContent } from "../../ui/states";
+import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { CallablePlayers } from "../calls/CallablePlayers";
 import { focusOnce } from "../../ui/Confirmation";
@@ -22,6 +22,7 @@ import { ArenaBar } from "./ArenaBar";
 import { ArenaHead } from "./ArenaHead";
 import { InviteCodeForm } from "./InviteCodeForm";
 import { InviteDialog } from "./InviteDialog";
+import { LobbyCreation } from "./LobbyCreation";
 import { LeaveLobby } from "./LeaveLobby";
 import { LobbyEnded } from "./LobbyEnded";
 import { LobbyVisibility } from "./LobbyVisibility";
@@ -32,6 +33,7 @@ import { SessionNotice } from "./SessionNotice";
 import { lobbyTexts } from "./texts";
 import { useGameEntry } from "./useGameEntry";
 import { useLobbyConnection } from "./useLobbyConnection";
+import type { LobbyPageState } from "./useLobbyEntry";
 import { useLobbyNews, type LobbyNews } from "./useLobbyNews";
 import { useSeenResult } from "./useSeenResult";
 import { findWinners, VictoryView } from "./VictoryView";
@@ -45,18 +47,31 @@ export function LobbyPage({
   const texts = useTexts(lobbyTexts);
   // Another one with every navigation, also from this page to itself: somebody
   // may have called the player into another lobby while they were in this one.
-  const { key } = useLocation();
+  const { key, state } = useLocation();
+  const pageState = state as LobbyPageState | null;
   return (
     <div className="stage-page">
       <h1>{texts.title}</h1>
       <RequireLogin>
-        {() => <CurrentLobby key={key} leaveTo={leaveTo} />}
+        {() => (
+          <CurrentLobby
+            key={key}
+            isNewLobby={pageState?.isNewLobby ?? false}
+            leaveTo={leaveTo}
+          />
+        )}
       </RequireLogin>
     </div>
   );
 }
 
-function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
+function CurrentLobby({
+  isNewLobby,
+  leaveTo,
+}: {
+  isNewLobby: boolean;
+  leaveTo: (address: string) => void;
+}) {
   const texts = useTexts(lobbyTexts);
   const { loading, reload } = useLoading(findCurrentLobby);
   // The player may come back into the same lobby, which then starts over.
@@ -74,22 +89,19 @@ function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
           <JoinedLobby
             key={reloadCount}
             loadedLobby={loadedLobby}
+            isNewLobby={isNewLobby}
             loadAgain={loadAgain}
             leaveTo={leaveTo}
           />
         ) : (
           <>
-            <EmptyMessage>
+            <div className="no-lobby">
               <p>{texts.noLobby}</p>
-              <p>{texts.noLobbyHint}</p>
-              <div className="row">
-                <Link className="button primary" to="/">
-                  {texts.toGames}
-                </Link>
-                <InviteCodeForm onJoined={loadAgain} />
-              </div>
-            </EmptyMessage>
+              <InviteCodeForm onJoined={loadAgain} />
+            </div>
             <PublicLobbies onJoined={loadAgain} />
+            <h2>{texts.create}</h2>
+            <LobbyCreation />
           </>
         )
       }
@@ -99,10 +111,12 @@ function CurrentLobby({ leaveTo }: { leaveTo: (address: string) => void }) {
 
 function JoinedLobby({
   loadedLobby,
+  isNewLobby,
   loadAgain,
   leaveTo,
 }: {
   loadedLobby: LobbyDetails;
+  isNewLobby: boolean;
   loadAgain: () => Promise<void>;
   leaveTo: (address: string) => void;
 }) {
@@ -127,6 +141,7 @@ function JoinedLobby({
   return (
     <LobbyContent
       lobby={view.lobby}
+      isNewLobby={isNewLobby}
       isInterrupted={isInterrupted}
       leaveTo={leaveTo}
     >
@@ -142,11 +157,13 @@ function JoinedLobby({
 
 function LobbyContent({
   lobby,
+  isNewLobby,
   isInterrupted,
   leaveTo,
   children,
 }: {
   lobby: LobbyDetails;
+  isNewLobby: boolean;
   isInterrupted: boolean;
   leaveTo: (address: string) => void;
   /** How to leave the lobby. */
@@ -159,7 +176,10 @@ function LobbyContent({
   // Not in the bar, which changes together with the game. It could not tell a
   // game that just got ready from one the player came back from.
   const gameEntry = useGameEntry(lobby, leaveTo);
-  const [isInviting, setIsInviting] = useState(false);
+  // A new lobby needs players first. After a reload, others may be here already.
+  const [isInviting, setIsInviting] = useState(
+    isNewLobby && lobby.members.length === 1,
+  );
   const isHost = lobby.members.some((member) => member.you && member.host);
   const { session } = lobby;
   const { isResultSeen, hideResult, showResult } = useSeenResult(session);
