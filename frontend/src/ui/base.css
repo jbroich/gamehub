@@ -1675,3 +1675,45 @@ main > a:first-child {
   aspect-ratio: 3/2;
   background: var(--color-violet) center 15% / cover;
 }
+
+.lane-name button.card-link {
+  display: inline;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.lane-name button.card-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.player-card {
+  color-scheme: dark;
+  background: var(--race-panel);
+  color: var(--race-light);
+  width: min(90vw, 26rem);
+  padding: var(--space-6);
+}
+.player-card .lane {
+  margin: var(--space-3) var(--space-5);
+}
+.player-card .lane-scene {
+  min-height: 19rem;
+}
+.showcase-settings fieldset {
+  display: grid;
+  gap: var(--space-3);
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.showcase-settings input {
+  margin-inline-end: var(--space-2);
+}

@@ -59,6 +59,22 @@ class ShopController {
         shopService.wear(authentication.getName(), look, buyMissing);
     }
 
+    @GetMapping("/me/showcase")
+    Showcase getOwnShowcase(Authentication authentication) {
+        return shopService.getShowcase(userDirectory.getUserId(authentication.getName()));
+    }
+
+    @PutMapping("/me/showcase")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void chooseShowcase(Authentication authentication, @RequestBody ShowcaseChoice choice) {
+        shopService.chooseShowcase(authentication.getName(), choice);
+    }
+
+    @GetMapping("/players/{userId}/showcase")
+    Showcase getShowcase(@PathVariable UUID userId) {
+        return shopService.getShowcase(userId);
+    }
+
     /** For everyone who is logged in: they already know the ID from a lobby, and a look says nothing about a person. */
     @GetMapping(path = "/looks", produces = MediaType.APPLICATION_JSON_VALUE)
     List<PlayerLook> findLooks(@RequestParam List<UUID> userIds) {

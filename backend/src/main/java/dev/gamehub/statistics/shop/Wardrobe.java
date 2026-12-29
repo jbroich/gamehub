@@ -1,6 +1,7 @@
 package dev.gamehub.statistics.shop;
 
 import dev.gamehub.platform.ProblemException;
+import dev.gamehub.statistics.achievement.Achievement;
 import dev.gamehub.statistics.achievement.Earnings;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -14,7 +15,9 @@ import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.MapKeyEnumerated;
 import jakarta.persistence.Table;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -41,6 +44,30 @@ class Wardrobe {
 
     @Enumerated(EnumType.STRING)
     private @Nullable ShopItem background;
+
+    private boolean shareLook;
+    private @Nullable String favoriteGame;
+
+    @ElementCollection
+    @CollectionTable(schema = "statistics", name = "featured_achievement", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "achievement")
+    private Set<Achievement> featured = new HashSet<>();
+
+    Showcase getShowcase() {
+        return new Showcase(shareLook ? getLook() : null, favoriteGame, Set.copyOf(featured));
+    }
+
+    void chooseShowcase(ShowcaseChoice choice, Earnings earnings) {
+        if (choice.achievements() == null || !earnings.achievements().containsAll(choice.achievements())) {
+            throw new ProblemException(
+                    HttpStatus.BAD_REQUEST, "ACHIEVEMENT_INVALID", "Select earned achievements only");
+        }
+        shareLook = choice.shareLook();
+        favoriteGame = choice.favoriteGame();
+        featured.clear();
+        featured.addAll(choice.achievements());
+    }
 
     /** What each item cost when it was bought. */
     @ElementCollection

@@ -1,5 +1,6 @@
 package dev.gamehub.statistics.shop;
 
+import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.statistics.achievement.Achievement;
 import dev.gamehub.statistics.achievement.AchievementService;
 import dev.gamehub.statistics.shop.ShopItem.Kind;
@@ -21,9 +22,14 @@ class ShopService {
     private final WardrobeRepository wardrobeRepository;
     private final AchievementService achievementService;
     private final UserDirectory userDirectory;
+    private final GameDirectory gameDirectory;
 
     ShopService(
-            WardrobeRepository wardrobeRepository, AchievementService achievementService, UserDirectory userDirectory) {
+            WardrobeRepository wardrobeRepository,
+            AchievementService achievementService,
+            UserDirectory userDirectory,
+            GameDirectory gameDirectory) {
+        this.gameDirectory = gameDirectory;
         this.wardrobeRepository = wardrobeRepository;
         this.achievementService = achievementService;
         this.userDirectory = userDirectory;
@@ -77,6 +83,22 @@ class ShopService {
             }
             wardrobe.wear(look, earnings);
         });
+    }
+
+    @Transactional(readOnly = true)
+    Showcase getShowcase(UUID userId) {
+        return wardrobeRepository
+                .findByUserId(userId)
+                .orElseGet(() -> Wardrobe.createEmpty(userId))
+                .getShowcase();
+    }
+
+    @Transactional
+    void chooseShowcase(String keycloakSubject, ShowcaseChoice choice) {
+        if (choice.favoriteGame() != null) gameDirectory.getPlayableGame(choice.favoriteGame());
+        changeWardrobe(
+                keycloakSubject,
+                (wardrobe, userId) -> wardrobe.chooseShowcase(choice, achievementService.getEarnings(userId)));
     }
 
     private void changeWardrobe(String keycloakSubject, BiConsumer<Wardrobe, UUID> change) {

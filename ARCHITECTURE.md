@@ -604,6 +604,11 @@ Refers to the participant and not to the user, so that nothing in it is about a 
 **`statistics.wardrobe`**
 `user_id`, `picture`, `frame`, `name_color`, `title`, `background`: what a player wears, all empty at the beginning. A purchase locks this row (ADR 027).
 
+The optional profile card shows only the chosen fields. `share_look` defaults to false and `favorite_game` to null. The normal lobby and rankings continue to show equipped cosmetics.
+
+**`statistics.featured_achievement`**
+`user_id`, `achievement`. Only explicitly selected earned achievements. Deleted with the wardrobe.
+
 **`statistics.purchase`**
 `user_id`, `item`, `price` (at that time)
 Unique: (`user_id`, `item`). Goes together with the wardrobe when the account is deleted.
@@ -632,6 +637,8 @@ The user interface is available in German and English. It translates errors by t
 | `GET /me/rewards/{sessionId}` | What a finished session brought | whoever took part |
 | `GET /me/shop` | All items, what belongs to the player, and the volts that are left | logged in |
 | `PUT /me/shop/items/{item}` | Buy an item, costs nothing if the player has it already | logged in |
+| `GET, PUT /me/showcase` | Read or replace the fields shared on the player card | logged in |
+| `GET /players/{userId}/showcase` | Read the shared fields only | logged in |
 | `GET, PUT /me/look` | What the player wears. PUT optionally buys missing items in the same transaction with `buyMissing=true` | logged in |
 | `GET /looks?userIds=` | How other players look | logged in |
 | `GET, PUT /leaderboard/me` | Whether others see this player there | logged in |

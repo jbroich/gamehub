@@ -1033,6 +1033,46 @@
         "required" : [ "balance", "items", "look" ],
         "type" : "object"
       },
+      "Showcase" : {
+        "properties" : {
+          "achievements" : {
+            "items" : {
+              "enum" : [ "FIRST_SESSION", "FIRST_WIN", "THREE_WINS_IN_A_ROW", "FIVE_WINS_IN_A_ROW", "BIG_WIN", "THREE_GAMES_PLAYED", "THREE_GAMES_WON", "FIVE_TIMES_SECOND", "TWENTY_FIVE_SESSIONS", "HUNDRED_SESSIONS" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "favoriteGame" : {
+            "type" : "string"
+          },
+          "look" : {
+            "$ref" : "#/components/schemas/Look"
+          }
+        },
+        "required" : [ "achievements" ],
+        "type" : "object"
+      },
+      "ShowcaseChoice" : {
+        "properties" : {
+          "achievements" : {
+            "items" : {
+              "enum" : [ "FIRST_SESSION", "FIRST_WIN", "THREE_WINS_IN_A_ROW", "FIVE_WINS_IN_A_ROW", "BIG_WIN", "THREE_GAMES_PLAYED", "THREE_GAMES_WON", "FIVE_TIMES_SECOND", "TWENTY_FIVE_SESSIONS", "HUNDRED_SESSIONS" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "favoriteGame" : {
+            "type" : "string"
+          },
+          "shareLook" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "achievements", "shareLook" ],
+        "type" : "object"
+      },
       "StartedSession" : {
         "properties" : {
           "id" : {
@@ -2600,6 +2640,43 @@
         "tags" : [ "shop-controller" ]
       }
     },
+    "/api/v1/me/showcase" : {
+      "get" : {
+        "operationId" : "getOwnShowcase",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Showcase"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shop-controller" ]
+      },
+      "put" : {
+        "operationId" : "chooseShowcase",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShowcaseChoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "shop-controller" ]
+      }
+    },
     "/api/v1/password-resets/check" : {
       "post" : {
         "operationId" : "checkReset",
@@ -2647,6 +2724,33 @@
           }
         },
         "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/v1/players/{userId}/showcase" : {
+      "get" : {
+        "operationId" : "getShowcase",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Showcase"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shop-controller" ]
       }
     },
     "/api/v1/sessions/{sessionId}/cancel" : {
