@@ -209,6 +209,10 @@
 
 /* Lobbies that are open right now */
 
+.public-lobbies h2 {
+  margin-block: clamp(var(--space-6), 3vw, var(--space-12)) var(--space-4);
+}
+
 .public-lobbies ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
