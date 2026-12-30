@@ -8,7 +8,6 @@ import { useOwnLook } from "./features/shop/OwnLookProvider";
 import { PlayerName, PlayerPicture } from "./features/shop/PlayerLook";
 import { useLogin } from "./login/LoginProvider";
 import { loginTexts } from "./login/texts";
-import { useLoginUrl } from "./login/useLoginUrl";
 import { ErrorMessage } from "./ui/states";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { Icon, type IconName } from "./ui/Icon";
@@ -17,7 +16,6 @@ import { commonTexts } from "./ui/texts";
 const layoutTexts = defineTexts(
   {
     skip: "Zum Inhalt",
-    signIn: "Anmelden",
     navigation: "Hauptnavigation",
     games: "Spiele",
     lobby: "Lobby",
@@ -34,7 +32,6 @@ const layoutTexts = defineTexts(
   },
   {
     skip: "Skip to content",
-    signIn: "Log in",
     navigation: "Main navigation",
     games: "Games",
     lobby: "Lobby",
@@ -175,7 +172,6 @@ const stages = ["/lobby", "/shop"];
 
 export function Layout() {
   const { login, generation, notice, refreshLogin } = useLogin();
-  const loginUrl = useLoginUrl();
   const texts = useTexts(layoutTexts);
   const loginText = useTexts(loginTexts);
   const common = useTexts(commonTexts);
@@ -205,12 +201,12 @@ export function Layout() {
           GameHub
         </Link>
         <nav aria-label={texts.navigation}>
-          <Link to="/" aria-current={isInCatalog ? "page" : undefined}>
-            <Icon name="pad" />
-            {texts.games}
-          </Link>
           {login.state === "LOGGED_IN" && (
             <>
+              <Link to="/" aria-current={isInCatalog ? "page" : undefined}>
+                <Icon name="pad" />
+                {texts.games}
+              </Link>
               <NavLink to="/lobby" end>
                 <Icon name="arena" />
                 {texts.lobby}
@@ -241,15 +237,6 @@ export function Layout() {
               <ThemeSwitch />
               <LanguageSwitch />
             </>
-          )}
-          {login.state === "LOGGED_OUT" && (
-            <a
-              className="button primary"
-              href={loginUrl}
-              aria-label={loginText.logIn}
-            >
-              {texts.signIn}
-            </a>
           )}
         </div>
       </header>

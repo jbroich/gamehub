@@ -16,11 +16,11 @@ import { catalogTexts } from "./texts";
 import { useFavorites } from "./useFavorites";
 
 export function CatalogPage() {
-  const { login, generation } = useLogin();
+  const { generation } = useLogin();
   return (
     <>
       <HomeHero />
-      {login.state === "LOGGED_IN" && <PublicLobbies key={generation} />}
+      <PublicLobbies key={generation} />
       <Shelf />
     </>
   );
@@ -200,7 +200,6 @@ function GameTile({
   onToggleFavorite: () => void;
 }) {
   const texts = useTexts(catalogTexts);
-  const { login } = useLogin();
   return (
     <li>
       <Link className="tile" to={`/games/${game.slug}`}>
@@ -226,7 +225,7 @@ function GameTile({
       >
         <Icon name="heart" />
       </button>
-      {login.state === "LOGGED_IN" && <OpenLobbyButton game={game} />}
+      <OpenLobbyButton game={game} />
     </li>
   );
 }

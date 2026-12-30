@@ -6,7 +6,6 @@ import {
   type PlayedGame,
 } from "../../api/hub";
 import { useLanguage, useTexts } from "../../i18n/language";
-import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
 import { Icon, type IconName } from "../../ui/Icon";
 import { PointInTime } from "../../ui/PointInTime";
@@ -30,26 +29,23 @@ const countAchieved = (achievements: { achievedAt?: string }[]) =>
 
 export function AchievementsPage() {
   const texts = useTexts(achievementTexts);
-  const { login } = useLogin();
   const [filter, setFilter] = useState<Filter>("ALL");
   return (
     <>
       <div className="heading">
         <h1>{texts.title}</h1>
-        {login.state === "LOGGED_IN" && (
-          <div className="split" role="group" aria-label={texts.filter}>
-            {filters.map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                aria-pressed={choice === filter}
-                onClick={() => setFilter(choice)}
-              >
-                {texts[choice]}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="split" role="group" aria-label={texts.filter}>
+          {filters.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              aria-pressed={choice === filter}
+              onClick={() => setFilter(choice)}
+            >
+              {texts[choice]}
+            </button>
+          ))}
+        </div>
       </div>
       <RequireLogin>{() => <OwnAchievements filter={filter} />}</RequireLogin>
     </>

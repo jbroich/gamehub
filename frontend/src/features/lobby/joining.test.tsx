@@ -141,29 +141,6 @@ describe("creating a lobby", () => {
     });
   });
 
-  test("visitors log in first and come back to the game", async () => {
-    startHubWithLobby({ isLoggedIn: false });
-    openPage("/games/quiz");
-    expect(
-      await screen.findByRole("link", { name: "Log in to create a lobby" }),
-    ).toHaveAttribute(
-      "href",
-      "/oauth2/authorization/keycloak?language=en&returnTo=%2Fgames%2Fquiz",
-    );
-    expect(
-      screen.queryByRole("button", { name: /^Open lobby/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("visitors who open the page directly log in there", async () => {
-    startHubWithLobby({ isLoggedIn: false });
-    openPage("/lobby/new");
-    expect(await screen.findByText(/Please log in/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Create lobby" }),
-    ).not.toBeInTheDocument();
-  });
-
   test("whoever is in another lobby is asked first", async () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, createCall);
@@ -304,15 +281,6 @@ describe("opening an invitation", () => {
       leaveCurrentLobby: true,
     });
   });
-
-  test("visitors do not see it", async () => {
-    startHubWithLobby({ isLoggedIn: false });
-    openPage("/");
-    await screen.findAllByRole("link", { name: "Log in" });
-    expect(
-      screen.queryByRole("button", { name: "Open invitation" }),
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe("the invite link", () => {
@@ -344,26 +312,6 @@ describe("the invite link", () => {
     openPage("/join/ABCD2345", { isStrict: true });
     expect(await findLobbyPage()).toBeInTheDocument();
     expect(countCalls(hub, joinCall)).toBe(1);
-  });
-
-  test("visitors log in first and come back to the link", async () => {
-    const hub = startHubWithLobby({ isLoggedIn: false });
-    openPage("/join/ABCD2345");
-    expect(
-      await screen.findByText(/You have been invited to a lobby/),
-    ).toBeInTheDocument();
-    // The one in the header must not lose the invitation, either.
-    const loginLinks = screen.getAllByRole("link", {
-      name: "Log in",
-    });
-    expect(loginLinks).toHaveLength(2);
-    for (const loginLink of loginLinks) {
-      expect(loginLink).toHaveAttribute(
-        "href",
-        "/oauth2/authorization/keycloak?language=en&returnTo=%2Fjoin%2FABCD2345",
-      );
-    }
-    expect(hub.calls).not.toContain(joinCall);
   });
 
   test("whoever is in another lobby is asked first", async () => {

@@ -6,8 +6,8 @@ import game from "./quiz-manifest.json" with { type: "json" };
 /** Every player has cookies of their own, like on their own device. */
 async function logIn(browser: Browser, username: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
+  // Leads to the login right away.
   await page.goto("/");
-  await page.getByRole("link", { name: "Anmelden" }).first().click();
   await enterCredentials(page, username);
   await openAccountMenu(page);
   await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
@@ -93,10 +93,6 @@ test("two players meet, play a game and see the result in their lobby", async ({
   // Jonas is not logged in yet, but the link still leads into the lobby.
   const jonas = await (await browser.newContext()).newPage();
   await jonas.goto(inviteLink);
-  await jonas
-    .getByRole("main")
-    .getByRole("link", { name: /Anmelden/ })
-    .click();
   await enterCredentials(jonas, "jonas");
   await expect(
     jonas

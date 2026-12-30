@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Also for visitors who are not logged in. */
 @RestController
 @RequestMapping("/api/v1/games")
 class CatalogController {
@@ -32,7 +31,6 @@ class CatalogController {
         return catalogService.getGame(slug);
     }
 
-    /** @param authentication null for visitors who are not logged in */
     @GetMapping(
             path = "/{slug}/image",
             produces = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE, "image/webp"})
@@ -44,7 +42,6 @@ class CatalogController {
     }
 
     private static Viewer createViewer(Authentication authentication) {
-        if (authentication == null) return new Viewer(null, false);
         var isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
         return new Viewer(authentication.getName(), isAdmin);

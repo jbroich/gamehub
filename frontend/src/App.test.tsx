@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import {
+  createEmptyAnswer,
   createProblem,
   failToConnect,
   findButton,
@@ -12,30 +13,50 @@ import {
 
 const findLoginLink = () => screen.findByRole("link", { name: "Log in" });
 
-describe("login", () => {
-  test("visitors can log in, in the language they see", async () => {
-    startHub({ isLoggedIn: false });
-    openPage("/");
-    expect(await findLoginLink()).toHaveAttribute(
-      "href",
-      "/oauth2/authorization/keycloak?language=en",
-    );
-  });
+const loginAddress = "/oauth2/authorization/keycloak?language=en";
 
-  test("a failed login is explained once", async () => {
+describe("login", () => {
+  test.each([
+    ["/", loginAddress],
+    ["/games/quiz", `${loginAddress}&returnTo=%2Fgames%2Fquiz`],
+    ["/join/ABCD2345", `${loginAddress}&returnTo=%2Fjoin%2FABCD2345`],
+    ["/lobby/new", `${loginAddress}&returnTo=%2Flobby%2Fnew`],
+    ["/leaderboard", `${loginAddress}&returnTo=%2Fleaderboard`],
+    ["/profile", `${loginAddress}&returnTo=%2Fprofile`],
+    ["/nowhere", `${loginAddress}&returnTo=%2Fnowhere`],
+  ])(
+    "visitors of %s get to the login and see nothing before",
+    async (path, address) => {
+      const hub = startHub({ isLoggedIn: false });
+      const { replacePage } = openPage(path);
+      expect(document.body).toHaveTextContent(/^Loading…$/);
+
+      await waitFor(() => expect(replacePage).toHaveBeenCalledWith(address));
+
+      // Only a way to go there if the browser does not.
+      expect(document.body).toHaveTextContent(/^Log in$/);
+      expect(document.querySelector("img, svg")).toBeNull();
+      expect(hub.calls).toEqual(["GET /me"]);
+    },
+  );
+
+  test("a failed login is explained once and does not start again", async () => {
     startHub({ isLoggedIn: false });
-    openPage("/?login=failed");
+    const { replacePage } = openPage("/?login=failed");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The login did not work",
     );
+    expect(await findLoginLink()).toHaveAttribute("href", loginAddress);
+    expect(replacePage).not.toHaveBeenCalled();
     expect(window.location.search).toBe("");
   });
 
-  test("logging out", async () => {
+  test("logging out leads back to the login", async () => {
     startHub();
-    openPage("/");
+    const { replacePage } = openPage("/");
     fireEvent.click(await findButton("Log out"));
-    expect(await findLoginLink()).toBeInTheDocument();
+    await waitFor(() => expect(replacePage).toHaveBeenCalledWith(loginAddress));
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
   test("the login service did not confirm the logout", async () => {
@@ -44,19 +65,37 @@ describe("login", () => {
       hub.profile = undefined;
       return createProblem(502, "LOGOUT_INCOMPLETE");
     };
-    openPage("/");
+    const { replacePage } = openPage("/");
     fireEvent.click(await findButton("Log out"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Close all windows of this browser",
     );
     expect(await findLoginLink()).toBeInTheDocument();
+    // It would log the player in again.
+    expect(replacePage).not.toHaveBeenCalled();
   });
+
+  test.each(["/invitation#code", "/password#code"])(
+    "%s works without a login, but does not show the hub",
+    async (path) => {
+      const hub = startHub({ isLoggedIn: false });
+      hub.answers["POST /invitations/check"] = createEmptyAnswer;
+      hub.answers["POST /password-resets/check"] = () =>
+        Response.json({ username: "mia" });
+      const { replacePage } = openPage(path);
+      expect(await screen.findByLabelText("Repeat password")).toBeVisible();
+      expect(
+        within(screen.getByRole("navigation")).queryByRole("link"),
+      ).toBeNull();
+      expect(replacePage).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("trouble while the hub is open", () => {
-  test("a login that ended is offered again instead of an error", async () => {
+  test("a login that ended starts again instead of an error", async () => {
     const hub = startHub({ roles: ["PLAYER", "DEVELOPER"] });
-    openPage("/");
+    const { replacePage } = openPage("/");
     fireEvent.click(await screen.findByRole("link", { name: "My games" }));
     await screen.findByRole("alert");
 
@@ -65,11 +104,11 @@ describe("trouble while the hub is open", () => {
       createProblem(401, "UNAUTHENTICATED");
     fireEvent.click(getButton("Try again"));
 
-    expect(
-      await screen.findByText(
-        "Please log in to see this page. Accounts are by invitation only.",
+    await waitFor(() =>
+      expect(replacePage).toHaveBeenCalledWith(
+        `${loginAddress}&returnTo=%2Fdeveloper`,
       ),
-    ).toBeInTheDocument();
+    );
   });
 
   test("a login that could not be loaded can be loaded on every page", async () => {
@@ -148,16 +187,6 @@ describe("navigation", () => {
     );
   });
 
-  test("a page that needs a login offers it", async () => {
-    startHub({ isLoggedIn: false });
-    openPage("/profile");
-    expect(
-      await screen.findByText(
-        "Please log in to see this page. Accounts are by invitation only.",
-      ),
-    ).toBeInTheDocument();
-  });
-
   test("an address that does not exist leads back to the games", async () => {
     startHub();
     openPage("/nowhere");
@@ -173,21 +202,22 @@ describe("language", () => {
   test("visitors get the language of their browser", async () => {
     vi.spyOn(navigator, "language", "get").mockReturnValue("de-AT");
     startHub({ isLoggedIn: false });
-    openPage("/");
-    expect(
-      await screen.findByRole("link", { name: "Anmelden" }),
-    ).toHaveAttribute("href", "/oauth2/authorization/keycloak?language=de");
+    const { replacePage } = openPage("/");
+    await waitFor(() =>
+      expect(replacePage).toHaveBeenCalledWith(
+        "/oauth2/authorization/keycloak?language=de",
+      ),
+    );
     expect(document.documentElement).toHaveAttribute("lang", "de");
     vi.restoreAllMocks();
   });
 
   test("the choice of a visitor stays on this device", async () => {
     const hub = startHub({ isLoggedIn: false });
-    openPage("/");
+    hub.answers["POST /invitations/check"] = createEmptyAnswer;
+    openPage("/invitation#code");
     fireEvent.click(await findButton("Deutsch"));
-    expect(
-      screen.getByRole("heading", { name: "Alle Spiele" }),
-    ).toBeInTheDocument();
+    expect(await findButton("Konto anlegen")).toBeInTheDocument();
     expect(localStorage.getItem("gamehub.language")).toBe("DE");
     expect(hub.calls).not.toContain("PATCH /me");
   });
@@ -215,10 +245,10 @@ describe("language", () => {
       new Promise((resolve) => {
         sendProfile = () => resolve(Response.json(hub.profile));
       });
-    openPage("/");
+    openPage("/invitation");
     fireEvent.click(getButton("Deutsch"));
     sendProfile();
-    expect(await findButton("Abmelden")).toBeInTheDocument();
+    expect(await screen.findByText(/angemeldet/)).toBeInTheDocument();
     await waitFor(() => expect(hub.profile?.language).toBe("DE"));
   });
 
@@ -228,11 +258,11 @@ describe("language", () => {
       .mockImplementation(() => {
         throw new DOMException("Blocked", "SecurityError");
       });
-    startHub({ isLoggedIn: false });
+    startHub();
     openPage("/");
     fireEvent.click(await findButton("Deutsch"));
     expect(
-      screen.getByRole("heading", { name: "Alle Spiele" }),
+      await screen.findByRole("heading", { name: "Alle Spiele" }),
     ).toBeInTheDocument();
     storage.mockRestore();
   });

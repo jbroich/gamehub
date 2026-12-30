@@ -31,6 +31,7 @@ is_ready() { curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://loca
 has_numeric_user() { [[ $(docker image inspect "$image" --format '{{.Config.User}}') =~ ^[1-9][0-9]*$ ]]; }
 serves_page() { get "$1" | grep '<div id="root">' >/dev/null; }
 serves_script() { get "$(get / | grep -o '/assets/[^"]*\.js' | head -n 1)" >/dev/null; }
+asks_for_login() { [[ $(curl -s -o /dev/null -w '%{http_code}' "http://localhost:18080$1") == 401 ]]; }
 hides_pages_from_games() { [[ $(curl -s -o /dev/null -w '%{http_code}' http://localhost:18081/lobby) == 401 ]]; }
 
 expect "The hub starts" is_ready
@@ -38,7 +39,7 @@ expect "It does not run as root" has_numeric_user
 expect "It serves the frontend" serves_page /
 expect "Also under the address of a page" serves_page /lobby
 expect "With its scripts" serves_script
-expect "It answers calls" get /api/v1/games
+expect "It answers calls, but shows nothing without a login" asks_for_login /api/v1/games
 echo
 expect "Games do not get the frontend" hides_pages_from_games
 echo "The image is OK"

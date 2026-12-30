@@ -56,6 +56,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 033 | Developers may let the account of the hub read their private image | Credentials of each developer: could read all their packages, and the hub would have to keep them |
 | 034 | Tests do not run again on `main` if the pull request has passed with exactly the same code | A merge queue: only exists for repositories of organizations |
 | 035 | Games may let players join a running session, and learn about them when they enter | Letting everybody into every game: existing games refuse players they do not know |
+| 036 | Nothing is visible without a login, except for the forms for an invitation and a new password | Hiding the catalog only in the frontend: everything could still be loaded |
 
 ## 2. Overview
 
@@ -648,8 +649,8 @@ The user interface is available in German and English. It translates errors by t
 | `POST /password-resets/redeem` | Choose a new password with a link | whoever has the code |
 | `POST /invitations/check` | Whether an invitation can still be used | public |
 | `POST /invitations/redeem` | Create an account with an invitation | whoever has the code |
-| `GET /games`, `GET /games/{slug}` | Catalog and details | public |
-| `GET /games/{slug}/image` | Preview image | public, before the approval owner and admin |
+| `GET /games`, `GET /games/{slug}` | Catalog and details | logged in |
+| `GET /games/{slug}/image` | Preview image | logged in, before the approval owner and admin |
 | `POST /lobbies` | Create a public lobby unless the host selects `privateLobby` | logged in |
 | `POST /lobbies/join` | Join with an invite code | logged in |
 | `GET /lobbies` | Public lobbies in which somebody is there, without invite codes | logged in |

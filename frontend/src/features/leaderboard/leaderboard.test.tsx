@@ -132,16 +132,6 @@ describe("the leaderboard", () => {
     expect(await findPodium()).toHaveLength(3);
   });
 
-  test("visitors have to log in", async () => {
-    const hub = startHub({ isLoggedIn: false });
-    openPage("/leaderboard");
-    await screen.findByRole("heading", { name: "Leaderboard" });
-    expect(hub.calls).not.toContain(monthCall);
-    expect(
-      screen.queryByRole("link", { name: "Leaderboard" }),
-    ).not.toBeInTheDocument();
-  });
-
   test("exists in German", async () => {
     const hub = startHubWithLeaderboard();
     if (hub.profile) hub.profile.language = "DE";
