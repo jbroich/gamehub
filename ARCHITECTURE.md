@@ -57,6 +57,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 034 | Tests do not run again on `main` if the pull request has passed with exactly the same code | A merge queue: only exists for repositories of organizations |
 | 035 | Games may let players join a running session, and learn about them when they enter | Letting everybody into every game: existing games refuse players they do not know |
 | 036 | Nothing is visible without a login, except for the forms for an invitation and a new password | Hiding the catalog only in the frontend: everything could still be loaded |
+| 037 | Whoever joins another lobby leaves one that everybody else has left without being asked | Leaving as soon as the page is closed: reloading or a short interruption would throw players out |
 
 ## 2. Overview
 
@@ -725,7 +726,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 
 - A game can only start when everyone is ready and the number of players fits the active version.
 - New members join ready and can opt out. Members set their own ready status, nobody can do it for others. The host always counts as ready.
-- A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all.
+- A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. It is not refused if nobody else is there, no game is running and the player did not get into it only a moment ago, because then the player has nothing to lose and has often forgotten the lobby (ADR 037). Then leaving and joining succeed together or not at all.
 - The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
 - Whoever closes the page or loses the connection stays a member. The others see it after about 5 seconds, or after 15 if the network disappears without ending the connection.
 - Players can join while a game is running. They wait for the next session, or join the running one if the game allows it (ADR 035).

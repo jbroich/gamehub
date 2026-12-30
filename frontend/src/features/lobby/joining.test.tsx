@@ -157,6 +157,58 @@ describe("creating a lobby", () => {
     });
   });
 
+  test.each([
+    [
+      "who is waiting there",
+      createLobbyDetails(),
+      "You are still in the lobby for Quiz Battle with jonas. Do you want to leave it?",
+    ],
+    [
+      "that a game is running",
+      createLobbyDetails({
+        status: "IN_GAME",
+        members: [
+          createMember("mia", { host: true, you: true }),
+          createMember("jonas", { connected: false }),
+          createMember("lea", { connected: false }),
+          createMember("ben", { connected: false }),
+        ],
+      }),
+      "You are still in the lobby for Quiz Battle with jonas, lea and ben. A game is running there. Do you want to leave it?",
+    ],
+    [
+      "nobody who is gone",
+      createLobbyDetails({
+        members: [
+          createMember("mia", { host: true, you: true }),
+          createMember("jonas", { connected: false }),
+          createMember("lea"),
+        ],
+      }),
+      "You are still in the lobby for Quiz Battle with lea. Do you want to leave it?",
+    ],
+  ])("the question says %s", async (_, currentLobby, question) => {
+    const hub = startHubWithLobby();
+    requireConfirmation(hub, createCall);
+    hub.answers["GET /me/lobby"] = () => Response.json(currentLobby);
+    openPage("/lobby/new");
+    fireEvent.click(await findButton("Create lobby"));
+    expect(await screen.findByText(question)).toHaveFocus();
+  });
+
+  test("the question also comes without knowing the lobby", async () => {
+    const hub = startHubWithLobby();
+    requireConfirmation(hub, createCall);
+    hub.answers["GET /me/lobby"] = failToConnect;
+    openPage("/lobby/new");
+    fireEvent.click(await findButton("Create lobby"));
+    expect(
+      await screen.findByText(
+        "You are already in another lobby. Do you want to leave it?",
+      ),
+    ).toHaveFocus();
+  });
+
   test("whoever stays in their lobby can still decide differently", async () => {
     const hub = startHubWithLobby();
     requireConfirmation(hub, createCall);

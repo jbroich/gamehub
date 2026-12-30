@@ -7,6 +7,7 @@ import dev.gamehub.lobby.state.LobbyDescriber;
 import dev.gamehub.lobby.state.LobbyDetails;
 import dev.gamehub.lobby.state.LobbyExit;
 import dev.gamehub.lobby.state.LobbyLocks;
+import dev.gamehub.lobby.state.LobbyPresence;
 import dev.gamehub.lobby.state.LobbyProblems;
 import dev.gamehub.lobby.state.LobbyRepository;
 import dev.gamehub.lobby.state.LobbyVisibility;
@@ -32,6 +33,7 @@ class MembershipService {
     private final LobbyRepository lobbyRepository;
     private final LobbyLocks lobbyLocks;
     private final LobbyExit lobbyExit;
+    private final LobbyPresence lobbyPresence;
     private final GameSessions gameSessions;
     private final LobbyDescriber lobbyDescriber;
     private final WrongInviteCodes wrongInviteCodes;
@@ -44,6 +46,7 @@ class MembershipService {
             LobbyRepository lobbyRepository,
             LobbyLocks lobbyLocks,
             LobbyExit lobbyExit,
+            LobbyPresence lobbyPresence,
             GameSessions gameSessions,
             LobbyDescriber lobbyDescriber,
             WrongInviteCodes wrongInviteCodes,
@@ -54,6 +57,7 @@ class MembershipService {
         this.lobbyRepository = lobbyRepository;
         this.lobbyLocks = lobbyLocks;
         this.lobbyExit = lobbyExit;
+        this.lobbyPresence = lobbyPresence;
         this.gameSessions = gameSessions;
         this.lobbyDescriber = lobbyDescriber;
         this.wrongInviteCodes = wrongInviteCodes;
@@ -158,12 +162,26 @@ class MembershipService {
     private void leaveForAnotherLobby(Lobby currentLobby, UUID userId, boolean isAllowed) {
         // The host may have removed the player while this request was waiting for the lobby.
         if (!currentLobby.hasMember(userId)) return;
-        if (!isAllowed) {
+        if (!isAllowed && isWorthAsking(currentLobby, userId)) {
             throw new ProblemException(HttpStatus.CONFLICT, "ALREADY_IN_LOBBY", "You are already in another lobby");
         }
         lobbyExit.leaveLobby(currentLobby, userId);
         // Right away, because the database only accepts the player in the next lobby after they left this one.
         lobbyRepository.flush();
+    }
+
+    /**
+     * Whoever only closes the page stays a member, often without knowing it. If nobody else is there and no game is
+     * running, they lose nothing by leaving, and the question would only confuse them. A lobby from a moment ago is not
+     * forgotten: a second click or another device must not replace it.
+     */
+    private boolean isWorthAsking(Lobby currentLobby, UUID userId) {
+        return currentLobby.isInGame()
+                || lobbyPresence.hasJustJoined(currentLobby.getJoinedAt(userId))
+                || currentLobby.getUserIdsByJoining().stream()
+                        .filter(memberUserId -> !memberUserId.equals(userId))
+                        .anyMatch(memberUserId ->
+                                lobbyPresence.isConnected(memberUserId, currentLobby.getJoinedAt(memberUserId)));
     }
 
     /** Sees everything as of one moment, so that the members always match the revision. */

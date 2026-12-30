@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { HubError, type Csrf } from "../../api/hub";
+import {
+  findCurrentLobby,
+  HubError,
+  type Csrf,
+  type LobbyDetails,
+} from "../../api/hub";
 import { useAction } from "../../login/useAction";
 
 /** What the page of the lobby learns from the one before. */
@@ -33,6 +38,7 @@ export function useLobbyEntry(
 ) {
   const { isRunning, error, run, clearError } = useAction();
   const [isAsking, setIsAsking] = useState(false);
+  const [currentLobby, setCurrentLobby] = useState<LobbyDetails>();
   const navigate = useNavigate();
 
   async function enter({ mayLeaveCurrentLobby = false } = {}) {
@@ -40,10 +46,15 @@ export function useLobbyEntry(
       try {
         await sendEntry(csrf, mayLeaveCurrentLobby);
       } catch (caughtError) {
-        setIsAsking(
+        const hasToAsk =
           caughtError instanceof HubError &&
-            caughtError.code === "ALREADY_IN_LOBBY",
-        );
+          caughtError.code === "ALREADY_IN_LOBBY";
+        // Many do not know anymore which lobby they are in. If the hub does
+        // not say it now, the question has to do without.
+        if (hasToAsk) {
+          setCurrentLobby(await findCurrentLobby().catch(() => undefined));
+        }
+        setIsAsking(hasToAsk);
         throw caughtError;
       }
     });
@@ -66,6 +77,8 @@ export function useLobbyEntry(
     isRunning,
     /** Whether the player has to decide about the lobby they are in. */
     isAsking,
+    /** The lobby in question, if it is known. */
+    currentLobby,
     error: isAsking ? undefined : error,
     enter,
     reset,

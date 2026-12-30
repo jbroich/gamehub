@@ -65,10 +65,15 @@ public class LobbyPresence {
         if (hasOpenConnection(userId)) return false;
         var latestMissing = getLatestMissing();
         var presence = presenceByUserId.get(userId);
-        return joinedAt.isAfter(latestMissing)
+        return hasJustJoined(joinedAt)
                 // After a restart, everyone has to connect again.
                 || hubStartedAt.isAfter(latestMissing)
                 || (presence != null && presence.lastSeenAt().isAfter(latestMissing));
+    }
+
+    /** Whether the player joined the lobby only a moment ago, so that they cannot have forgotten it. */
+    public boolean hasJustJoined(Instant joinedAt) {
+        return joinedAt.isAfter(getLatestMissing());
     }
 
     /** Whoever was last seen at this time or before counts as gone. */
