@@ -18,14 +18,21 @@ import { OwnLookProvider } from "./features/shop/OwnLookProvider";
 import { ShopPage } from "./features/shop/ShopPage";
 import { LanguageProvider } from "./i18n/language";
 import { Layout } from "./Layout";
+import { LoginGate } from "./login/LoginGate";
 import { LoginProvider } from "./login/LoginProvider";
 import { NotFoundPage } from "./NotFoundPage";
 
+const openPage = (address: string) => window.location.assign(address);
+const openPageInstead = (address: string) => window.location.replace(address);
+
 export function App({
-  leaveTo = (address) => window.location.assign(address),
+  leaveTo = openPage,
+  replacePage = openPageInstead,
 }: {
   /** Opens a page outside of the hub. */
   leaveTo?: (address: string) => void;
+  /** Like `leaveTo`, but the way back does not lead to the hub. */
+  replacePage?: (address: string) => void;
 }) {
   return (
     <LanguageProvider>
@@ -34,29 +41,37 @@ export function App({
           <BrowserRouter>
             <Routes>
               <Route element={<Layout />}>
-                <Route index element={<CatalogPage />} />
-                <Route path="games/:slug" element={<GamePage />} />
-                <Route path="join/:inviteCode" element={<JoinPage />} />
-                <Route path="calls/:lobbyId" element={<CallPage />} />
-                <Route path="lobby/new" element={<NewLobbyPage />} />
-                <Route path="lobby" element={<LobbyPage leaveTo={leaveTo} />} />
-                <Route path="achievements" element={<AchievementsPage />} />
-                <Route path="shop" element={<ShopPage />} />
-                <Route path="leaderboard" element={<LeaderboardPage />} />
-                <Route path="developer" element={<DeveloperPage />} />
-                <Route
-                  path="developer/games/:slug"
-                  element={<DeveloperGamePage />}
-                />
-                <Route path="admin" element={<AdminPage />} />
-                <Route path="people" element={<PeoplePage />} />
+                {/* For people who cannot log in yet. */}
                 <Route path="invitation" element={<InvitationPage />} />
                 <Route path="password" element={<PasswordPage />} />
-                <Route
-                  path="profile"
-                  element={<ProfilePage leaveTo={leaveTo} />}
-                />
-                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+              <Route element={<LoginGate replacePage={replacePage} />}>
+                <Route element={<Layout />}>
+                  <Route index element={<CatalogPage />} />
+                  <Route path="games/:slug" element={<GamePage />} />
+                  <Route path="join/:inviteCode" element={<JoinPage />} />
+                  <Route path="calls/:lobbyId" element={<CallPage />} />
+                  <Route path="lobby/new" element={<NewLobbyPage />} />
+                  <Route
+                    path="lobby"
+                    element={<LobbyPage leaveTo={leaveTo} />}
+                  />
+                  <Route path="achievements" element={<AchievementsPage />} />
+                  <Route path="shop" element={<ShopPage />} />
+                  <Route path="leaderboard" element={<LeaderboardPage />} />
+                  <Route path="developer" element={<DeveloperPage />} />
+                  <Route
+                    path="developer/games/:slug"
+                    element={<DeveloperGamePage />}
+                  />
+                  <Route path="admin" element={<AdminPage />} />
+                  <Route path="people" element={<PeoplePage />} />
+                  <Route
+                    path="profile"
+                    element={<ProfilePage leaveTo={leaveTo} />}
+                  />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
               </Route>
             </Routes>
           </BrowserRouter>

@@ -22,6 +22,7 @@ import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
@@ -41,7 +42,8 @@ class SecurityConfiguration {
     private static final String[] ACCOUNT_CODE_PATHS = {"/api/v1/invitations/*", "/api/v1/password-resets/*"};
 
     /**
-     * The files of the frontend, which everybody may see. Without a login, so that loading a page does not ask Keycloak
+     * The files of the frontend, which contain nothing about games or players. The frontend sends everybody without a
+     * login to Keycloak before it shows anything, see ADR 036. Without a login, so that loading a page does not ask Keycloak
      * once for every script. Comes after the rules for the port of the games, which has no pages.
      */
     @Bean
@@ -58,7 +60,9 @@ class SecurityConfiguration {
     }
 
     private static void restrictPages(HeadersConfigurer<HttpSecurity> headers) {
-        headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY));
+        headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                // The hub is for a circle of friends, so no search engine should list it.
+                .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow"));
     }
 
     @Bean
@@ -77,8 +81,6 @@ class SecurityConfiguration {
                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
                         .requestMatchers("/actuator/health/**")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/games/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, ACCOUNT_CODE_PATHS)
                         .permitAll()

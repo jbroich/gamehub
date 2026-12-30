@@ -4,8 +4,6 @@ export const loginTexts = defineTexts(
   {
     logIn: "Anmelden",
     logOut: "Abmelden",
-    loginNeeded:
-      "Bitte melde dich an, um diese Seite zu sehen. Ein Konto gibt es nur auf Einladung.",
     roleMissing: "Für diese Seite fehlen dir die Rechte.",
     LOGIN_FAILED:
       "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
@@ -17,8 +15,6 @@ export const loginTexts = defineTexts(
   {
     logIn: "Log in",
     logOut: "Log out",
-    loginNeeded:
-      "Please log in to see this page. Accounts are by invitation only.",
     roleMissing: "You are not allowed to see this page.",
     LOGIN_FAILED: "The login did not work. Please try again.",
     LOGIN_CHANGED:

@@ -250,7 +250,7 @@ class ReviewTest extends RegistryTest {
 
         setGameStatus("DISABLED");
         assertThat(findPlayableVersion()).isEmpty();
-        assertThat(openBrowser().callApi("/api/v1/games").body()).doesNotContain(slug);
+        assertThat(admin.callApi("/api/v1/games").body()).doesNotContain(slug);
         assertThat(findOwnGame().path("status").asString()).isEqualTo("DISABLED");
         assertThat(admin.callApi("/api/v1/admin/games").body()).contains(slug);
 

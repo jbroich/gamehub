@@ -86,13 +86,6 @@ describe("the start page", () => {
     expect(screen.queryByText("Open right now")).not.toBeInTheDocument();
   });
 
-  test("does not ask for visitors", async () => {
-    const hub = startHub({ isLoggedIn: false });
-    openPage("/");
-    await screen.findAllByRole("link", { name: "Log in" });
-    expect(hub.calls).not.toContain(listCall);
-  });
-
   test("a full lobby cannot be joined, the own one is not repeated", async () => {
     startHubWithLobbies(
       createPublicLobby({

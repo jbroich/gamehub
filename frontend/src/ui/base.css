@@ -457,6 +457,17 @@ main > .heading:first-child,
   margin-bottom: 0;
 }
 
+/* All that somebody without a login may see. */
+.gate {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  min-height: 100vh;
+  padding: var(--space-4);
+  text-align: center;
+}
+
 .empty {
   padding: var(--space-12) var(--space-6);
   background: var(--color-surface);

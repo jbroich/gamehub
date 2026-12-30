@@ -41,6 +41,9 @@ class FrontendTest extends HubTest {
         assertThat(getHeader(page, "Content-Type")).isEqualToIgnoringCase("text/html;charset=UTF-8");
         assertThat(getHeader(page, "Cache-Control")).isEqualTo("no-store");
         assertThat(getHeader(page, "Content-Security-Policy")).startsWith("default-src 'self'");
+        assertThat(getHeader(page, "X-Robots-Tag"))
+                .as("no search engine lists the hub")
+                .contains("noindex");
         assertThat(getHeader(page, "Set-Cookie"))
                 .as("nobody needs a session for it")
                 .isEmpty();

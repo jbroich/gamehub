@@ -9,15 +9,12 @@ export const lobbyTexts = defineTexts(
     create: "Lobby erstellen",
     openLobby: "Lobby öffnen",
     openLobbyFor: (game: string) => `Lobby öffnen: ${game}`,
-    logInToCreate: "Anmelden, um eine Lobby zu erstellen",
     openInvitation: "Einladung öffnen",
     linkOrCode: "Einladungslink oder Code",
     share: "Link teilen",
     inviteCode: "Einladungscode",
     join: "Lobby beitreten",
     joining: "Du trittst der Lobby bei…",
-    logInToJoin:
-      "Du wurdest in eine Lobby eingeladen. Melde dich an, dann kommst du direkt hinein.",
     switchQuestion:
       "Du bist schon in einer anderen Lobby. Möchtest du sie verlassen?",
     switchLobby: "Andere Lobby verlassen",
@@ -163,15 +160,12 @@ export const lobbyTexts = defineTexts(
     create: "Create lobby",
     openLobby: "Open lobby",
     openLobbyFor: (game: string) => `Open lobby: ${game}`,
-    logInToCreate: "Log in to create a lobby",
     openInvitation: "Open invitation",
     linkOrCode: "Invite link or code",
     share: "Share link",
     inviteCode: "Invite code",
     join: "Join lobby",
     joining: "Joining the lobby…",
-    logInToJoin:
-      "You have been invited to a lobby. Log in and you get right into it.",
     switchQuestion:
       "You are already in another lobby. Do you want to leave it?",
     switchLobby: "Leave the other lobby",

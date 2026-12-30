@@ -87,11 +87,16 @@ class OwnershipTest extends RegistryTest {
     }
 
     @Test
-    void visitorsOnlySeeTheCatalog() {
+    void visitorsSeeNothing() {
         createGame();
         var visitor = openBrowser();
 
-        assertThat(visitor.callApi("/api/v1/games").status()).isEqualTo(200);
+        approveVersion("1.0.0");
+        for (var path : List.of("", "/" + slug, "/" + slug + "/image", "/does-not-exist")) {
+            var answer = visitor.callApi("/api/v1/games" + path);
+            assertThat(answer.status()).as(path).isEqualTo(401);
+            assertThat(answer.body()).as(path).doesNotContain(slug);
+        }
         assertThat(visitor.callApi("/api/v1/developer/games").status()).isEqualTo(401);
         assertThat(visitor.callApi("/api/v1/admin/games").status()).isEqualTo(401);
     }
@@ -118,7 +123,7 @@ class OwnershipTest extends RegistryTest {
         assertThat(hasAutomaticUpdates())
                 .as("nobody vouches for new images anymore")
                 .isFalse();
-        assertThat(openBrowser().callApi("/api/v1/games/" + slug).parseJson().has("developerName"))
+        assertThat(admin.callApi("/api/v1/games/" + slug).parseJson().has("developerName"))
                 .isFalse();
     }
 

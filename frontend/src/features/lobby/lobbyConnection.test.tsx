@@ -314,17 +314,13 @@ describe("a refused connection", () => {
     return { hub, lobbySocket };
   }
 
-  test("the login ended, so it is offered again", async () => {
+  test("the login ended, so it starts again", async () => {
     const { hub, lobbySocket } = await refuseConnection(() =>
       createProblem(401, "UNAUTHENTICATED"),
     );
     hub.profile = undefined;
     await passTime(500);
-    expect(
-      screen.getByText(
-        "Please log in to see this page. Accounts are by invitation only.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
     const countBefore = lobbySocket.connections.length;
     await passTime(60_000);
     expect(lobbySocket.connections).toHaveLength(countBefore);

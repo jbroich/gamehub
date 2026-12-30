@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { findCurrentLobby } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
-import { useLoginUrl } from "../../login/useLoginUrl";
 import { Icon } from "../../ui/Icon";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
@@ -20,37 +19,21 @@ const maxPictures = 4;
 export function HomeHero() {
   const texts = useTexts(catalogTexts);
   const { login, generation } = useLogin();
-  const loginUrl = useLoginUrl();
   const { ownLook } = useOwnLook();
   return (
     <section className="hero">
       <img className="vista" src="/arcade-city.svg" alt="" />
-      <TurnableRobot
-        picture={login.state === "LOGGED_IN" ? ownLook.picture : undefined}
-      />
+      <TurnableRobot picture={ownLook.picture} />
       <div className="hero-copy">
-        {login.state === "LOGGED_IN" ? (
-          <>
-            <h1>
-              {texts.greeting(new Date().getHours())},{" "}
-              <em>{login.profile.displayName}!</em>
-            </h1>
-            <OwnLobby key={generation} />
-          </>
-        ) : (
-          <>
-            <h1>{texts.welcome}</h1>
-            <h2>{texts.question}</h2>
-            <div className="calls">
-              {login.state === "LOGGED_OUT" && (
-                <a className="button primary" href={loginUrl}>
-                  {texts.enter}
-                  <Icon name="arrow" />
-                </a>
-              )}
-            </div>
-          </>
-        )}
+        <h1>
+          {texts.greeting(new Date().getHours())}
+          {login.state === "LOGGED_IN" && (
+            <>
+              , <em>{login.profile.displayName}!</em>
+            </>
+          )}
+        </h1>
+        <OwnLobby key={generation} />
       </div>
     </section>
   );

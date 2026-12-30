@@ -7,7 +7,6 @@ import {
   type LeaderboardPeriod,
 } from "../../api/hub";
 import { useLanguage, useTexts } from "../../i18n/language";
-import { useLogin } from "../../login/LoginProvider";
 import { RequireLogin } from "../../login/RequireLogin";
 import { EmptyMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
@@ -22,26 +21,23 @@ const podiumSize = 3;
 
 export function LeaderboardPage() {
   const texts = useTexts(leaderboardTexts);
-  const { login } = useLogin();
   const [period, setPeriod] = useState<LeaderboardPeriod>("MONTH");
   return (
     <>
       <div className="heading">
         <h1>{texts.title}</h1>
-        {login.state === "LOGGED_IN" && (
-          <div className="split" role="group" aria-label={texts.period}>
-            {periods.map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                aria-pressed={period === choice}
-                onClick={() => setPeriod(choice)}
-              >
-                {texts[choice]}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="split" role="group" aria-label={texts.period}>
+          {periods.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              aria-pressed={period === choice}
+              onClick={() => setPeriod(choice)}
+            >
+              {texts[choice]}
+            </button>
+          ))}
+        </div>
       </div>
       <RequireLogin>
         {/* Maybe nobody played the chosen game in the other period. */}

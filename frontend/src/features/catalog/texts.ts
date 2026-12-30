@@ -16,9 +16,7 @@ export const catalogTexts = defineTexts(
           : `${names.length} Mitspieler warten auf dich`,
     newLobby: "Neue Lobby",
     toLobby: "Zur Lobby",
-    welcome: "Willkommen im GameHub",
     question: "Was spielen wir?",
-    enter: "Jetzt mitspielen",
     turnLeft: "Roboter nach links drehen",
     turnRight: "Roboter nach rechts drehen",
 
@@ -71,9 +69,7 @@ export const catalogTexts = defineTexts(
           : `${names.length} players are waiting for you`,
     newLobby: "New lobby",
     toLobby: "To the lobby",
-    welcome: "Welcome to GameHub",
     question: "What shall we play?",
-    enter: "Join the fun",
     turnLeft: "Turn the robot to the left",
     turnRight: "Turn the robot to the right",
 
