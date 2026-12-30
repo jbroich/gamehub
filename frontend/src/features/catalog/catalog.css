@@ -533,7 +533,8 @@
 
   /* Cover and name next to each other, so that more games fit. */
   .catalog {
-    grid-template-columns: 1fr;
+    /* A plain 1fr would grow with its content, far beyond the screen. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .catalog li {
@@ -542,7 +543,7 @@
 
   .catalog .tile {
     display: grid;
-    grid-template-columns: 40% 1fr;
+    grid-template-columns: 40% minmax(0, 1fr);
     min-width: 0;
   }
 
@@ -554,6 +555,7 @@
   .tile-caption {
     align-self: center;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .tile-caption h3 .icon,
