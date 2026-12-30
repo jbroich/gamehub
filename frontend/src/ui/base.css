@@ -494,12 +494,13 @@ main > .heading:first-child,
 /* The head and the bar at the end of the arena and the workshop */
 
 .stage-head {
+  --head-padding: clamp(0.8rem, 1.85vw, 1.75rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-6);
   min-height: clamp(4.75rem, 11vw, 8.5rem);
-  padding: clamp(0.8rem, 1.85vw, 1.75rem) var(--page-edge);
+  padding: var(--head-padding) var(--page-edge);
   background: var(--stripes);
 }
 

@@ -10,6 +10,7 @@ import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
 import { Dialog } from "../../ui/Dialog";
+import { GameImage } from "../../ui/GameImage";
 import { Icon } from "../../ui/Icon";
 import { ErrorMessage, LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
@@ -38,8 +39,8 @@ export function ArenaHead({
   const isPublic = visibility === "PUBLIC";
   const canChangeGame = isHost && status === "OPEN";
   return (
-    <div className="stage-head">
-      <div>
+    <div className="stage-head arena-head">
+      <div className="arena-game">
         <div className="arena-title">
           <h2>{game.name}</h2>
           {canChangeGame && (
@@ -74,15 +75,18 @@ export function ArenaHead({
           <p className="muted">{texts.changeGameLater}</p>
         )}
       </div>
-      <button
-        type="button"
-        className="pale"
-        aria-label={texts.invite}
-        onClick={onInvite}
-      >
-        <Icon name="addPerson" />
-        <span className="button-label">{texts.invite}</span>
-      </button>
+      <div className="arena-cover">
+        <GameImage slug={game.slug} name={game.name} hasImage={game.hasImage} />
+        <button
+          type="button"
+          className="pale"
+          aria-label={texts.invite}
+          onClick={onInvite}
+        >
+          <Icon name="addPerson" />
+          <span className="button-label">{texts.invite}</span>
+        </button>
+      </div>
       {canChangeGame && isChoosing && (
         <GameDialog
           lobby={lobby}
