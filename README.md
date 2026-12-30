@@ -23,7 +23,7 @@ docker compose up --wait
 | -------------------------- | ------------------------------------ | --------------------------- |
 | PostgreSQL                 | `localhost:5432`, database `gamehub` | `gamehub` / `gamehub-local` |
 | Keycloak                   | http://localhost:8180                | `admin` / `admin-local`     |
-| Traefik for game instances | `http://gs-<id>.play.localhost:8088` |                             |
+| Traefik for game instances | `http://<game>.play.localhost:8088` |                             |
 
 Test users in the `gamehub` realm: `mia` and `jonas` (players), `dev` (developer), `admin` (admin). The password is the username followed by `-local`, for example `mia-local`. All credentials are only valid locally, and the services are only reachable from your own machine.
 

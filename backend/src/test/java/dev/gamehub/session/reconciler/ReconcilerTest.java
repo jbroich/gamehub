@@ -178,9 +178,42 @@ class ReconcilerTest extends SessionTest {
                 .containsEntry("GAMEHUB_API_URL", "http://hub.test:8081/game-api/v1")
                 .containsEntry("GAMEHUB_INSTANCE_TOKEN", createInstanceToken(sessionId))
                 .containsEntry("GAMEHUB_SESSION_ID", sessionId)
-                .containsEntry("GAMEHUB_PUBLIC_URL", "http://gs-" + sessionId.replace("-", "") + ".play.localhost:8088")
+                .containsEntry("GAMEHUB_PUBLIC_URL", "http://" + slug + ".play.localhost:8088")
                 .containsEntry("GAMEHUB_RETURN_URL", Browser.HUB + "/lobby");
         assertThat(spec.toString()).doesNotContain(createInstanceToken(sessionId));
+    }
+
+    /** Browsers remember for each address whether a page may use the microphone, and what a game stored. */
+    @Test
+    void theNextSessionOfAGameHasTheSameAddress() {
+        var firstSessionId = startReadyGame();
+        requestCancel(mia, firstSessionId);
+        clock.advance(GRACE_PERIOD.plus(A_MOMENT));
+        reconciler.reconcile();
+        reconciler.reconcile();
+        assertThat(areResourcesReleased(firstSessionId)).isTrue();
+
+        assertThat(setReady(jonas, lobby, true).status()).isEqualTo(204);
+        var secondSessionId = startGameWithInstance();
+
+        assertThat(findPublicAddress(secondSessionId)).isEqualTo(findPublicAddress(firstSessionId));
+    }
+
+    @Test
+    void anAddressIsOnlyFreeOnceTheInstanceIsGone() {
+        var firstSessionId = startReadyGame();
+        requestCancel(mia, firstSessionId);
+        assertThat(orchestrator.findState(firstSessionId)).contains(InstanceState.READY);
+
+        assertThat(setReady(jonas, lobby, true).status()).isEqualTo(204);
+        var secondSessionId = startGameWithInstance();
+
+        assertThat(findPublicAddress(firstSessionId)).isEqualTo("http://" + slug + ".play.localhost:8088");
+        assertThat(findPublicAddress(secondSessionId)).isEqualTo("http://" + slug + "--2.play.localhost:8088");
+    }
+
+    private String findPublicAddress(String sessionId) {
+        return orchestrator.findStarts(sessionId).getFirst().publicAddress().toString();
     }
 
     @Test

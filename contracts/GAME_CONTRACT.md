@@ -325,8 +325,8 @@ All games and the hub share a parent domain. The prefix prevents another game fr
 
 ```http
 POST /join HTTP/1.1
-Host: gs-6f1c0b0e3b0a4a539f3f0d6a4f2f7a11.play.example.com
-Origin: https://gs-6f1c0b0e3b0a4a539f3f0d6a4f2f7a11.play.example.com
+Host: sample-game.play.example.com
+Origin: https://sample-game.play.example.com
 Content-Type: application/json
 
 { "ticket": "kq3VbTn0Zy5sXo8RfLw1CmHd7Ue2PaGj9Ii4NtBxQzE" }
@@ -339,7 +339,7 @@ For WebSockets, browsers send the cookie even if another game opens the connecti
 
 ```http
 GET /ws HTTP/1.1
-Host: gs-6f1c0b0e3b0a4a539f3f0d6a4f2f7a11.play.example.com
+Host: sample-game.play.example.com
 Upgrade: websocket
 Connection: Upgrade
 Origin: https://another-game.play.example.com

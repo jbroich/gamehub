@@ -67,7 +67,7 @@ public class TicketService {
         var oneTimeCode = OneTimeCode.generate();
         var expiresAt = clock.instant().plus(properties.oneTimeCodeLifetime());
         ticketRepository.save(new JoinTicket(oneTimeCode, sessionId, playerId, expiresAt));
-        return properties.createInstanceAddress(sessionId) + "/#gamehub_ticket=" + oneTimeCode.value();
+        return properties.createInstanceAddress(session.getAddressName()) + "/#gamehub_ticket=" + oneTimeCode.value();
     }
 
     /**

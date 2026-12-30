@@ -3,7 +3,6 @@ package dev.gamehub.session.lifecycle;
 import jakarta.validation.constraints.NotNull;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.UUID;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -12,7 +11,8 @@ import org.springframework.validation.annotation.Validated;
  * @param oneTimeCodeLifetime how long a one-time code is valid
  * @param instanceTokenGracePeriod how long an instance token stays valid after the end of its session
  * @param instanceTokenKey secret from which the instance tokens are derived. Whoever knows it can act as any game.
- * @param instanceAddress where browsers reach an instance, with {@code {id}} in place of the session ID
+ * @param instanceAddress where browsers reach an instance, with {@code {id}} in place of
+ *     {@link GameSession#getAddressName}
  */
 @Validated
 @ConfigurationProperties("gamehub.session")
@@ -38,9 +38,9 @@ public record SessionProperties(
         }
     }
 
-    /** Without hyphens, like the names of everything else that belongs to an instance. */
-    public String createInstanceAddress(UUID sessionId) {
-        return instanceAddress.replace(ID_PLACEHOLDER, sessionId.toString().replace("-", ""));
+    /** @param addressName see {@link GameSession#getAddressName} */
+    public String createInstanceAddress(String addressName) {
+        return instanceAddress.replace(ID_PLACEHOLDER, addressName);
     }
 
     /** Records print all their values, and the key must not end up in a log. */

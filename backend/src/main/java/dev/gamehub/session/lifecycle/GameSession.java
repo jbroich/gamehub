@@ -52,6 +52,8 @@ public class GameSession {
     private UUID gameId;
     private UUID gameVersionId;
 
+    private String addressName;
+
     @Enumerated(EnumType.STRING)
     private SessionStatus status;
 
@@ -90,6 +92,7 @@ public class GameSession {
             UUID lobbyId,
             UUID gameId,
             UUID gameVersionId,
+            String addressName,
             UUID hostUserId,
             Map<UUID, String> displayNamesByUserId,
             Instant now,
@@ -98,6 +101,7 @@ public class GameSession {
         this.lobbyId = lobbyId;
         this.gameId = gameId;
         this.gameVersionId = gameVersionId;
+        this.addressName = addressName;
         this.status = SessionStatus.STARTING;
         this.createdAt = now;
         this.deadlineAt = deadline;
@@ -245,6 +249,14 @@ public class GameSession {
 
     public UUID getGameVersionId() {
         return gameVersionId;
+    }
+
+    /**
+     * The part of the public address that belongs to this session until its instance is gone, for example
+     * {@code sample-game} or {@code sample-game--2}. Later sessions of the game use it again, see ADR 038.
+     */
+    public String getAddressName() {
+        return addressName;
     }
 
     public SessionStatus getStatus() {

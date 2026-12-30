@@ -2,7 +2,6 @@ package dev.gamehub.session.lifecycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,15 +21,15 @@ class SessionPropertiesTest {
                     "gamehub.session.start-limit=180s",
                     "gamehub.session.one-time-code-lifetime=60s",
                     "gamehub.session.instance-token-grace-period=5m",
-                    "gamehub.session.instance-address=https://gs-{id}.play.example.com");
+                    "gamehub.session.instance-address=https://{id}.play.example.com");
 
     @Test
-    void theAddressContainsTheSessionIdWithoutHyphens() {
+    void theAddressContainsTheNameOfTheSession() {
         hub.withPropertyValues("gamehub.session.instance-token-key=" + KEY).run(context -> {
             var properties = context.getBean(SessionProperties.class);
 
-            assertThat(properties.createInstanceAddress(UUID.fromString("6f1c0b0e-3b0a-4a53-9f3f-0d6a4f2f7a11")))
-                    .isEqualTo("https://gs-6f1c0b0e3b0a4a539f3f0d6a4f2f7a11.play.example.com");
+            assertThat(properties.createInstanceAddress("sample-game--2"))
+                    .isEqualTo("https://sample-game--2.play.example.com");
             assertThat(properties.toString()).doesNotContain(KEY);
         });
     }
@@ -57,7 +56,7 @@ class SessionPropertiesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"https://play.example.com", "https://gs-{id}.play.example.com/"})
+    @ValueSource(strings = {"https://play.example.com", "https://{id}.play.example.com/"})
     void anAddressThatCannotWorkIsRefused(String address) {
         hub.withPropertyValues(
                         "gamehub.session.instance-token-key=" + KEY, "gamehub.session.instance-address=" + address)

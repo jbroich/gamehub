@@ -33,6 +33,7 @@ class GameSessionTest {
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                "sample-game",
                 MIA,
                 Map.of(MIA, "Mia", JONAS, "Jonas"),
                 CREATED_AT,
