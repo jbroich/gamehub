@@ -137,7 +137,9 @@ class MembershipTest extends LobbyTest {
     void whoeverIsInALobbyIsAskedBeforeASwitch() {
         var game = publishGame(4);
         var mia = registerPlayer("mia");
-        var currentLobby = createLobby(mia, game);
+        var createdLobby = createLobby(mia, game);
+        joinLobby(registerPlayer("lea"), createdLobby);
+        var currentLobby = getLobby(mia, createdLobby);
         var otherLobby = createLobby(registerPlayer("jonas"), game);
 
         for (var answer :
@@ -146,6 +148,56 @@ class MembershipTest extends LobbyTest {
             assertThat(answer.getCode()).isEqualTo("ALREADY_IN_LOBBY");
         }
         assertThat(getLobby(mia, currentLobby)).isEqualTo(currentLobby);
+    }
+
+    @Test
+    void nobodyIsAskedAboutALobbyWhereTheyAreAlone() {
+        var game = publishGame(4);
+        var mia = registerPlayer("mia");
+        var forgottenLobby = createLobby(mia, game);
+        var otherLobby = createLobby(registerPlayer("jonas"), game);
+        assertThat(requestToJoin(mia, getInviteCode(otherLobby), false).getCode())
+                .as("nobody forgets a lobby that quickly")
+                .isEqualTo("ALREADY_IN_LOBBY");
+        clock.advance(Duration.ofMinutes(5));
+
+        assertThat(requestToJoin(mia, getInviteCode(otherLobby), false).status())
+                .isEqualTo(200);
+
+        assertThat(findCurrentLobbyId(mia)).isEqualTo(getId(otherLobby));
+        assertThat(requestToJoin(registerPlayer("ben"), getInviteCode(forgottenLobby), false)
+                        .getCode())
+                .as("nobody was left there")
+                .isEqualTo("INVITE_CODE_INVALID");
+    }
+
+    @Test
+    void nobodyIsAskedAboutALobbyThatEverybodyElseForgotToo() {
+        var game = publishGame(4);
+        var mia = registerPlayer("mia");
+        var lea = registerPlayer("lea");
+        var forgottenLobby = createLobby(mia, game);
+        joinLobby(lea, forgottenLobby);
+        clock.advance(Duration.ofMinutes(5));
+
+        var newLobby = requestLobby(mia, game, false);
+
+        assertThat(newLobby.status()).isEqualTo(201);
+        assertThat(findCurrentLobbyId(mia)).isEqualTo(getId(newLobby.parseJson()));
+        assertThat(findCurrentLobbyId(lea)).as("she never left").isEqualTo(getId(forgottenLobby));
+    }
+
+    /** The members have the game open then and not the lobby. */
+    @Test
+    void whoeverIsInAGameIsAlwaysAsked() {
+        var game = publishGame(4);
+        var mia = registerPlayer("mia");
+        var currentLobby = createLobby(mia, game);
+        setInGame(currentLobby);
+        clock.advance(Duration.ofMinutes(5));
+
+        assertThat(requestLobby(mia, game, false).getCode()).isEqualTo("ALREADY_IN_LOBBY");
+        assertThat(findCurrentLobbyId(mia)).isEqualTo(getId(currentLobby));
     }
 
     @Test

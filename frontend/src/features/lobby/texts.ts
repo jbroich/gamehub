@@ -1,5 +1,10 @@
 import { defineTexts } from "../../i18n/language";
 
+const joinNames = (names: string[], and: string) =>
+  names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}`;
+
 export const lobbyTexts = defineTexts(
   {
     title: "Lobby",
@@ -17,6 +22,8 @@ export const lobbyTexts = defineTexts(
     joining: "Du trittst der Lobby bei…",
     switchQuestion:
       "Du bist schon in einer anderen Lobby. Möchtest du sie verlassen?",
+    switchFrom: (game: string, others: string[], isInGame: boolean) =>
+      `Du bist noch in der Lobby für ${game}${others.length > 0 ? ` mit ${joinNames(others, "und")}` : ""}.${isInGame ? " Dort läuft gerade ein Spiel." : ""} Möchtest du sie verlassen?`,
     switchLobby: "Andere Lobby verlassen",
     stay: "In meiner Lobby bleiben",
     noLobby:
@@ -168,6 +175,8 @@ export const lobbyTexts = defineTexts(
     joining: "Joining the lobby…",
     switchQuestion:
       "You are already in another lobby. Do you want to leave it?",
+    switchFrom: (game: string, others: string[], isInGame: boolean) =>
+      `You are still in the lobby for ${game}${others.length > 0 ? ` with ${joinNames(others, "and")}` : ""}.${isInGame ? " A game is running there." : ""} Do you want to leave it?`,
     switchLobby: "Leave the other lobby",
     stay: "Stay in my lobby",
     noLobby:

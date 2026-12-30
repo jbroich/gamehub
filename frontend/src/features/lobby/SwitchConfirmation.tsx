@@ -1,3 +1,4 @@
+import type { LobbyDetails } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { Confirmation } from "../../ui/Confirmation";
 import { lobbyTexts } from "./texts";
@@ -12,6 +13,7 @@ export function SwitchConfirmation({
   onCancel: () => void;
 }) {
   const texts = useTexts(lobbyTexts);
+  const { currentLobby } = lobbyEntry;
   return (
     <Confirmation
       confirmLabel={texts.switchLobby}
@@ -20,7 +22,19 @@ export function SwitchConfirmation({
       onConfirm={() => void lobbyEntry.enter({ mayLeaveCurrentLobby: true })}
       onCancel={onCancel}
     >
-      {texts.switchQuestion}
+      {currentLobby
+        ? texts.switchFrom(
+            currentLobby.game.name,
+            findOthersWhoAreThere(currentLobby),
+            currentLobby.status === "IN_GAME",
+          )
+        : texts.switchQuestion}
     </Confirmation>
   );
 }
+
+/** During a game, everybody counts, because they are in the game instead. */
+const findOthersWhoAreThere = ({ members, status }: LobbyDetails) =>
+  members
+    .filter(({ you, connected }) => !you && (connected || status === "IN_GAME"))
+    .map(({ displayName }) => displayName);

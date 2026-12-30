@@ -489,6 +489,11 @@ From the first feedback of players on the new design.
 - [x] Invitations and new passwords still work without a login. A failed login never leads into a loop.
 - [x] Search engines are told not to list the hub.
 
+### 9.14 Forgotten lobbies (S), after 9.11
+
+- [x] Whoever is alone in a forgotten lobby gets into another one without a question.
+- [x] As long as somebody else is there or a game is running, the hub still asks, and says which lobby it means.
+
 ## Progress
 
 | Phase    | Status                                                                                                                                                                                                                                                                                                                            |

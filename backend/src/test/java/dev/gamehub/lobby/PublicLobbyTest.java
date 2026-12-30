@@ -119,6 +119,7 @@ class PublicLobbyTest extends LobbyTest {
     @Test
     void joiningAsksBeforeLeavingAnotherLobby() {
         var otherLobby = createLobby(jonas, publishGame(4));
+        joinLobby(registerPlayer("lea"), otherLobby);
 
         assertThat(requestToJoinPublic(jonas, false).getCode()).isEqualTo("ALREADY_IN_LOBBY");
         assertThat(findCurrentLobbyId(jonas)).isEqualTo(getId(otherLobby));
