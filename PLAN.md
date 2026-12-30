@@ -473,6 +473,15 @@ From the first feedback of players on the new design.
 - [x] The start page shows the robot that the player wears, as a model that can be turned. All eleven robots of the workshop have one, and a new robot without a model does not compile.
 - [x] The workshop shows whole robots instead of cutting them off below the eyes.
 
+### 9.12 Joining a running game (M), after 9.11
+
+- [x] A game can say in its manifest that players may join later. Without that, everything stays as it is.
+- [x] Whoever comes into the lobby during such a game gets a button, and then enters the game like everybody else.
+- [x] Never more participants than the game allows, also if two players want the last place at the same time.
+- [x] A result without a late player counts, and nobody who was there from the start may be missing.
+- [x] The mock hub lets a late player join, and the guide explains what a game has to do.
+- [ ] A real game lets somebody join late on the server.
+
 ### 9.13 Login first (S), after 9.11
 
 - [x] Whoever opens the hub without a login gets to the login right away and sees nothing of the hub before. Afterwards, links to a game or a lobby lead there.
@@ -482,16 +491,16 @@ From the first feedback of players on the new design.
 
 ## Progress
 
-| Phase    | Status                                                                                                                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Planning | Done                                                                                                                                                                                                                                                         |
-| 0        | In progress: 0.1, 0.3 and 0.4 done, 0.2 done except for the test on Windows                                                                                                                                                                                  |
-| 1        | Done, milestone M1 reached                                                                                                                                                                                                                                   |
-| 2        | Done                                                                                                                                                                                                                                                         |
-| 3        | Done                                                                                                                                                                                                                                                         |
-| 4        | Done                                                                                                                                                                                                                                                         |
-| 5        | Done                                                                                                                                                                                                                                                         |
-| 6        | In progress: everything done except for 6.3                                                                                                                                                                                                                  |
-| 7        | Done                                                                                                                                                                                                                                                         |
-| 8        | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5                                                                                                                           |
-| 9        | Done. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
+| Phase    | Status                                                                                                                                                                                                                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planning | Done                                                                                                                                                                                                                                                                                                                              |
+| 0        | In progress: 0.1, 0.3 and 0.4 done, 0.2 done except for the test on Windows                                                                                                                                                                                                                                                       |
+| 1        | Done, milestone M1 reached                                                                                                                                                                                                                                                                                                        |
+| 2        | Done                                                                                                                                                                                                                                                                                                                              |
+| 3        | Done                                                                                                                                                                                                                                                                                                                              |
+| 4        | Done                                                                                                                                                                                                                                                                                                                              |
+| 5        | Done                                                                                                                                                                                                                                                                                                                              |
+| 6        | In progress: everything done except for 6.3                                                                                                                                                                                                                                                                                       |
+| 7        | Done                                                                                                                                                                                                                                                                                                                              |
+| 8        | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5                                                                                                                                                                                                |
+| 9        | In progress: everything done except for a real game in 9.12 on the server. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |

@@ -587,6 +587,11 @@ export async function startGame(csrf: Csrf, lobbyId: string): Promise<void> {
   await callHub("POST", `${createLobbyPath(lobbyId)}/start`, csrf);
 }
 
+/** For whoever came into the lobby after the start. */
+export async function joinGame(csrf: Csrf, lobbyId: string): Promise<void> {
+  await callHub("POST", `${createLobbyPath(lobbyId)}/join-game`, csrf);
+}
+
 export async function cancelSession(
   csrf: Csrf,
   sessionId: string,

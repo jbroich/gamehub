@@ -1,5 +1,6 @@
 package dev.gamehub.session;
 
+import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.registry.GameVersionSummary;
 import dev.gamehub.session.lifecycle.GameSession;
 import dev.gamehub.session.lifecycle.GameSessionRepository;
@@ -26,16 +27,19 @@ public class GameSessions {
     private final SessionLifecycle sessionLifecycle;
     private final TicketService ticketService;
     private final SessionDescriber sessionDescriber;
+    private final GameDirectory gameDirectory;
 
     GameSessions(
             GameSessionRepository sessionRepository,
             SessionLifecycle sessionLifecycle,
             TicketService ticketService,
-            SessionDescriber sessionDescriber) {
+            SessionDescriber sessionDescriber,
+            GameDirectory gameDirectory) {
         this.sessionRepository = sessionRepository;
         this.sessionLifecycle = sessionLifecycle;
         this.ticketService = ticketService;
         this.sessionDescriber = sessionDescriber;
+        this.gameDirectory = gameDirectory;
     }
 
     /**
@@ -79,6 +83,22 @@ public class GameSessions {
                         Participant::getUserId,
                         participant ->
                                 participant.getJoinedAt() == null ? Participation.NOT_ENTERED : Participation.ENTERED));
+    }
+
+    /**
+     * From now on, the user takes part in the active session of the lobby. Changes nothing if they already do. The caller
+     * has locked the session and knows that the user is in the lobby.
+     */
+    @Transactional
+    public void joinActiveSession(UUID lobbyId, UUID userId) {
+        var session = sessionRepository
+                .findActiveByLobbyIdForUpdate(lobbyId)
+                .orElseThrow(SessionProblems::createSessionNotRunning);
+        if (session.findPlayerId(userId).isPresent()) return;
+        var version = gameDirectory.getVersion(session.getGameId(), session.getGameVersionId());
+        if (!version.lateJoin()) throw SessionProblems.createLateJoinNotSupported();
+        if (session.getParticipants().size() >= version.maxPlayers()) throw SessionProblems.createSessionFull();
+        sessionLifecycle.addLateParticipant(session, userId);
     }
 
     /** Locks the session and returns the ID of its lobby. Refuses with {@code SESSION_NOT_FOUND}. */

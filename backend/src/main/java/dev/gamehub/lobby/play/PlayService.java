@@ -78,6 +78,17 @@ class PlayService {
         return Optional.of(gameSessions.startSession(lobbyId, version, userId, memberIds));
     }
 
+    /** For members who joined the lobby after the start. They get into the game like everyone else afterwards. */
+    @Transactional
+    void joinGame(String keycloakSubject, UUID lobbyId) {
+        // In the order that LobbyLocks explains.
+        var userId = lobbyLocks.lockPlayer(keycloakSubject);
+        gameSessions.lockActiveSession(lobbyId);
+        var lobby = lobbyLocks.lockLobbyOfMember(lobbyId, userId);
+        gameSessions.joinActiveSession(lobbyId, userId);
+        lobby.recordGameProgress(clock.instant());
+    }
+
     /**
      * @param isAdmin admins can cancel every session in an emergency, also if everyone has left the lobby
      */

@@ -90,6 +90,20 @@ class SubmissionTest extends RegistryTest {
     }
 
     @Test
+    void onlyAGameThatSaysSoLetsPlayersJoinLate() {
+        createGame();
+        IMAGE_REGISTRY.pushImage("dev/" + slug, "1.0.0", "first", "amd64", "arm64");
+        IMAGE_REGISTRY.pushImage("dev/" + slug, "2.0.0", "second", "amd64", "arm64");
+        var manifestWithLateJoin = createManifest("2.0.0");
+        manifestWithLateJoin.put("lateJoin", true);
+
+        assertThat(submit(createManifest("1.0.0")).parseJson().path("lateJoin").asBoolean(true))
+                .isFalse();
+        assertThat(submit(manifestWithLateJoin).parseJson().path("lateJoin").asBoolean())
+                .isTrue();
+    }
+
+    @Test
     void mistakesInAchievementsAreNamed() {
         createGame();
         var manifest = createManifest("1.0.0");
@@ -118,6 +132,7 @@ class SubmissionTest extends RegistryTest {
                 Arguments.of("port", new BigDecimal("1e30")),
                 Arguments.of("minPlayers", 2.5),
                 Arguments.of("achievements", "all-correct"),
+                Arguments.of("lateJoin", "yes"),
                 Arguments.of(
                         "achievements",
                         IntStream.rangeClosed(1, 11)

@@ -50,6 +50,9 @@ public class GameVersion {
     private int memoryMib;
     private int maxDurationMinutes;
 
+    /** Whether players can still join while a session is active. */
+    private boolean lateJoin;
+
     @ElementCollection
     @CollectionTable(schema = "registry", name = "version_achievement", joinColumns = @JoinColumn(name = "version_id"))
     @OrderColumn(name = "position")
@@ -88,6 +91,7 @@ public class GameVersion {
         this.cpuMillis = manifest.cpuMillis();
         this.memoryMib = manifest.memoryMib();
         this.maxDurationMinutes = manifest.maxDurationMinutes();
+        this.lateJoin = manifest.lateJoin();
         this.achievements = new ArrayList<>(manifest.achievements());
         this.status = VersionStatus.SUBMITTED;
         this.submittedBy = submittedBy;
@@ -116,6 +120,7 @@ public class GameVersion {
         update.cpuMillis = cpuMillis;
         update.memoryMib = memoryMib;
         update.maxDurationMinutes = maxDurationMinutes;
+        update.lateJoin = lateJoin;
         update.achievements = new ArrayList<>(achievements);
         update.status = VersionStatus.SUBMITTED;
         update.submittedBy = submittedBy;
@@ -230,6 +235,11 @@ public class GameVersion {
 
     public int getMaxDurationMinutes() {
         return maxDurationMinutes;
+    }
+
+    /** Whether players can still join while a session is active. */
+    public boolean allowsLateJoin() {
+        return lateJoin;
     }
 
     public List<ManifestAchievement> getAchievements() {

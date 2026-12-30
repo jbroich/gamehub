@@ -58,6 +58,8 @@ paths:
       summary: Exchange a one-time code for a player identity
       description: |
         A code works exactly once and only for a short time. A player who comes back through the lobby brings a new code and gets the same `playerId`.
+
+        Only games with `lateJoin` in their manifest: the player may be somebody who was not in the lobby at the start. They get a `playerId` that was not in `GET /session` before.
       requestBody:
         required: true
         content:
@@ -279,7 +281,7 @@ paths:
                 sessionEnded:
                   $ref: "#/components/examples/SessionEnded"
         "422":
-          description: The players in the result are not exactly the participants of the session, or there was no round to complete.
+          description: The players in the result do not match the participants of the session, or there was no round to complete.
           content:
             application/problem+json:
               schema:
@@ -376,7 +378,7 @@ components:
           type: string
           format: date-time
         players:
-          description: Everyone who was in the lobby at the start, whether or not they open the game.
+          description: Everyone who was in the lobby at the start, whether or not they open the game. With `lateJoin` in the manifest also everyone who joined later and has redeemed a code.
           type: array
           minItems: 1
           items:
@@ -424,7 +426,7 @@ components:
           type: string
           const: COMPLETED
         players:
-          description: Every participant exactly once, including those who left or never joined.
+          description: Every participant exactly once, including those who left or never joined. Only players who joined after the start may be missing.
           type: array
           minItems: 1
           items:

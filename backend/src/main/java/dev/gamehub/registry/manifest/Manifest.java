@@ -16,6 +16,7 @@ public record Manifest(
         int cpuMillis,
         int memoryMib,
         int maxDurationMinutes,
+        boolean lateJoin,
         List<ManifestAchievement> achievements) {
 
     public ImageReference parseImageReference() {

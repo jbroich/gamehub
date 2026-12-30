@@ -19,6 +19,7 @@ class LobbyAccessTest extends LobbyTest {
         return List.of(
                 new Call("GET", getPath(lobby), null),
                 new Call("PUT", getPath(lobby) + "/members/me/ready", toJson(Map.of("ready", true))),
+                new Call("POST", getPath(lobby) + "/join-game", null),
                 new Call("DELETE", getPath(lobby) + "/members/me", null));
     }
 

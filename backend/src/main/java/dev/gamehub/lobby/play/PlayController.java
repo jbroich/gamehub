@@ -29,6 +29,13 @@ class PlayController {
         return playService.startGame(authentication.getName(), lobbyId);
     }
 
+    /** Only while a game is starting or running that lets players join late. */
+    @PostMapping("/lobbies/{lobbyId}/join-game")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void joinGame(Authentication authentication, @PathVariable UUID lobbyId) {
+        playService.joinGame(authentication.getName(), lobbyId);
+    }
+
     @PostMapping("/sessions/{sessionId}/cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancelSession(Authentication authentication, @PathVariable UUID sessionId) {

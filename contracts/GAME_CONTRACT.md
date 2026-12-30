@@ -78,8 +78,24 @@ Things to keep in mind:
 
 - Show a link to `GAMEHUB_RETURN_URL` in your waiting room, so that players can get out.
 - Set `maxSessionDurationMinutes` to a whole evening, up to 240 minutes. The session ends then at the latest, together with the round that is running. `endsAt` tells you when.
-- The participants stay the same. Whoever joins the lobby of the hub in the meantime takes part in the next session.
+- Whoever joins the lobby of the hub in the meantime takes part in the next session, unless your game lets [players join later](#let-players-join-later).
 - If you submit `COMPLETED` at the end, it counts as one more round.
+
+## Let Players Join Later
+
+This is optional. Without it, only those who were in the lobby at the start can enter your game. If others can still join while it is running, say so in the manifest:
+
+```jsonc
+"lateJoin": true
+```
+
+Whoever comes into the lobby after the start then gets a button to join the game. They arrive like everybody else, with a one-time code. What is different for your game:
+
+- **Redeeming a code may return a `playerId` you do not know yet.** Add this player instead of refusing them. There is no other message about it, and `host` is always `false`.
+- `GET /session` lists them as soon as they have redeemed their first code.
+- You decide what happens then. If a round is running, they can watch and play from the next one on.
+- There are never more than `maxPlayers` participants, including those who have left.
+- In a `COMPLETED` result, players who joined later may be missing. So nothing goes wrong if somebody enters while you are submitting it. Whoever is missing gets no result.
 
 ## Manifest
 
@@ -104,7 +120,7 @@ The manifest describes one version of your game. You submit it to the hub, and a
 }
 ```
 
-- All fields shown here are required, unknown fields are rejected. [`achievements`](#achievements) are the only optional one.
+- All fields shown here are required, unknown fields are rejected. Optional are only [`achievements`](#achievements) and [`lateJoin`](#let-players-join-later).
 - `id` never changes. Every submission needs a new `version`.
 - `image` contains the registry and a tag. Allowed are `ghcr.io`, `docker.io` and `quay.io`. The hub remembers the exact image behind the tag at submission. If you push a new image under the same tag, nothing changes until you submit a new version, unless an admin has turned on [automatic updates](#automatic-updates) for your game.
 - Use a new tag for every version and do not delete old images. If a version has to be withdrawn, the one before it takes over, but only if its image still exists.
@@ -238,7 +254,7 @@ Content-Type: application/json
 }
 ```
 
-- `players` contains everyone from the lobby and never changes. Some of them may never open the game. How long you wait for them is up to you.
+- `players` contains everyone who was in the lobby at the start. It never changes, unless your game lets [players join later](#let-players-join-later). Some of them may never open the game. How long you wait for them is up to you.
 - Players may also simply close your game. The hub does not notice that, so end the session yourself once everybody has been gone for a minute or two. Otherwise it keeps a place on the server until `maxSessionDurationMinutes` is over. If the game never really began, submit `ABORTED`, otherwise the result or `ENDED`.
 - If nobody at all redeems a code within 5 minutes, the hub aborts the session.
 - Display names come from players. Escape them like any other user input.
@@ -368,7 +384,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 ```
 
-- Every participant appears exactly once, including those who left or never joined.
+- Every participant appears exactly once, including those who left or never joined. Only players who [joined later](#let-players-join-later) may be missing.
 - `placement` alone decides who won, 1 is the best. You assign it by your own rules, including for players who left.
 - Ties are allowed. Members of a team get the same placement. If everyone wins or loses together, everyone gets the same one.
 - `score` is an optional whole number and is only displayed. Lower can be better in your game.
@@ -458,6 +474,7 @@ docker run --rm --publish 8081:8081 --volume ./manifest.json:/manifest.json:ro \
 It prints the environment variables for your game. Start the game with them in any way you like, then open `http://localhost:8081`. There you can:
 
 - join as a test player, the first one is the host
+- join late as one more player, if your manifest allows it
 - simulate an outage of the hub, either without a connection or with `503`
 - cancel the session as the host would
 - see heartbeats, the result and violations of the contract
@@ -491,7 +508,7 @@ The check has to control Docker to start your image. This gives it full access t
 
 ### In Your Pipeline
 
-Every test player has a fixed link that always leads into the game with a new one-time code: `http://localhost:8081/play/1`, `/play/2` and so on. A script of yours, for example with Playwright, can open these links and play. For GitHub Actions:
+Every test player has a fixed link that always leads into the game with a new one-time code: `http://localhost:8081/play/1`, `/play/2` and so on. With `lateJoin`, the next number after those of the test players belongs to somebody who joins late. A script of yours, for example with Playwright, can open these links and play. For GitHub Actions:
 
 ```yaml
 - run: docker build --tag my-game .

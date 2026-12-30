@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import { changeReady, startGame, type LobbyDetails } from "../../api/hub";
+import {
+  changeReady,
+  joinGame,
+  startGame,
+  type LobbyDetails,
+} from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ChangeResult } from "../../ui/ChangeResult";
@@ -68,8 +73,11 @@ function PlayingBar({
   const isTakingPart = you !== undefined && you.participation !== "NONE";
   const isStarting = session.status === "STARTING";
   const { canEnter, isEntering, error, enter } = gameEntry;
+  const joining = useAction();
+  const canJoin = you !== undefined && !isTakingPart && session.joinable;
 
   function describeDetails(): string | undefined {
+    if (canJoin) return texts.joinable;
     if (!isTakingPart) return isStarting ? undefined : texts.runningWithoutYou;
     if (isStarting) return texts.starting;
     return isEntering ? texts.entering : undefined;
@@ -90,6 +98,7 @@ function PlayingBar({
           </strong>
           {describeDetails() && <p>{describeDetails()}</p>}
           {error && <ErrorMessage error={error} />}
+          {joining.error && <ErrorMessage error={joining.error} />}
         </>
       }
     >
@@ -100,6 +109,17 @@ function PlayingBar({
           session={session}
           isInterrupted={isInterrupted}
         />
+      )}
+      {canJoin && (
+        <button
+          type="button"
+          className="primary"
+          disabled={joining.isRunning || isInterrupted}
+          // Afterwards, they get into the game like everyone else.
+          onClick={() => void joining.run((csrf) => joinGame(csrf, lobby.id))}
+        >
+          {texts.join}
+        </button>
       )}
       {canEnter && (
         <button

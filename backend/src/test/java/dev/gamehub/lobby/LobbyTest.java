@@ -35,10 +35,19 @@ public abstract class LobbyTest extends RegistryTest {
     }
 
     protected void approveVersion(String version, int maxPlayers) {
+        approveVersion(version, maxPlayers, Map.of());
+    }
+
+    protected void approveVersionWithLateJoin(String version, int maxPlayers) {
+        approveVersion(version, maxPlayers, Map.of("lateJoin", true));
+    }
+
+    private void approveVersion(String version, int maxPlayers, Map<String, Object> furtherFields) {
         IMAGE_REGISTRY.pushImage("dev/" + slug, version, version, "amd64", "arm64");
         var manifest = createManifest(version);
         manifest.put("image", ImageRegistryContainer.NAME + "/dev/" + slug + ":" + version);
         manifest.put("maxPlayers", maxPlayers);
+        manifest.putAll(furtherFields);
         assertThat(approve(submit(manifest).parseJson()).status()).isEqualTo(204);
     }
 

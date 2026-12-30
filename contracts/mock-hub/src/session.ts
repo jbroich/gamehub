@@ -64,6 +64,14 @@ const resultRetrySeconds = 60;
 
 const names = ["Mia", "Jonas", "Lena", "Ben", "Emma", "Noah", "Lea", "Finn"];
 
+function createPlayer(index: number): Player {
+  return {
+    playerId: `p_${randomBytes(6).toString("base64url")}`,
+    displayName: names[index] ?? `Player ${index + 1}`,
+    host: index === 0,
+  };
+}
+
 export function problem(
   status: number,
   code: string,
@@ -115,6 +123,7 @@ export class Session {
   readonly #violations: Violation[] = [];
   readonly #tickets = new Map<string, Ticket>();
   readonly #joined = new Set<Player>();
+  readonly #latePlayers = new Set<Player>();
   #status: SessionStatus = "RUNNING";
   #endedAt: number | undefined;
   #result: Result | undefined;
@@ -147,11 +156,31 @@ export class Session {
     this.#endsAt = new Date(
       now() + manifest.maxSessionDurationMinutes * 60_000,
     ).toISOString();
-    this.players = Array.from({ length: count }, (_, i) => ({
-      playerId: `p_${randomBytes(6).toString("base64url")}`,
-      displayName: names[i] ?? `Player ${i + 1}`,
-      host: i === 0,
-    }));
+    this.players = Array.from({ length: count }, (_, i) => createPlayer(i));
+  }
+
+  /** Who could still come into the lobby and join the running game. */
+  get nextLatePlayerName(): string | undefined {
+    const { lateJoin, maxPlayers } = this.#manifest;
+    const index = this.players.length;
+    if (!lateJoin || this.ended || index >= maxPlayers) return undefined;
+    return createPlayer(index).displayName;
+  }
+
+  /** Starts with 1. The first number that is free belongs to a late player. */
+  findPlayer(number: number): Player | undefined {
+    const index = number - 1;
+    if (index === this.players.length && this.nextLatePlayerName) {
+      const player = createPlayer(index);
+      this.players.push(player);
+      this.#latePlayers.add(player);
+    }
+    return this.players[index];
+  }
+
+  /** The hub only mentions late players once they have entered. */
+  #isKnownToGame(player: Player): boolean {
+    return !this.#latePlayers.has(player) || this.#joined.has(player);
   }
 
   describe(): Answer {
@@ -162,7 +191,7 @@ export class Session {
         gameId: this.#manifest.id,
         gameVersion: this.#manifest.version,
         endsAt: this.#endsAt,
-        players: this.players,
+        players: this.players.filter((player) => this.#isKnownToGame(player)),
       },
     };
   }
@@ -298,7 +327,9 @@ export class Session {
   #compareWithParticipants(result: Result): string[] {
     if (result.outcome !== "COMPLETED") return [];
     const ids = result.players.map((player) => player.playerId);
+    // Late players may enter while the game is submitting its result.
     const missing = this.players
+      .filter((player) => !this.#latePlayers.has(player))
       .filter(({ playerId }) => !ids.includes(playerId))
       .map(({ displayName }) => `${displayName} is missing`);
     return [...this.#findWrongPlayers(result.players), ...missing];

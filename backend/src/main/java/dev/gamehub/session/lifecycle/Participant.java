@@ -5,18 +5,21 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
-/** A player who was in the lobby when the session started. Only {@link GameSession} changes it. */
+/** A player who was in the lobby when the session started, or who joined later. Only {@link GameSession} changes it. */
 @Embeddable
 public class Participant {
 
     /** Null once the player deleted their account. */
     private UUID userId;
 
-    /** As it was at the start. Null once the player deleted their account. */
+    /** As it was when they started to take part. Null once the player deleted their account. */
     private String displayName;
 
     private boolean host;
     private boolean accessRevoked;
+
+    /** After the start, which only some games allow. */
+    private boolean joinedLate;
 
     /** Null until the player entered the game. */
     private Instant joinedAt;
@@ -36,6 +39,12 @@ public class Participant {
         this.userId = userId;
         this.displayName = displayName;
         this.host = host;
+    }
+
+    static Participant createLate(UUID userId, String displayName) {
+        var participant = new Participant(userId, displayName, false);
+        participant.joinedLate = true;
+        return participant;
     }
 
     void revokeAccess() {
@@ -80,6 +89,19 @@ public class Participant {
 
     public boolean isAccessRevoked() {
         return accessRevoked;
+    }
+
+    /** Players who joined late and never entered do not matter to the game. */
+    public boolean isKnownToGame() {
+        return !joinedLate || joinedAt != null;
+    }
+
+    /**
+     * A game may finish in the same moment in which somebody enters late, so it does not have to know them. Without a
+     * result, they are simply missing in it.
+     */
+    public boolean needsResult() {
+        return !joinedLate;
     }
 
     public Instant getJoinedAt() {

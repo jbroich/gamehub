@@ -1,5 +1,6 @@
 package dev.gamehub.session.lifecycle;
 
+import dev.gamehub.registry.GameDirectory;
 import dev.gamehub.session.SessionDetails;
 import dev.gamehub.session.SessionDetails.ParticipantResult;
 import java.util.Comparator;
@@ -12,9 +13,11 @@ import org.springframework.stereotype.Component;
 public class SessionDescriber {
 
     private final GameRoundRepository roundRepository;
+    private final GameDirectory gameDirectory;
 
-    SessionDescriber(GameRoundRepository roundRepository) {
+    SessionDescriber(GameRoundRepository roundRepository, GameDirectory gameDirectory) {
         this.roundRepository = roundRepository;
+        this.gameDirectory = gameDirectory;
     }
 
     public SessionDetails describeSession(GameSession session) {
@@ -24,7 +27,15 @@ public class SessionDescriber {
                 session.getEndReason(),
                 session.getAbortReason(),
                 roundRepository.countBySessionId(session.getId()),
+                isJoinable(session),
                 describeResults(session, findLatestResults(session)));
+    }
+
+    /** Whoever took part once keeps their place, because they stay in the result. */
+    private boolean isJoinable(GameSession session) {
+        if (session.isEnded()) return false;
+        var version = gameDirectory.getVersion(session.getGameId(), session.getGameVersionId());
+        return version.lateJoin() && session.getParticipants().size() < version.maxPlayers();
     }
 
     private Map<String, PlayerResult> findLatestResults(GameSession session) {
