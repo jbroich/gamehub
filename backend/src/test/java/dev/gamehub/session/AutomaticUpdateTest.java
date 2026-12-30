@@ -71,11 +71,12 @@ class AutomaticUpdateTest extends SessionTest {
     }
 
     @Test
-    void anUpdateKeepsTheAchievements() {
+    void anUpdateKeepsTheAchievementsAndWhetherPlayersCanJoinLate() {
         var lobby = createLobbyWithUpdates();
         IMAGE_REGISTRY.pushImage("dev/" + slug, "2.0.0", "2.0.0", "amd64", "arm64");
         var manifest = createManifest("2.0.0");
         manifest.put("achievements", List.of(Map.of("id", "lucky", "name", "Lucky", "description", "Be lucky")));
+        manifest.put("lateJoin", true);
         var submittedVersion = submit(manifest).parseJson();
 
         var newDigest = IMAGE_REGISTRY.pushImage("dev/" + slug, "2.0.0", "improved", "amd64", "arm64");
@@ -84,6 +85,8 @@ class AutomaticUpdateTest extends SessionTest {
         assertThat(findOwnGame().path("versions").path(0).path("achievements"))
                 .hasSize(1)
                 .isEqualTo(submittedVersion.path("achievements"));
+        assertThat(findOwnGame().path("versions").path(0).path("lateJoin").asBoolean())
+                .isTrue();
     }
 
     @Test

@@ -75,6 +75,7 @@ describe("guide for game developers", () => {
       (block) => JSON.parse(`{${block}}`) as Record<string, unknown>,
     );
     expect(parts.flatMap((part) => Object.keys(part))).toEqual([
+      "lateJoin",
       "achievements",
     ]);
     for (const part of parts) {

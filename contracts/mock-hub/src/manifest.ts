@@ -13,6 +13,7 @@ export interface Manifest {
   healthEndpoint: string;
   resources: { cpu: string; memory: string };
   maxSessionDurationMinutes: number;
+  lateJoin?: boolean;
   achievements?: { id: string; name: string; description: string }[];
 }
 

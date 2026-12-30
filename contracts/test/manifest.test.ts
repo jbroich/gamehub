@@ -39,6 +39,7 @@ describe("manifest schema", () => {
     ["image given as a URL", { image: "https://ghcr.io/d/q:1" }, "pattern"],
     ["no players", { minPlayers: 0 }, "minimum"],
     ["fraction of a player", { maxPlayers: 2.5 }, "type"],
+    ["late join as text", { lateJoin: "yes" }, "type"],
     ["port as text", { port: "8080" }, "type"],
     ["port that needs root", { port: 80 }, "minimum"],
     ["port that does not exist", { port: 65536 }, "maximum"],
@@ -93,6 +94,11 @@ describe("manifest schema", () => {
     expect(errorsOf(quizWith({ achievements }))).toEqual([
       `/achievements${error}`,
     ]);
+  });
+
+  test("accepts late join, which is optional", () => {
+    expect(errorsOf(quizWith({ lateJoin: true }))).toEqual([]);
+    expect(errorsOf(quizWith({ lateJoin: false }))).toEqual([]);
   });
 
   test("rejects unknown fields, so typos are noticed", () => {

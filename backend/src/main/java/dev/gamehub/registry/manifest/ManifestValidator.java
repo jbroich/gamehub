@@ -71,6 +71,7 @@ public class ManifestValidator {
                 parseAmount(resources.path("cpu")),
                 parseAmount(resources.path("memory")),
                 manifest.path("maxSessionDurationMinutes").asInt(),
+                manifest.path("lateJoin").asBoolean(false),
                 parseAchievements(manifest.path("achievements")));
     }
 

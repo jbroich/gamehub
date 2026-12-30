@@ -26,6 +26,7 @@ import { playTexts } from "./playTexts";
 
 const startCall = "POST /lobbies/lobby-1/start";
 const entryCall = "POST /sessions/session-1/ticket";
+const joinCall = "POST /lobbies/lobby-1/join-game";
 const cancelCall = "POST /sessions/session-1/cancel";
 const rewardCall = "GET /me/rewards/session-1";
 const gameAddress = "http://gs-1.play.localhost:8088/#gamehub_ticket=code";
@@ -38,6 +39,7 @@ const createSession = (
   id: "session-1",
   status: "RUNNING",
   rounds: 0,
+  joinable: false,
   results: [],
   ...changes,
 });
@@ -248,6 +250,64 @@ describe("entering a game", () => {
       screen.queryByRole("button", { name: /the game$/ }),
     ).not.toBeInTheDocument();
     expect(hub.calls).not.toContain(entryCall);
+  });
+
+  describe("a game that lets players join later", () => {
+    const createMembersWithMiaLate = (participation: Participation) => [
+      createMember("jonas", { host: true, participation: "ENTERED" }),
+      createMember("mia", { you: true, participation }),
+    ];
+    const createJoinableGame = (status: "STARTING" | "RUNNING") => ({
+      ...createGame(status, createMembersWithMiaLate("NONE")),
+      session: createSession({ status, joinable: true }),
+    });
+
+    test("is joined with a click and entered after the countdown", async () => {
+      const { hub, lobbySocket, leaveTo } = await openLobby(
+        createJoinableGame("RUNNING"),
+      );
+      hub.answers[joinCall] = createEmptyAnswer;
+      expect(screen.getByText("You can still join.")).toBeInTheDocument();
+      expect(hub.calls).not.toContain(joinCall);
+
+      fireEvent.click(getButton("Join the game"));
+      await waitFor(() => expect(hub.calls).toContain(joinCall));
+      vi.useFakeTimers();
+      await lobbySocket.send(
+        createGame("RUNNING", createMembersWithMiaLate("NOT_ENTERED")),
+      );
+      await finishCountdown();
+
+      await waitFor(() => expect(leaveTo).toHaveBeenCalledWith(gameAddress));
+      expect(
+        screen.queryByRole("button", { name: "Join the game" }),
+      ).not.toBeInTheDocument();
+    });
+
+    test("can be joined before it is ready", async () => {
+      await openLobby(createJoinableGame("STARTING"));
+      expect(getButton("Join the game")).toBeEnabled();
+    });
+
+    test("says so if somebody else was faster", async () => {
+      const { hub } = await openLobby(createJoinableGame("RUNNING"));
+      hub.answers[joinCall] = () => createProblem(409, "SESSION_FULL");
+      fireEvent.click(getButton("Join the game"));
+      expect(
+        await screen.findByText("There is no free place in this game."),
+      ).toBeInTheDocument();
+    });
+
+    test("offers nothing to those who take part already", async () => {
+      await openLobby({
+        ...createGame("RUNNING", createMembersWithMiaLate("ENTERED")),
+        session: createSession({ joinable: true }),
+      });
+      expect(
+        screen.queryByRole("button", { name: "Join the game" }),
+      ).not.toBeInTheDocument();
+      expect(getButton("Back to the game")).toBeEnabled();
+    });
   });
 
   test("the next game is entered automatically, too", async () => {

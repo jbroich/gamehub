@@ -60,7 +60,7 @@ public class TicketService {
                     HttpStatus.FORBIDDEN, "REMOVED_FROM_LOBBY", "The host removed you from this lobby");
         }
         if (session.getStatus() != SessionStatus.RUNNING) {
-            throw new ProblemException(HttpStatus.CONFLICT, "SESSION_NOT_RUNNING", "This game is not running");
+            throw SessionProblems.createSessionNotRunning();
         }
         // Only the latest code of a player works, for example if they opened the game twice.
         ticketRepository.deleteByPlayer(sessionId, playerId);

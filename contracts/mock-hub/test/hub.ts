@@ -10,6 +10,7 @@ interface State {
   status: string;
   outage: string;
   players: { name: string; joined: boolean }[];
+  nextLatePlayer?: string;
   rounds: unknown[];
   result: unknown;
   violations: { rule: string; message: string }[];

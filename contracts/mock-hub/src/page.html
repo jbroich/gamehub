@@ -122,6 +122,10 @@
           window or another browser for the second player.
         </p>
         <ul id="players"></ul>
+        <p id="late-player" hidden>
+          <a target="_blank" rel="noreferrer"></a>
+          <span class="muted">after the start, up to maxPlayers</span>
+        </p>
       </section>
 
       <section>
@@ -213,6 +217,10 @@
           link.textContent = `Join as ${player.name}`;
           element.append(name, details, link);
         });
+        const lateLink = byId("late-player").querySelector("a");
+        byId("late-player").hidden = !state.nextLatePlayer;
+        lateLink.href = `/play/${state.players.length + 1}`;
+        setText(lateLink, `Join late as ${state.nextLatePlayer}`);
         setText(byId("status"), statusText[state.status]);
         setText(
           byId("heartbeat"),

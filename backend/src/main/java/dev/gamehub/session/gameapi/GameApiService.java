@@ -65,6 +65,7 @@ class GameApiService {
                 version.version(),
                 session.getDeadlineAt(),
                 session.getParticipants().entrySet().stream()
+                        .filter(participant -> participant.getValue().isKnownToGame())
                         // Always in the same order.
                         .sorted(Map.Entry.comparingByKey())
                         .map(participant -> describePlayer(participant.getKey(), participant.getValue()))
@@ -139,7 +140,7 @@ class GameApiService {
 
     private static void requireAllParticipants(GameSession session, GameResult.Completed result) {
         requireOnlyParticipants(session, result.resultsByPlayerId());
-        var missingIds = new TreeSet<>(session.getParticipants().keySet());
+        var missingIds = new TreeSet<>(session.findPlayerIdsThatNeedResult());
         missingIds.removeAll(result.resultsByPlayerId().keySet());
         if (!missingIds.isEmpty()) {
             throw GameApiProblems.createResultInvalid("Player " + missingIds.first() + " is missing.");

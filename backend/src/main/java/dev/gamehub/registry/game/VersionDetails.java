@@ -9,6 +9,7 @@ import java.util.UUID;
  * A version as developers and admins see it.
  *
  * @param hasPrivateImage whether only the login of the hub leads to the image
+ * @param lateJoin whether players can still join while a session is active
  * @param reviewNote why the version was rejected, otherwise empty
  */
 public record VersionDetails(
@@ -26,6 +27,7 @@ public record VersionDetails(
         int cpuMillis,
         int memoryMib,
         int maxDurationMinutes,
+        boolean lateJoin,
         List<ManifestAchievement> achievements,
         Instant submittedAt,
         String reviewNote) {
@@ -46,6 +48,7 @@ public record VersionDetails(
                 version.getCpuMillis(),
                 version.getMemoryMib(),
                 version.getMaxDurationMinutes(),
+                version.allowsLateJoin(),
                 version.getAchievements(),
                 version.getSubmittedAt(),
                 version.getReviewNote() == null ? "" : version.getReviewNote());

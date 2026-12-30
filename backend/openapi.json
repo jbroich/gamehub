@@ -976,6 +976,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "joinable" : {
+            "type" : "boolean"
+          },
           "results" : {
             "items" : {
               "$ref" : "#/components/schemas/ParticipantResult"
@@ -991,7 +994,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "results", "rounds", "status" ],
+        "required" : [ "id", "joinable", "results", "rounds", "status" ],
         "type" : "object"
       },
       "SessionReward" : {
@@ -1118,6 +1121,9 @@
           "imageReference" : {
             "type" : "string"
           },
+          "lateJoin" : {
+            "type" : "boolean"
+          },
           "maxDurationMinutes" : {
             "format" : "int32",
             "type" : "integer"
@@ -1156,7 +1162,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "achievements", "cpuMillis", "hasPrivateImage", "healthEndpoint", "id", "imageDigest", "imageReference", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
+        "required" : [ "achievements", "cpuMillis", "hasPrivateImage", "healthEndpoint", "id", "imageDigest", "imageReference", "lateJoin", "maxDurationMinutes", "maxPlayers", "memoryMib", "minPlayers", "name", "port", "reviewNote", "status", "submittedAt", "version" ],
         "type" : "object"
       },
       "VisibilityChoice" : {
@@ -2145,6 +2151,26 @@
           }
         },
         "tags" : [ "membership-controller" ]
+      }
+    },
+    "/api/v1/lobbies/{lobbyId}/join-game" : {
+      "post" : {
+        "operationId" : "joinGame",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lobbyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "play-controller" ]
       }
     },
     "/api/v1/lobbies/{lobbyId}/members/me" : {

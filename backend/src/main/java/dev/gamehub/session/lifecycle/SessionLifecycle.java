@@ -10,6 +10,7 @@ import dev.gamehub.user.UserDirectory;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -119,6 +120,13 @@ public class SessionLifecycle {
         if (session.isEnded()) return false;
         session.recordHeartbeat(clock.instant());
         return true;
+    }
+
+    /** The caller has locked the session and knows that it is active and that there is a free place. */
+    @Transactional
+    public void addLateParticipant(GameSession session, UUID userId) {
+        session.addLateParticipant(
+                userId, userDirectory.findDisplayNames(List.of(userId)).get(userId));
     }
 
     /** The participant stays in the result, but can no longer enter the game. */

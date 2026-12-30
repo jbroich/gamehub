@@ -55,6 +55,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 032 | Games may submit rounds while the session goes on, and each counts like a session | A button "Again" in the lobby: players would still leave the game after every round |
 | 033 | Developers may let the account of the hub read their private image | Credentials of each developer: could read all their packages, and the hub would have to keep them |
 | 034 | Tests do not run again on `main` if the pull request has passed with exactly the same code | A merge queue: only exists for repositories of organizations |
+| 035 | Games may let players join a running session, and learn about them when they enter | Letting everybody into every game: existing games refuse players they do not know |
 
 ## 2. Overview
 
@@ -272,7 +273,7 @@ Final states never change. Whether resources have been released is tracked separ
 
 Reasons for ending without a result: `CAPACITY_EXHAUSTED`, `IMAGE_UNAVAILABLE`, `START_TIMEOUT`, `INSTANCE_CRASHED`, `HEARTBEAT_LOST`, `MAX_DURATION_REACHED`, `NOBODY_JOINED`, `CANCELLED_BY_HOST`, `CANCELLED_BY_ADMIN`, `ABORTED_BY_GAME`.
 
-- **Participants** are fixed at the start: everyone who is in the lobby. Whoever leaves the lobby on their own may finish the game and also enter it again, as long as somebody is in the lobby. Whoever the host removes gets no new one-time code, and an unused one stops working. Both stay in the result.
+- **Participants** are fixed at the start: everyone who is in the lobby. Only if the manifest contains `lateJoin`, members who came later can join while the session is starting or running, up to `maxPlayers` participants including those who left. The game learns about them once they enter, and they may be missing in its result (ADR 035). Whoever leaves the lobby on their own may finish the game and also enter it again, as long as somebody is in the lobby. Whoever the host removes gets no new one-time code, and an unused one stops working. Both stay in the result.
 - **Cancelling:** The current host of the lobby can cancel a session while it is starting and while it is running, even if somebody else started it. An admin sees all active sessions and can cancel each of them. A cancelled session has no result.
 - **The latest end** (`deadline_at`) is fixed at the start, because games learn it before they are ready: creation, plus the limit for the start, plus the maximum duration of the version.
 - **The end** opens the lobby in the same transaction. If the lobby was closed in the meantime, it stays closed, and the session still ends properly.
@@ -554,7 +555,7 @@ Deleted once it was used, or at the next reset after it expired.
 Unique: (`version_id`, `achievement_id`)
 
 **`registry.game_version`**
-`id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `private_image` (whether loading it takes the login of the hub), `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
+`id`, `game_id`, `version`, `name`, `contract_version`, `image_reference`, `image_digest`, `private_image` (whether loading it takes the login of the hub), `min_players`, `max_players`, `port`, `health_endpoint`, `cpu_millis`, `memory_mib`, `max_duration_minutes`, `late_join`, `status`, `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `review_note`
 Unique: (`game_id`, `version`)
 
 **`registry.game_image`**
@@ -585,7 +586,7 @@ A closed lobby keeps neither members nor removed players. Together with leaving,
 Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
 
 **`session.session_participant`**
-`session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_at`, `placement`, `score`, `finished`, `achievements` (IDs as the game reported them)
+`session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_late` (after the start), `joined_at`, `placement`, `score`, `finished`, `achievements` (IDs as the game reported them)
 Unique: (`session_id`, `player_id`), (`session_id`, `user_id`)
 
 **`session.session_round`**
@@ -670,6 +671,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /me/push-subscriptions/removal` | Stop that | logged in |
 | `GET, PUT /me/online-visibility` | Whether others see that the player is online | logged in |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
+| `POST /lobbies/{id}/join-game` | Take part in the active session after its start, if the game allows it | member |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
 | `POST /sessions/{id}/cancel` | Cancel a session | current host, admin |
 | `GET /developer/games` | Own games with all versions | developer |
@@ -725,11 +727,11 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - A player is in at most one lobby. Creating or joining another one is refused with `ALREADY_IN_LOBBY`, unless the request contains `leaveCurrentLobby`. Then leaving and joining succeed together or not at all.
 - The active version of the game decides about the size of the lobby. If a new version allows fewer players, nobody is thrown out, but nobody else can join.
 - Whoever closes the page or loses the connection stays a member. The others see it after about 5 seconds, or after 15 if the network disappears without ending the connection.
-- Players can join while a game is running. They wait for the next session.
+- Players can join while a game is running. They wait for the next session, or join the running one if the game allows it (ADR 035).
 - If the host leaves the lobby, the longest-standing member takes over. If nobody is left, the lobby is closed for good, and a running session ends as if the host had cancelled it. Otherwise it could go on for hours without anybody who may cancel it.
 - The host can remove members, who can then never join this lobby again, hand over their role and choose another game. Another game resets the ready status of everyone. It is refused while a game is running, or if the lobby has too many members for it.
 - If the game is disabled or its last version withdrawn, the lobby stays. It reports the game as not `playable` until the host chooses another one.
-- When the game is ready, everyone who has the lobby open counts down before requesting a ticket and entering it in the same tab. Whoever opens the lobby while the game is running came back from it, so they return with a button. Members who joined after the start wait for the next session.
+- When the game is ready, everyone who has the lobby open counts down before requesting a ticket and entering it in the same tab. Whoever opens the lobby while the game is running came back from it, so they return with a button. Members who joined after the start wait for the next session or get a button to join, after which they count down like everyone else.
 - After a session, the lobby is open again and the ready status is reset. It shows the result of its last session until the next one starts. Results are kept for good.
 - Starting again while the game is starting or running returns the same session.
 - A lobby without any change for 2 hours is closed, but never while a game is running.
@@ -740,7 +742,7 @@ The limits are configuration under `gamehub.lobby`, `gamehub.session` and `gameh
 
 **Locks:** Every change of a lobby or a session locks its row first. Whoever needs several locks takes them in this order, so that no two requests wait for each other:
 
-1. Players in the order of their IDs: one to join, to delete the account or to be removed by the host, and all members to start a game
+1. Players in the order of their IDs: one to join a lobby or a running game, to delete the account or to be removed by the host, and all members to start a game
 2. Sessions in the order of their IDs
 3. Lobbies in the order of their IDs
 

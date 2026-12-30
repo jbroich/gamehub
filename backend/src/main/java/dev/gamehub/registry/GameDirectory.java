@@ -141,7 +141,8 @@ public class GameDirectory {
                 version.getVersion(),
                 version.getMinPlayers(),
                 version.getMaxPlayers(),
-                Duration.ofMinutes(version.getMaxDurationMinutes()));
+                Duration.ofMinutes(version.getMaxDurationMinutes()),
+                version.allowsLateJoin());
     }
 
     private GameSummary describeGame(Game game) {

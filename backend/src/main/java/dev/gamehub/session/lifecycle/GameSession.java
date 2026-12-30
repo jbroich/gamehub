@@ -77,7 +77,7 @@ public class GameSession {
     /** When the instance was gone for good. Separate from the status, so that cleaning up never changes a result. */
     private Instant resourcesReleasedAt;
 
-    /** By their player ID, the only one the game knows. Fixed from the start. */
+    /** By their player ID, the only one the game knows. Only grows if the game lets players join late. */
     @ElementCollection
     @CollectionTable(schema = "session", name = "session_participant", joinColumns = @JoinColumn(name = "session_id"))
     @MapKeyColumn(name = "player_id")
@@ -142,10 +142,21 @@ public class GameSession {
 
     void complete(Map<String, PlayerResult> resultsByPlayerId, Instant now) {
         requireTransition(
-                status == SessionStatus.RUNNING && resultsByPlayerId.keySet().equals(participants.keySet()),
+                status == SessionStatus.RUNNING
+                        && participants.keySet().containsAll(resultsByPlayerId.keySet())
+                        && resultsByPlayerId.keySet().containsAll(findPlayerIdsThatNeedResult()),
                 "be completed with this result");
         end(SessionStatus.COMPLETED, now);
-        participants.forEach((playerId, participant) -> participant.recordResult(resultsByPlayerId.get(playerId)));
+        resultsByPlayerId.forEach(
+                (playerId, result) -> participants.get(playerId).recordResult(result));
+    }
+
+    /** Everybody else may be missing in the result, see {@link Participant#needsResult}. */
+    public Set<String> findPlayerIdsThatNeedResult() {
+        return participants.entrySet().stream()
+                .filter(participant -> participant.getValue().needsResult())
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
     }
 
     /** The players are done. Their rounds are stored on their own, if the game has any. */
@@ -166,6 +177,12 @@ public class GameSession {
 
     void recordHeartbeat(Instant now) {
         lastHeartbeatAt = now;
+    }
+
+    /** The caller knows that the game allows it and that there is a free place. */
+    void addLateParticipant(UUID userId, String displayName) {
+        requireTransition(!isEnded(), "take in another player");
+        participants.put(PlayerId.generate(), Participant.createLate(userId, displayName));
     }
 
     /** Remembers when a participant entered the game for the first time. */
@@ -209,6 +226,7 @@ public class GameSession {
             return Optional.of(new GameResult.Ended());
         }
         return Optional.of(new GameResult.Completed(participants.entrySet().stream()
+                .filter(participant -> participant.getValue().hasResult())
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, participant -> participant.getValue().getResult()))));
     }

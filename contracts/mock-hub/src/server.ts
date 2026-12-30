@@ -129,8 +129,11 @@ export function createMockHub(options: MockHubOptions) {
       return control(pathname.slice("/control/".length), request);
     }
     const link = /^\/play\/(\d+)$/.exec(pathname);
-    const player = session.players[Number(link?.[1]) - 1];
-    if (request.method === "GET" && player) {
+    const player =
+      request.method === "GET" && link
+        ? session.findPlayer(Number(link[1]))
+        : undefined;
+    if (player) {
       visited = true;
       try {
         await options.check?.ready;
@@ -160,6 +163,7 @@ export function createMockHub(options: MockHubOptions) {
         host: player.host,
         joined: session.hasJoined(player),
       })),
+      nextLatePlayer: session.nextLatePlayerName,
       rounds: session.rounds,
       result: session.result,
       violations: session.violations,

@@ -35,6 +35,7 @@ export function VersionFacts({
       term: texts.maxDuration,
       content: texts.minutes(version.maxDurationMinutes),
     },
+    { term: texts.lateJoin, content: texts.yesOrNo(version.lateJoin) },
     { term: texts.port, content: version.port },
     {
       term: texts.healthEndpoint,

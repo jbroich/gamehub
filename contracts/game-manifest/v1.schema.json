@@ -95,6 +95,10 @@
       "minimum": 1,
       "maximum": 240
     },
+    "lateJoin": {
+      "description": "Optional, false by default. Whether players can still join while a session is starting or running, up to maxPlayers. The game learns about them when they redeem their one-time code.",
+      "type": "boolean"
+    },
     "achievements": {
       "description": "Optional. What players can achieve in this game, shown in this order. The game reports them together with the result.",
       "type": "array",

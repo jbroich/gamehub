@@ -244,6 +244,8 @@ class SimultaneousSessionRequestsTest extends SessionTest {
     @Test
     void nothingBlocksEachOther() {
         var game = publishGame(8);
+        approveVersionWithLateJoin("2.0.0", 8);
+        var tom = registerPlayer("tom");
         for (var round = 0; round < ROUNDS; round++) {
             var leaver = registerPlayer("leaver");
             var lea = registerPlayer("lea");
@@ -255,7 +257,9 @@ class SimultaneousSessionRequestsTest extends SessionTest {
             var sessionId = startRunningGame(mia, lobby);
             var instance = connectInstance(sessionId);
             var code = requestCode(leaver, sessionId);
+            requestToJoin(tom, getInviteCode(lobby), true);
             var requests = Stream.<Supplier<Page>>of(
+                            () -> tom.callApi("POST", getPath(lobby) + "/join-game", null),
                             () -> requestStart(mia, lobby),
                             () -> requestCancel(mia, sessionId),
                             () -> removeMember(mia, lobby, jonasUserId),

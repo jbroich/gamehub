@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lobbies/{lobbyId}/join-game": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["joinGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lobbies/{lobbyId}/members/me": {
         parameters: {
             query?: never;
@@ -1295,6 +1311,7 @@ export interface components {
             endReason?: "CAPACITY_EXHAUSTED" | "IMAGE_UNAVAILABLE" | "START_TIMEOUT" | "INSTANCE_CRASHED" | "HEARTBEAT_LOST" | "MAX_DURATION_REACHED" | "NOBODY_JOINED" | "CANCELLED_BY_HOST" | "CANCELLED_BY_ADMIN" | "ABORTED_BY_GAME";
             /** Format: uuid */
             id: string;
+            joinable: boolean;
             results: components["schemas"]["ParticipantResult"][];
             /** Format: int32 */
             rounds: number;
@@ -1339,6 +1356,7 @@ export interface components {
             id: string;
             imageDigest: string;
             imageReference: string;
+            lateJoin: boolean;
             /** Format: int32 */
             maxDurationMinutes: number;
             /** Format: int32 */
@@ -2191,6 +2209,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LobbyDetails"];
                 };
+            };
+        };
+    };
+    joinGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
