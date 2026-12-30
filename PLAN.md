@@ -473,6 +473,13 @@ From the first feedback of players on the new design.
 - [x] The start page shows the robot that the player wears, as a model that can be turned. All eleven robots of the workshop have one, and a new robot without a model does not compile.
 - [x] The workshop shows whole robots instead of cutting them off below the eyes.
 
+### 9.13 Login first (S), after 9.11
+
+- [x] Whoever opens the hub without a login gets to the login right away and sees nothing of the hub before. Afterwards, links to a game or a lobby lead there.
+- [x] Without a login, the hub gives out neither the catalog nor images. A test proves it.
+- [x] Invitations and new passwords still work without a login. A failed login never leads into a loop.
+- [x] Search engines are told not to list the hub.
+
 ## Progress
 
 | Phase    | Status                                                                                                                                                                                                                                                       |

@@ -49,7 +49,7 @@ class GameApiPortTest extends SessionTest {
         var instance = connectInstance(startRunningGame());
         var visitor = new GameInstance(getGameApiPort(), null);
         // All of these answer on the public port.
-        assertThat(openBrowser().callApi("/api/v1/games").status()).isEqualTo(200);
+        assertThat(mia.callApi("/api/v1/games").status()).isEqualTo(200);
         assertThat(openBrowser().callApi("/actuator/health").status()).isEqualTo(200);
         assertThat(openBrowser().callApi("/lobby").status()).isEqualTo(200);
         assertThat(openBrowser().callApi("/oauth2/authorization/keycloak").status())

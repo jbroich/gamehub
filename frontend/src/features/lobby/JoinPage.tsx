@@ -64,7 +64,7 @@ function JoinRightAway({
   }, [login.state, lobbyEntry]);
 
   return (
-    <RequireLogin explanation={texts.logInToJoin}>
+    <RequireLogin>
       {() =>
         hasAnswer ? (
           <JoinAnswer lobbyEntry={lobbyEntry} />

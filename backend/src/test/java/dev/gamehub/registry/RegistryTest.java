@@ -133,9 +133,9 @@ public abstract class RegistryTest extends HubTest {
         throw new AssertionError("The developer has no game " + slug);
     }
 
-    /** The version visitors would play, or an empty text if the game is not in the catalog. */
+    /** The version players would play, or an empty text if the game is not in the catalog. */
     protected String findPlayableVersion() {
-        var answer = openBrowser().callApi("/api/v1/games/" + slug);
+        var answer = admin.callApi("/api/v1/games/" + slug);
         return answer.status() == 404 ? "" : answer.parseJson().path("version").asString();
     }
 }

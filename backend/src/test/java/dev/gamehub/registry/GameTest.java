@@ -62,8 +62,7 @@ class GameTest extends RegistryTest {
         assertThat(changeDescription(developer, "  Now with\nmore <b>fun</b> ").status())
                 .isEqualTo(204);
 
-        assertThat(openBrowser()
-                        .callApi("/api/v1/games/" + slug)
+        assertThat(admin.callApi("/api/v1/games/" + slug)
                         .parseJson()
                         .path("description")
                         .asString())
@@ -78,18 +77,17 @@ class GameTest extends RegistryTest {
         createGame();
         approveVersion("1.0.0");
         var imageAddress = "/api/v1/games/" + slug + "/image";
-        assertThat(openBrowser().callApi(imageAddress).status()).isEqualTo(404);
+        assertThat(admin.callApi(imageAddress).status()).isEqualTo(404);
 
         for (var image :
                 Map.of("image/png", PNG, "image/jpeg", JPEG, "image/webp", WEBP).entrySet()) {
             assertThat(uploadImage(image.getValue(), "image/png").status()).isEqualTo(204);
-            var download = openBrowser().callApi(imageAddress);
+            var download = admin.callApi(imageAddress);
             assertThat(download.response().headers().firstValue("Content-Type")).contains(image.getKey());
             assertThat(download.response().headers().firstValue("X-Content-Type-Options"))
                     .contains("nosniff");
         }
-        assertThat(openBrowser()
-                        .callApi("/api/v1/games/" + slug)
+        assertThat(admin.callApi("/api/v1/games/" + slug)
                         .parseJson()
                         .path("hasImage")
                         .asBoolean())
@@ -121,7 +119,6 @@ class GameTest extends RegistryTest {
 
         assertThat(developer.callApi(imageAddress).status()).isEqualTo(200);
         assertThat(admin.callApi(imageAddress).status()).isEqualTo(200);
-        assertThat(openBrowser().callApi(imageAddress).status()).isEqualTo(404);
         assertThat(openBrowser().login("mia").callApi(imageAddress).status()).isEqualTo(404);
     }
 
@@ -132,7 +129,7 @@ class GameTest extends RegistryTest {
         submitVersion("1.1.0");
         developer.callApi("PATCH", "/api/v1/me", toJson(Map.of("displayName", "Dana the Developer")));
 
-        var gameInCatalog = openBrowser().callApi("/api/v1/games/" + slug).parseJson();
+        var gameInCatalog = admin.callApi("/api/v1/games/" + slug).parseJson();
         assertThat(gameInCatalog.path("developerName").asString()).isEqualTo("Dana the Developer");
         assertThat(findOwnGame().path("developerName").asString()).isEqualTo("Dana the Developer");
         assertThat(admin.callApi("/api/v1/admin/versions?status=SUBMITTED")
@@ -144,11 +141,11 @@ class GameTest extends RegistryTest {
     }
 
     @Test
-    void theCatalogIsPublicAndSortedByName() {
+    void theCatalogIsSortedByName() {
         createGame();
         approveVersion("1.0.0");
 
-        var catalog = openBrowser().callApi("/api/v1/games").parseJson();
+        var catalog = admin.callApi("/api/v1/games").parseJson();
 
         var names =
                 catalog.valueStream().map(game -> game.path("name").asString()).toList();

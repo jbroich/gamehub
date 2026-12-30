@@ -7,22 +7,18 @@ import {
   type CatalogGame,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
-import { useLogin } from "../../login/LoginProvider";
-import { useLoginUrl } from "../../login/useLoginUrl";
 import { GameImage } from "../../ui/GameImage";
 import { Icon } from "../../ui/Icon";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { Ranks } from "../leaderboard/Ranks";
 import { OpenLobbyButton } from "../lobby/OpenLobbyButton";
-import { lobbyTexts } from "../lobby/texts";
 import "./catalog.css";
 import { catalogTexts } from "./texts";
 
 export function GamePage() {
   const { slug = "" } = useParams();
   const texts = useTexts(catalogTexts);
-  const { login } = useLogin();
   const loadGame = useCallback(() => getCatalogGame(slug), [slug]);
   const { loading, reload } = useLoading(loadGame);
   return (
@@ -35,7 +31,7 @@ export function GamePage() {
         {(game) => (
           <>
             <GameInformation game={game} />
-            {login.state === "LOGGED_IN" && <TopThree gameSlug={game.slug} />}
+            <TopThree gameSlug={game.slug} />
           </>
         )}
       </LoadedContent>
@@ -45,9 +41,6 @@ export function GamePage() {
 
 function GameInformation({ game }: { game: CatalogGame }) {
   const texts = useTexts(catalogTexts);
-  const lobby = useTexts(lobbyTexts);
-  const { login } = useLogin();
-  const loginUrl = useLoginUrl();
   return (
     <article className="game">
       <GameImage slug={game.slug} name={game.name} hasImage={game.hasImage} />
@@ -66,12 +59,7 @@ function GameInformation({ game }: { game: CatalogGame }) {
         <p className={game.description ? "description" : "muted"}>
           {game.description || texts.noDescription}
         </p>
-        {login.state === "LOGGED_IN" && <OpenLobbyButton game={game} />}
-        {login.state === "LOGGED_OUT" && (
-          <a className="button primary" href={loginUrl}>
-            {lobby.logInToCreate}
-          </a>
-        )}
+        <OpenLobbyButton game={game} />
       </div>
     </article>
   );

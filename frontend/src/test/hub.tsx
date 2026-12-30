@@ -107,10 +107,12 @@ export function startHub({
 export function openPage(path: string, { isStrict = false } = {}) {
   window.history.replaceState(null, "", path);
   const leaveTo = vi.fn();
-  const { unmount } = render(<App leaveTo={leaveTo} />, {
-    reactStrictMode: isStrict,
-  });
-  return { leaveTo, closePage: unmount };
+  const replacePage = vi.fn();
+  const { unmount } = render(
+    <App leaveTo={leaveTo} replacePage={replacePage} />,
+    { reactStrictMode: isStrict },
+  );
+  return { leaveTo, replacePage, closePage: unmount };
 }
 
 export const getButton = (name: string) => screen.getByRole("button", { name });

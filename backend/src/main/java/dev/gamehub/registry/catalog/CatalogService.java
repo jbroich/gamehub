@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The games everyone can see: approved and not disabled. */
+/** The games every player can see: approved and not disabled. */
 @Service
 class CatalogService {
 
@@ -78,11 +78,10 @@ class CatalogService {
         return imageRepository.findByGameId(game.getId()).orElseThrow(GameProblems::createGameNotFound);
     }
 
-    /** @param keycloakSubject null for visitors who are not logged in */
     record Viewer(String keycloakSubject, boolean isAdmin) {}
 
     private boolean isDeveloperOf(Game game, Viewer viewer) {
-        return viewer.keycloakSubject() != null && game.isOwnedBy(userDirectory.getUserId(viewer.keycloakSubject()));
+        return game.isOwnedBy(userDirectory.getUserId(viewer.keycloakSubject()));
     }
 
     private List<CatalogGame> describeGames(List<Game> games) {

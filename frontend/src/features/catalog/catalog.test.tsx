@@ -24,7 +24,7 @@ const quiz: CatalogGame = {
 };
 
 function startHubWith(...games: CatalogGame[]) {
-  const hub = startHub({ isLoggedIn: false });
+  const hub = startHub();
   hub.answers["GET /games"] = () => Response.json(games);
   for (const game of games) {
     hub.answers[`GET /games/${game.slug}`] = () => Response.json(game);
