@@ -494,6 +494,14 @@ From the first feedback of players on the new design.
 - [x] Whoever is alone in a forgotten lobby gets into another one without a question.
 - [x] As long as somebody else is there or a game is running, the hub still asks, and says which lobby it means.
 
+### 9.15 The same address for every session (S), after 9.11
+
+- [x] A game has the same address in every session, so that browsers ask for the microphone once per game and games keep their settings.
+- [x] Sessions of the same game that run at the same time have different addresses, also if they start in the same moment.
+- [x] An address is only used again once the earlier instance is gone.
+- [x] Sessions that are running during the update keep their address.
+- [ ] A browser does not ask again in the next session on the server.
+
 ## Progress
 
 | Phase    | Status                                                                                                                                                                                                                                                                                                                            |
@@ -508,4 +516,4 @@ From the first feedback of players on the new design.
 | 6        | In progress: everything done except for 6.3                                                                                                                                                                                                                                                                                       |
 | 7        | Done                                                                                                                                                                                                                                                                                                                              |
 | 8        | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5                                                                                                                                                                                                |
-| 9        | In progress: everything done except for a real game in 9.12 on the server. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
+| 9        | In progress: everything done except for a real game in 9.12 and the microphone in 9.15 on the server. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |

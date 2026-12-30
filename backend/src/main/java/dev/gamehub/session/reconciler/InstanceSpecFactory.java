@@ -48,7 +48,7 @@ class InstanceSpecFactory {
     InstanceSpec createSpec(UUID sessionId) {
         var session = sessionRepository.findById(sessionId).orElseThrow();
         var requirements = gameDirectory.getInstanceRequirements(session.getGameVersionId());
-        var publicAddress = sessionProperties.createInstanceAddress(sessionId);
+        var publicAddress = sessionProperties.createInstanceAddress(session.getAddressName());
         var latestRemoval = session.getDeadlineAt().plus(properties.resultGracePeriod());
         return new InstanceSpec(
                 new SessionId(sessionId),

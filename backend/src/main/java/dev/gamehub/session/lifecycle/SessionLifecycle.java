@@ -53,14 +53,25 @@ public class SessionLifecycle {
         var now = clock.instant();
         // Fixed from the start, because games learn it before they are ready. That is why it includes the start.
         var deadline = now.plus(properties.startLimit()).plus(version.maxDuration());
+        var displayNamesByUserId = userDirectory.findDisplayNames(userIds);
+        // Last, because sessions of the same game wait for each other from here on.
+        var addressName = chooseAddressName(version);
         return sessionRepository.save(new GameSession(
-                lobbyId,
-                version.gameId(),
-                version.id(),
-                hostUserId,
-                userDirectory.findDisplayNames(userIds),
-                now,
-                deadline));
+                lobbyId, version.gameId(), version.id(), addressName, hostUserId, displayNamesByUserId, now, deadline));
+    }
+
+    /**
+     * The lowest free one, so that players come back to addresses their browser knows, see ADR 038. No ID of a game
+     * contains two hyphens in a row, so a number never leads to the address of another game.
+     */
+    private String chooseAddressName(GameVersionSummary version) {
+        sessionRepository.lockAddresses(version.gameId());
+        var takenAddressNames = sessionRepository.findTakenAddressNames(version.gameId());
+        var addressName = version.slug();
+        for (var number = 2; takenAddressNames.contains(addressName); number++) {
+            addressName = version.slug() + "--" + number;
+        }
+        return addressName;
     }
 
     /** The instance is ready, players can enter. */

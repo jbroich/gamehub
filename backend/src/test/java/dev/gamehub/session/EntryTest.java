@@ -40,8 +40,7 @@ class EntryTest extends SessionTest {
         assertThat(answer.status()).isEqualTo(200);
         // 256 bits need 43 characters.
         assertThat(answer.parseJson().path("address").asString())
-                .matches("http://gs-" + sessionId.replace("-", "")
-                        + "\\.play\\.localhost:8088/#gamehub_ticket=[A-Za-z0-9_-]{43}");
+                .matches("http://" + slug + "\\.play\\.localhost:8088/#gamehub_ticket=[A-Za-z0-9_-]{43}");
         assertThat(answer.response().headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(cacheControl -> assertThat(cacheControl).contains("no-store"));
     }

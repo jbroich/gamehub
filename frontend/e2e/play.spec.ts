@@ -47,11 +47,14 @@ async function isGamePublished(page: Page): Promise<boolean> {
   return answer.ok();
 }
 
+/** With a number if another session of the game is still there. */
+const gameAddress = new RegExp(
+  `^http://${game.id}(--\\d+)?\\.play\\.localhost:8088/`,
+);
+
 /** In the game, which has an address and a page of its own. */
 const isInGame = (page: Page) =>
-  expect(page).toHaveURL(/^http:\/\/gs-[0-9a-f]{32}\.play\.localhost:8088\//, {
-    timeout: 200_000,
-  });
+  expect(page).toHaveURL(gameAddress, { timeout: 200_000 });
 
 /** Answers every question right away, no matter whether it is correct. */
 async function answerUntilTheEnd(page: Page, answerNumber: number) {

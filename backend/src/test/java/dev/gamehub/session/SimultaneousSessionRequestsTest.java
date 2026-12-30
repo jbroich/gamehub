@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -53,6 +54,44 @@ class SimultaneousSessionRequestsTest extends SessionTest {
             assertThat(count("game_session", "lobby_id", getId(lobby))).isEqualTo(round);
             requestCancel(mia, getId(getSession(mia, lobby)));
         }
+    }
+
+    /** Otherwise, players would end up in the game of somebody else. */
+    @Test
+    void sessionsThatStartTogetherHaveDifferentAddresses() {
+        var game = publishGame(8);
+        var hosts = Stream.of("lea", "tom", "ben").map(this::registerPlayer).toList();
+        var guests = Stream.of("ida", "max", "eva").map(this::registerPlayer).toList();
+        var lobbies = hosts.stream()
+                .map(host -> requestLobby(host, game, true).parseJson())
+                .toList();
+        for (var index = 0; index < guests.size(); index++) joinLobby(guests.get(index), lobbies.get(index));
+
+        for (var round = 0; round < ROUNDS; round++) {
+            for (var index = 0; index < guests.size(); index++) getReady(lobbies.get(index), guests.get(index));
+
+            var statuses = sendTogether(IntStream.range(0, hosts.size())
+                    .<Supplier<Page>>mapToObj(index -> () -> requestStart(hosts.get(index), lobbies.get(index)))
+                    .toList());
+
+            assertThat(statuses).containsOnly(202);
+            assertThat(findTakenAddressNames(game))
+                    .as("the lowest numbers, because players know these addresses already")
+                    .containsExactlyInAnyOrder(game, game + "--2", game + "--3");
+            for (var index = 0; index < hosts.size(); index++) {
+                requestCancel(hosts.get(index), getId(getSession(hosts.get(index), lobbies.get(index))));
+            }
+            // Nothing cleans up here, because there are no instances.
+            jdbc.sql("""
+                            update session.game_session set resources_released_at = ended_at
+                            where address_name like :names""").param("names", game + "%").update();
+        }
+    }
+
+    private List<String> findTakenAddressNames(String game) {
+        return jdbc.sql("""
+                        select address_name from session.game_session
+                        where address_name like :names and resources_released_at is null""").param("names", game + "%").query(String.class).list();
     }
 
     @Test

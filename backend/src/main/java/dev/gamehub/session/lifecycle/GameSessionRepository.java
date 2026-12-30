@@ -3,6 +3,7 @@ package dev.gamehub.session.lifecycle;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -45,6 +46,20 @@ public interface GameSessionRepository extends Repository<GameSession, UUID> {
             select session.id from GameSession session
             where session.resourcesReleasedAt is null order by session.createdAt""")
     List<UUID> findIdsWithResources();
+
+    /**
+     * Lets sessions of the same game choose their address one after the other, until the end of the transaction. The
+     * lock is only a number that PostgreSQL remembers, because the row of the game belongs to another module.
+     */
+    @Query(nativeQuery = true, value = """
+            select 1 from pg_advisory_xact_lock(hashtextextended(cast(:gameId as text), 0))""")
+    int lockAddresses(UUID gameId);
+
+    /** Those of ended sessions as well, as long as their instance may still be there. */
+    @Query("""
+            select session.addressName from GameSession session
+            where session.gameId = :gameId and session.resourcesReleasedAt is null""")
+    Set<String> findTakenAddressNames(UUID gameId);
 
     /** Locks every session the user took part in, always in the same order. */
     @Query(nativeQuery = true, value = """

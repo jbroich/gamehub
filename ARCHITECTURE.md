@@ -58,6 +58,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 035 | Games may let players join a running session, and learn about them when they enter | Letting everybody into every game: existing games refuse players they do not know |
 | 036 | Nothing is visible without a login, except for the forms for an invitation and a new password | Hiding the catalog only in the frontend: everything could still be loaded |
 | 037 | Whoever joins another lobby leaves one that everybody else has left without being asked | Leaving as soon as the page is closed: reloading or a short interruption would throw players out |
+| 038 | Sessions of a game take turns with the same few addresses | An address per session: browsers ask for the microphone in every session and forget the settings of the game |
 
 ## 2. Overview
 
@@ -82,7 +83,7 @@ flowchart LR
     end
     B -->|hub.example.com| T
     B -->|auth.example.com| T
-    B -->|gs-ID.play.example.com| T
+    B -->|sample-game.play.example.com| T
     T --> H
     T --> K
     T --> G1
@@ -99,7 +100,7 @@ flowchart LR
 |---|---|
 | `hub.example.com` | Frontend, REST API and WebSocket |
 | `auth.example.com` | Keycloak, shared by all projects, realm `gamehub`. Only the pages for players, the administration needs an SSH tunnel |
-| `gs-<sessionId>.play.example.com` | One game instance per session |
+| `<game>.play.example.com` | A game. Sessions of the same game that run at the same time have a number: `<game>--2` (ADR 038) |
 
 `example.com` is a placeholder, all addresses are configurable. `*.play.example.com` needs a wildcard DNS record and a wildcard certificate. cert-manager issues it through DNS-01. It is Traefik's default certificate, so games never get access to the private key. Whoever opens the hub without HTTPS is sent to the encrypted address.
 
@@ -302,7 +303,7 @@ A process in the `session` module compares desired and actual state every two se
 
 Idempotency:
 
-- **Start:** A unique partial index allows only one active session per lobby. A second start returns the existing one.
+- **Start:** A unique partial index allows only one active session per lobby. A second start returns the existing one. Another one makes sure that no two instances share an address.
 - **Create:** Resource names are derived from the session ID (`gs-<uuid without hyphens>`). "Already exists" counts as success.
 - **Delete:** "Not found" counts as success.
 
@@ -584,8 +585,8 @@ Unique: (`game_id`, `version`)
 A closed lobby keeps neither members nor removed players. Together with leaving, this is how all references disappear when an account is deleted.
 
 **`session.game_session`**
-`id`, `lobby_id`, `game_id`, `game_version_id`, `status`, `end_reason`, `abort_reason` (text of the game for the players), `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
-Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`
+`id`, `lobby_id`, `game_id`, `game_version_id`, `address_name` (its part of the public address), `status`, `end_reason`, `abort_reason` (text of the game for the players), `created_at`, `started_at`, `last_heartbeat_at`, `deadline_at`, `ended_at`, `resources_released_at`
+Unique: `lobby_id`, where `status` is `STARTING` or `RUNNING`, and `address_name`, where `resources_released_at` is empty
 
 **`session.session_participant`**
 `session_id`, `player_id` (random, new for every session), `user_id` and `display_name` (as it was at the start, both empty once the account was deleted), `host`, `access_revoked`, `joined_late` (after the start), `joined_at`, `placement`, `score`, `finished`, `achievements` (IDs as the game reported them)
@@ -764,13 +765,13 @@ public interface GameInstanceOrchestrator {
 |---|---|---|
 | Technology | Fabric8 | Docker Engine API through docker-java |
 | Routing | Ingress | Container labels for Traefik |
-| Address | `https://gs-<id>.play.example.com` | `http://gs-<id>.play.localhost:8088` |
+| Address | `https://<game>.play.example.com` | `http://<game>.play.localhost:8088` |
 | Route to the hub | Service, port 8081 | `host.docker.internal:8081` |
 | Tests | K3s in Testcontainers | Docker in CI |
 
 `listInstances` reports each instance as incomplete, starting, ready, ended or without an available image. Ready means that players can reach it under its public address. `ensureStarted` refuses with `CAPACITY_EXHAUSTED` or `IMAGE_UNAVAILABLE` if trying again would not help.
 
-The address is configuration with a placeholder for the ID (`gamehub.session.instance-address`).
+The address is configuration with a placeholder for the name (`gamehub.session.instance-address`). The name is the ID of the game, with a number if that address is taken. It belongs to a session from its start until its instance is gone, and later sessions of the game use it again (ADR 038).
 
 Both adapters pass the same test suite, which knows nothing about either of them (`OrchestratorTest`).
 
