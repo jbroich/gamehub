@@ -147,6 +147,36 @@ test("two players meet, play a game and see the result in their lobby", async ({
   }
 });
 
+test("every page is as wide as a phone and not wider", async ({ browser }) => {
+  const mia = await logIn(browser, "mia");
+  if (!(await isGamePublished(mia))) await publishGame(browser);
+  await mia.setViewportSize({ width: 360, height: 740 });
+
+  for (const address of [
+    "/",
+    `/games/${game.id}`,
+    "/lobby",
+    "/lobby/new",
+    "/leaderboard",
+    "/achievements",
+    "/shop",
+    "/profile",
+  ]) {
+    await mia.goto(address);
+    // Everything is loaded, because only the content makes a page too wide.
+    await mia.waitForLoadState("networkidle");
+    if (address === "/") {
+      await expect(mia.getByRole("heading", { name: game.name })).toBeVisible();
+    }
+    expect
+      .soft(
+        await mia.evaluate(() => document.documentElement.scrollWidth),
+        address,
+      )
+      .toBe(360);
+  }
+});
+
 test("an admin invites a friend, who creates an account and logs in", async ({
   browser,
 }) => {
