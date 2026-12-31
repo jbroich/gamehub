@@ -124,6 +124,60 @@
         "required" : [ "createdAt", "deadlineAt", "gameName", "gameSlug", "id", "playerNames", "status" ],
         "type" : "object"
       },
+      "ArcadeDetails" : {
+        "properties" : {
+          "elsewhere" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OnlinePlayer"
+            },
+            "type" : "array"
+          },
+          "visible" : {
+            "type" : "boolean"
+          },
+          "visitors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ArcadeVisitor"
+            },
+            "type" : "array"
+          },
+          "walkingSpeed" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "elsewhere", "visible", "visitors", "walkingSpeed" ],
+        "type" : "object"
+      },
+      "ArcadeVisitor" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "targetX" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "targetZ" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "x" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "z" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "displayName", "targetX", "targetZ", "userId", "x", "z" ],
+        "type" : "object"
+      },
       "AutomaticUpdatesChange" : {
         "properties" : {
           "enabled" : {
@@ -677,6 +731,41 @@
           }
         },
         "required" : [ "authSecret", "endpoint", "publicKey" ],
+        "type" : "object"
+      },
+      "NewWalk" : {
+        "properties" : {
+          "targetX" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "targetZ" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "x" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "z" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "targetX", "targetZ", "x", "z" ],
+        "type" : "object"
+      },
+      "OnlinePlayer" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "userId" ],
         "type" : "object"
       },
       "OnlineVisibility" : {
@@ -1523,6 +1612,45 @@
           }
         },
         "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/arcade" : {
+      "get" : {
+        "operationId" : "getArcade",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArcadeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "arcade-controller" ]
+      }
+    },
+    "/api/v1/arcade/visitors/me/walk" : {
+      "put" : {
+        "operationId" : "startWalk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewWalk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "arcade-controller" ]
       }
     },
     "/api/v1/developer/games" : {

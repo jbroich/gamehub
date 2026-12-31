@@ -32,6 +32,7 @@ class PlayerAudiences {
 
     private final GameCallService gameCallService;
     private final OnlinePlayers onlinePlayers;
+    private final ArcadeAudience arcadeAudience;
     private final JsonMapper jsonMapper;
 
     /** For the same reason as in {@link LobbyAudiences}. */
@@ -39,9 +40,14 @@ class PlayerAudiences {
 
     private final Map<UUID, Audience> audiencesByUserId = new ConcurrentHashMap<>();
 
-    PlayerAudiences(GameCallService gameCallService, OnlinePlayers onlinePlayers, JsonMapper jsonMapper) {
+    PlayerAudiences(
+            GameCallService gameCallService,
+            OnlinePlayers onlinePlayers,
+            ArcadeAudience arcadeAudience,
+            JsonMapper jsonMapper) {
         this.gameCallService = gameCallService;
         this.onlinePlayers = onlinePlayers;
+        this.arcadeAudience = arcadeAudience;
         this.jsonMapper = jsonMapper;
     }
 
@@ -59,6 +65,7 @@ class PlayerAudiences {
     void addConnection(LiveConnection connection) {
         var userId = connection.getUserId();
         onlinePlayers.addConnection(userId);
+        arcadeAudience.refreshPlayers();
         audiencesByUserId.compute(userId, (id, existingAudience) -> {
             var audience = existingAudience != null
                     ? existingAudience
@@ -73,6 +80,7 @@ class PlayerAudiences {
     void removeConnection(LiveConnection connection) {
         var userId = connection.getUserId();
         onlinePlayers.removeConnection(userId);
+        arcadeAudience.refreshPlayersLater();
         audiencesByUserId.computeIfPresent(userId, (id, audience) -> {
             audience.connections().remove(connection);
             return audience.connections().isEmpty() ? null : audience;

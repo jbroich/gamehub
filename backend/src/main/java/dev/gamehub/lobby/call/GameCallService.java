@@ -213,6 +213,7 @@ public class GameCallService {
         var userId = userDirectory.getUserId(keycloakSubject);
         if (visible) invisiblePlayerRepository.show(userId);
         else invisiblePlayerRepository.hide(userId);
+        eventPublisher.publishEvent(new OnlineVisibilityChanged());
     }
 
     /** Within the transaction that deletes the account. */
