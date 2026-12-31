@@ -516,7 +516,9 @@ Requested by the project owner, so that the 3D robots get a purpose. See ADR 039
 - [x] Whoever is online but not in the arcade is visible there as well, and recognizable as somebody who is elsewhere. Whoever hides that they are online is not.
 - [x] A large monitor shows the games. In front of it, players find one out of hundreds, open a lobby or join one that is open, without any change for a new game.
 - [x] Lobbies that anybody can join are portals in the hall that players walk to.
-- [x] It looks like it belongs to the robots, with a skyline, a reflecting floor and light that glows. Slower devices get a simpler picture.
+- [x] It looks like it belongs to the robots: a playground in the evening sky with real shadows. Slower devices get a simpler picture.
+- [x] The robots are fast and funny: they jump with a jet, also a second time in the air, wave, dance and laugh, move their arms and change their faces. Others see it.
+- [ ] Music plays, and can be turned off. The player is ready, and the file is still missing.
 - [x] The start page stays as it is, and both lead to each other.
 - [x] Without 3D, with a screen reader and from 360 pixels, all games, open lobbies and people can still be found.
 - [ ] It runs smoothly on a real phone.
@@ -535,4 +537,4 @@ Requested by the project owner, so that the 3D robots get a purpose. See ADR 039
 | 6        | In progress: everything done except for 6.3                                                                                                                                                                                                                                                                                                                                        |
 | 7        | Done                                                                                                                                                                                                                                                                                                                                                                               |
 | 8        | In progress: everything done except for the test of 8.3 on real phones, the quiz in 8.4 and a private package on the server in 8.5                                                                                                                                                                                                                                                 |
-| 9        | In progress: everything done except for a real game in 9.12, the microphone in 9.15 on the server and a real phone in 9.17. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |
+| 9        | In progress: everything done except for a real game in 9.12, the microphone in 9.15 on the server, and a real phone and the music in 9.17. Implemented 9.1 to 9.8 in eight review branches. Verified both local Playwright flows, the frontend checks and focused backend tests. Full backend verification runs in CI because Docker Desktop could not reach the temporary test registry locally. |

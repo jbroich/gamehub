@@ -676,6 +676,7 @@ The user interface is available in German and English. It translates errors by t
 | `GET, PUT /me/online-visibility` | Whether others see that the player is online | logged in |
 | `GET /arcade` | Who is in the arcade and where, and who is online elsewhere | logged in |
 | `PUT /arcade/visitors/me/walk` | Walk from the current place straight to another one | whoever has the arcade open |
+| `POST /arcade/visitors/me/gestures` | Jump, wave, dance or laugh | whoever has the arcade open |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
 | `POST /lobbies/{id}/join-game` | Take part in the active session after its start, if the game allows it | member |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
