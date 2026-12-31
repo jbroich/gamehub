@@ -1,6 +1,8 @@
 # Music of the Arcade
 
-Put one file here, for example `arcade.mp3` (also `.ogg` or `.m4a`). The arcade then plays it in a loop and shows a button that turns it off. Without a file, there is no button.
+The arcade plays the one file in this folder in a loop and shows a button that turns it off. Without a file, there is no button. For other music, replace `arcade.mp3` (also `.ogg` or `.m4a`).
+
+The project owner generated `arcade.mp3` with the prompt below. It has 64 bars at about 116 beats per minute and ends exactly where the next beat would start, so that the loop stays in time.
 
 - About two to three minutes, at most 4 MB (MP3 with 128 to 160 kbit/s)
 - It has to loop: no fade at the beginning or the end

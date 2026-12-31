@@ -65,7 +65,8 @@ export function ArcadeMusic({ musicUrl = ownMusicUrl }: { musicUrl?: string }) {
   if (musicUrl === undefined) return null;
   return (
     <>
-      <audio ref={audio} src={musicUrl} loop preload="auto" />
+      {/* Whoever turned it off should not pay for loading it. */}
+      <audio ref={audio} src={musicUrl} loop preload={isOn ? "auto" : "none"} />
       <button
         type="button"
         className="arcade-action"

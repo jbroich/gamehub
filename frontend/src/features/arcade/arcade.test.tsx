@@ -286,7 +286,9 @@ test("the music stops for good when somebody turns it off", () => {
   unmount();
 
   play.mockClear();
-  openMusic();
+  const { container } = openMusic();
+  // It is a large file, and mobile data costs money.
+  expect(container.querySelector("audio")).toHaveAttribute("preload", "none");
   fireEvent.pointerDown(document.body);
   expect(play).not.toHaveBeenCalled();
   fireEvent.click(getButton("Music"));
