@@ -23,7 +23,7 @@ import {
 
 const fullCircle = [0, 2 * Math.PI] as const;
 
-/** Floats above the clouds, on a hull like that of a ship. */
+/** Floats above the mist, on a hull like that of a ship. */
 export function buildGround(): HallModel {
   const ground = new Construction(0.5);
   const { radius } = floor;
@@ -249,13 +249,13 @@ export function buildStage(): HallModel {
       [stage.x, height / 2 - 0.04, middle],
       [width, height / 2 + 0.03, 0.78],
       graphite,
-      { bevel: 0.07, ...createPlating(1.3, 0.5) },
+      { bevel: 0.07, ...createPlating(1.3) },
     );
     steps.addBlock(
       [stage.x, height - 0.02, middle - 0.02],
       [width - 0.12, 0.025, 0.66],
       porcelain,
-      createPlating(1.6, 0.4),
+      createPlating(1.6),
     );
     steps.addBlock(
       [stage.x, height - 0.1, middle + 0.77],
@@ -401,7 +401,7 @@ export function buildDesk(): HallModel {
       [0.8, 0.9],
     ],
     graphite,
-    { sides: 8, ...createPlating(2, 0.5) },
+    { sides: 8, ...createPlating(2) },
   );
   desk.repeatAround(
     4,
@@ -552,7 +552,7 @@ export function buildPedestal(): HallModel {
         [0, 0.98, 2.44],
         [0.72, 0.3, 0.12],
         graphite,
-        createPlating(2.4, 0.5),
+        createPlating(2.4),
       );
       pedestal.addPlate([0, 0.98, 2.6], star, 0.06, gold, metal);
       pedestal.addBlock([0, 1.67, 2.74], [0.8, 0.035, 0.03], signal, lit);
@@ -767,7 +767,7 @@ export function buildLantern(): HallModel {
       [0.2, 0.78],
     ],
     graphite,
-    { sides: 6, ...createPlating(3, 0.5) },
+    { sides: 6, ...createPlating(3) },
   );
   lantern.repeatAround(6, () => lantern.addBolt([0, 0.12, 0.44], 0.05, gold));
   lantern.addBlock([0, 2.1, 0], [0.12, 1.45, 0.14], pearl, {

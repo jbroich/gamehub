@@ -235,7 +235,7 @@ export class ArcadeRenderer extends Graphics {
       context.getExtension("EXT_color_buffer_float") !== null ||
       context.getExtension("EXT_color_buffer_half_float") !== null;
     this.emptyImage = this.storeImage(document.createElement("canvas"));
-    this.sky = new SkyPainter(this, this.hasBrightColors);
+    this.sky = new SkyPainter(this);
   }
 
   storeModel(model: HallModel): StoredModel {
@@ -246,11 +246,6 @@ export class ArcadeRenderer extends Graphics {
       middle,
       radius,
     };
-  }
-
-  /** @param feet where something stands in the clouds */
-  setCloudFeet(feet: readonly Vector[]) {
-    this.sky.setFeet(feet);
   }
 
   /** @param width in real pixels, like the height */

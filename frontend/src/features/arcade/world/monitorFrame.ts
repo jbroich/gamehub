@@ -160,7 +160,7 @@ function addBack(frame: Construction) {
       ),
     ),
     steel,
-    createPlating(0.9, 0.5),
+    createPlating(0.9),
   );
 }
 
@@ -170,7 +170,7 @@ function addTower(frame: Construction, side: -1 | 1) {
   frame.arrange({ at: [x, 0, z + 0.4], heading: -side * 0.42 }, () => {
     frame.addBlock([0, 8.3, -0.5], [1.5, 5.4, 0.7], graphite, {
       bevel: 0.14,
-      ...createPlating(1, 0.5),
+      ...createPlating(1),
     });
     for (const [height, halfHeight] of [
       [5, 1.55],
@@ -396,7 +396,7 @@ function addFoot(frame: Construction, side: -1 | 1) {
   frame.addBlock([side * 5, 0.24, z + 0.1], [1.35, 0.26, 1.4], graphite, {
     top: [0.86, 0.86],
     bevel: 0.08,
-    ...createPlating(1.6, 0.5),
+    ...createPlating(1.6),
   });
   frame.addBlock([side * 5, 0.52, z + 0.1], [0.95, 0.07, 1], gold, metal);
   for (const x of [-1, 1]) {

@@ -120,7 +120,7 @@ void drawWindows(vec2 spot, float blur, inout vec3 color, inout float gloss, ino
   glass += vec3(0.1, 0.22, 0.32) * smoothstep(0.3, 1.0, inside.y) * visible;
   glass = mix(glass, vec3(1.0, 0.8, 0.5), isLit * 0.85);
   color = mix(color * mix(1.0, 0.8 + 0.2 * smoothstep(0.0, 0.12, inside.y), visible), glass, pane);
-  gloss = mix(gloss, 1.1, pane);
+  gloss = mix(gloss, 0.5, pane);
   glow = max(glow, isLit * pane * 0.5);
 }
 `;
@@ -305,7 +305,7 @@ void main() {
   float number = random(cell + 0.37);
   float plate = findPlate(fromEdge);
   vec3 color = mix(vec3(0.5, 0.54, 0.67), vec3(0.67, 0.69, 0.79), number);
-  float gloss = 0.5;
+  float gloss = 0.1;
   vec2 slope = towardsEdge * (1.0 - smoothstep(0.02, 0.1, fromEdge)) * isNear;
   float kind = fract(number * 17.0);
   if (kind > 0.8) {
@@ -343,7 +343,7 @@ void main() {
   color = mix(color, dark, isDark);
   plate = mix(plate, findPlate(1.2 - joint), isDark);
   slope *= 1.0 - isDark;
-  gloss = mix(gloss, 0.75, isDark);
+  gloss = mix(gloss, 0.16, isDark);
   light *= 1.0 - isDark;
   vec3 gilded = vec3(0.95, 0.72, 0.3);
   float isGold = max(isLaneEdge * (1.0 - isWay), isWay * (1.0 - fill(way - 0.1)));
@@ -379,7 +379,7 @@ void main() {
   slope *= 1.0 - isOnStage;
   light = mix(light, vec3(0.3, 0.8, 1.0) * drawLine(fromStage - stage.z * 0.86, 0.04) * 0.8, isOnStage);
   color = mix(color, gilded, isGold);
-  gloss = mix(gloss, 0.95, isGold);
+  gloss = mix(gloss, 0.4, isGold);
   plate = max(plate, isGold);
 
   // Worn a little, and darker where it meets something

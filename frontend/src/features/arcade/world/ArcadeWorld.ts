@@ -21,9 +21,7 @@ import {
   desk,
   findOnMonitor,
   findSpotInReach,
-  floor,
   getSpotFront,
-  keepInHall,
   measureDistance,
   monitor as monitorPlace,
   placeOnStage,
@@ -61,7 +59,16 @@ import { findGameOnPicture, type MonitorGame } from "./MonitorPicture";
 import { Particles } from "./Particles";
 import { RobotMotion } from "./RobotMotion";
 import { SpeedCheck } from "./SpeedCheck";
-import { findFurthestPlace, findNearestTurn, Walker } from "./Walker";
+import {
+  keepOnFloor,
+  lanternPlaces,
+  measureCameraSpace,
+  planterPlaces,
+  statuePlaces,
+  treePlaces,
+} from "./obstacles";
+import { findNearestTurn, Walker } from "./Walker";
+import { findFurthestPlace, findWay } from "./ways";
 
 /** Enough for robots that are only a part of the picture. */
 const robotFineness = 0.5;
@@ -74,24 +81,11 @@ const portalNameHeight = 5.2;
 const furthestName = 34;
 
 const statueSize = 2.5;
-const statuePlaces = [
-  { x: -15.5, z: -28 },
-  { x: 15.5, z: -28 },
-];
 const statueHeight = 1.9;
 
-/** Around the floor, where they hide neither the monitor nor a portal. */
-const treeAngles = [-2.62, -2.02, -1.52, -1.06, 1.06, 1.52, 2.02, 2.62];
-const treeDistance = 23.2;
-const planterAngles = [-2.32, -1.78, -1.28, 1.28, 1.78, 2.32];
-/** At the entrance, where they hide no gate. */
-const lanternPlaces = [
-  { x: -11.8, z: 1.8 },
-  { x: 11.8, z: 1.8 },
-  { x: -6.2, z: 9.4 },
-  { x: 6.2, z: 9.4 },
-];
 const cameraDistance = 7.4;
+/** Closer, the robot would fill the picture. */
+const shortestCameraDistance = 2.2;
 const lookingHeight = 2.35;
 /** The camera comes after the player, which makes the speed visible. */
 const cameraFollowsPerSecond = 9;
@@ -190,6 +184,7 @@ export class ArcadeWorld {
   private view: CameraView | undefined;
   /** Where the camera thinks that the player is. */
   private followedPlace: { x: number; y: number; z: number };
+  private cameraSpace: number = cameraDistance;
   private speedShare = 0;
   /** From 0, behind the player, to 1, in front of the monitor */
   private monitorShare = 0;
@@ -240,17 +235,6 @@ export class ArcadeWorld {
       model,
       placement: createPlacement(position, { heading }),
     });
-    const placeAround = (model: StoredModel, angle: number, distance: number) =>
-      place(
-        model,
-        [
-          floor.x + Math.sin(angle) * distance,
-          0,
-          floor.z - Math.cos(angle) * distance,
-        ],
-        // Towards the middle
-        -angle,
-      );
     const store = (model: Parameters<typeof renderer.storeModel>[0]) =>
       renderer.storeModel(model);
     const pedestal = store(buildPedestal());
@@ -268,11 +252,11 @@ export class ArcadeWorld {
         place(store(buildPortal(index)), [x, 0, z], heading),
       ),
       ...statuePlaces.map(({ x, z }) => place(pedestal, [x, 0, z])),
-      ...treeAngles.map((angle, index) =>
-        placeAround(pick(trees, index), angle, treeDistance),
+      ...treePlaces.map(({ x, z, heading }, index) =>
+        place(pick(trees, index), [x, 0, z], heading),
       ),
-      ...planterAngles.map((angle, index) =>
-        placeAround(pick(planters, index), angle, treeDistance + 0.6),
+      ...planterPlaces.map(({ x, z, heading }, index) =>
+        place(pick(planters, index), [x, 0, z], heading),
       ),
       ...lanternPlaces.map(({ x, z }) => place(lantern, [x, 0, z])),
     ];
@@ -352,13 +336,13 @@ export class ArcadeWorld {
     }
     for (const visitor of visitors) {
       const { userId, x, z, targetX, targetZ } = visitor;
-      const place = keepInHall({ x, z });
+      const place = keepOnFloor({ x, z });
       let actor = this.visitors.get(userId);
       if (!actor) {
         actor = createActor(place, this.wantsLessMotion);
         this.visitors.set(userId, actor);
       }
-      actor.walker.follow(place, keepInHall({ x: targetX, z: targetZ }));
+      actor.walker.follow(place, keepOnFloor({ x: targetX, z: targetZ }));
       this.repeatGesture(actor, visitor.gesture, visitor.gestureCount);
     }
     const ghostIds = new Set(elsewhere.map(({ userId }) => userId));
@@ -436,15 +420,15 @@ export class ArcadeWorld {
   private walkToSpot(spot: Spot) {
     const front = getSpotFront(spot);
     if (!front) return;
-    this.walkTo(keepInHall(front));
+    this.walkAround(front);
     this.chosenSpot = spot;
   }
 
   /** Back to where the player sees the whole hall. */
   leaveSpot() {
     const { x, z } = this.own.place;
-    this.walkTo(
-      keepInHall(this.spot === "MONITOR" ? { x, z: z + 6 } : { x: x * 0.4, z }),
+    this.walkAround(
+      this.spot === "MONITOR" ? { x, z: z + 6 } : { x: x * 0.4, z },
     );
   }
 
@@ -474,12 +458,17 @@ export class ArcadeWorld {
     // Above the horizon is no floor.
     if (direction[1] > -0.01) return;
     const distance = -view.eye[1] / direction[1];
-    this.walkTo(
-      keepInHall({
-        x: view.eye[0] + direction[0] * distance,
-        z: view.eye[2] + direction[2] * distance,
-      }),
-    );
+    this.walkAround({
+      x: view.eye[0] + direction[0] * distance,
+      z: view.eye[2] + direction[2] * distance,
+    });
+  }
+
+  /** To the next place where somebody can stand, and past everything. */
+  private walkAround(target: FloorPlace) {
+    this.chosenSpot = undefined;
+    this.own.walkAlong(findWay(this.own.place, target));
+    this.listener.handleWalk();
   }
 
   private walkTo(target: FloorPlace) {
@@ -557,10 +546,14 @@ export class ArcadeWorld {
     const forward = read("FORWARD") - read("BACK");
     const cosine = Math.cos(this.cameraYaw);
     const sine = Math.sin(this.cameraYaw);
-    const target = findFurthestPlace(this.own.place, {
-      x: right * cosine - forward * sine,
-      z: -right * sine - forward * cosine,
-    });
+    const target = findFurthestPlace(
+      this.own.place,
+      {
+        x: right * cosine - forward * sine,
+        z: -right * sine - forward * cosine,
+      },
+      this.own.wantedHeading,
+    );
     // Only if the direction has changed, not with every step.
     if (measureDistance(target, this.own.target) > 0.05) this.walkTo(target);
   }
@@ -571,7 +564,10 @@ export class ArcadeWorld {
       this.pressedDirections.size > 0
         ? Math.min(seconds, longestStep)
         : seconds;
+    const { target } = this.own;
     this.own.move(ownSeconds, this.walkingSpeed);
+    // The hub learns every part of a way when it begins.
+    if (this.own.target !== target) this.listener.handleWalk();
     for (const { walker } of this.visitors.values()) {
       walker.move(seconds, this.walkingSpeed);
     }
@@ -661,6 +657,19 @@ export class ArcadeWorld {
       y: followedPlace.y + (height - followedPlace.y) * share,
       z: followedPlace.z + (z - followedPlace.z) * share,
     };
+    const space = Math.max(
+      shortestCameraDistance,
+      measureCameraSpace(
+        this.own.place,
+        { x: Math.sin(this.cameraYaw), z: Math.cos(this.cameraYaw) },
+        cameraDistance,
+      ),
+    );
+    // Quickly out of a wall, and slowly back again
+    const hurry = space < this.cameraSpace ? 14 : 3;
+    this.cameraSpace +=
+      (space - this.cameraSpace) *
+      (this.wantsLessMotion ? 1 : 1 - Math.exp(-seconds * hurry));
     this.speedShare +=
       ((this.own.isWalking ? 1 : 0) - this.speedShare) *
       (this.wantsLessMotion ? 0 : 1 - Math.exp(-seconds * 4));
@@ -668,7 +677,7 @@ export class ArcadeWorld {
 
   /** The camera only leaves the player once they are almost there. */
   private isWalkingFar() {
-    return measureDistance(this.own.place, this.own.target) > 3;
+    return measureDistance(this.own.place, this.own.destination) > 3;
   }
 
   private isNarrow() {
@@ -707,11 +716,11 @@ export class ArcadeWorld {
     const halfWidth = halfHeight * aspectRatio;
 
     const { x, y, z } = this.followedPlace;
-    const behind = Math.cos(this.cameraPitch) * cameraDistance;
+    const behind = Math.cos(this.cameraPitch) * this.cameraSpace;
     const playerTarget: Vector = [x, lookingHeight + y, z];
     const playerEye: Vector = [
       x + Math.sin(this.cameraYaw) * behind,
-      lookingHeight + y + Math.sin(this.cameraPitch) * cameraDistance,
+      lookingHeight + y + Math.sin(this.cameraPitch) * this.cameraSpace,
       z + Math.cos(this.cameraYaw) * behind,
     ];
 
@@ -811,7 +820,7 @@ export class ArcadeWorld {
       monitor: this.monitor.describe(),
       marker:
         this.own.isWalking && this.pressedDirections.size === 0
-          ? this.own.target
+          ? this.own.destination
           : undefined,
     });
   }

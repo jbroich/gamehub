@@ -39,8 +39,11 @@ const towerPlaces = [
   { angle: -2.95, distance: 230, kind: 4, size: 1.4 },
 ] as const;
 const districtPlaces = [
-  { angle: -0.46, distance: 66, height: 5, size: 1.1 },
-  { angle: 0.62, distance: 68, height: 9, size: 1.15 },
+  // Above the gates, so that whoever enters sees them
+  { angle: -0.5, distance: 74, height: 19, size: 1.15 },
+  { angle: 0.44, distance: 88, height: 24, size: 1.2 },
+  { angle: -0.8, distance: 62, height: 12, size: 0.8 },
+  { angle: 0.86, distance: 60, height: 14, size: 0.95 },
   { angle: -1.42, distance: 62, height: 2, size: 1 },
   { angle: 1.5, distance: 66, height: 6, size: 1.1 },
   { angle: 2.6, distance: 70, height: 4, size: 1.1 },
@@ -100,12 +103,10 @@ export class City {
     const towers = Array.from({ length: towerKindCount }, (_, kind) =>
       renderer.storeModel(buildTower(kind)),
     );
-    const feet: Vector[] = [];
     this.buildings = towerPlaces.flatMap(({ angle, distance, kind, size }) => {
       const model = towers[kind];
       if (!model) return [];
       const place = placeAround(angle, distance, cityFoot);
-      feet.push(place);
       // They look at the platform.
       return [
         { model, placement: createPlacement(place, { heading: -angle, size }) },
@@ -115,7 +116,6 @@ export class City {
       model: renderer.storeModel(buildRail()),
       placement: createPlacement([floor.x, railHeight, floor.z]),
     });
-    renderer.setCloudFeet(feet);
     this.districts = [0, 1].map((seed) =>
       renderer.storeModel(buildDistrict(seed)),
     );

@@ -1,13 +1,13 @@
 /**
  * The sky and its colors, for every program of the graphics card, so that sky,
- * clouds, haze and reflections fit together without a seam.
+ * haze and reflections fit together without a seam.
  */
 
 /** Seen from the ground, where the sun is. It comes from the left behind whoever enters. */
 export const towardsSun = [-0.6, 0.66, 0.38] as const;
 
-/** The middle of the lowest clouds, and how high they rise from there, in meters. */
-export const sea = { bottom: -39, height: 27, tile: 230 } as const;
+/** Below, everything disappears in mist. In meters. */
+export const mistHeight = -26;
 
 /** The programs calculate with the brightness of light and not of the screen. */
 const toLight = (color: number): string => {
@@ -22,29 +22,27 @@ const toLight = (color: number): string => {
   return `vec3(${channels.map((channel) => channel.toFixed(4)).join(", ")})`;
 };
 
-/** A clear morning above the clouds */
+/** A calm afternoon, in the colors of the hub */
 export const surroundings = `
 const vec3 sun = normalize(vec3(${towardsSun.join(", ")}));
-/** Clouds look best in low light, which draws long shadows. */
-const vec3 cloudSun = normalize(vec3(sun.x, sun.y * 0.62, sun.z));
-const vec3 sunLight = ${toLight(0xffe9c4)} * 2.75;
-const vec3 skyHigh = ${toLight(0x1479cf)};
-const vec3 skyMiddle = ${toLight(0x6fcbf3)};
-const vec3 skyLow = ${toLight(0xdcf1fa)};
-const vec3 skyGlow = ${toLight(0xffb487)};
-const vec3 cloudLight = ${toLight(0xfffaf2)};
-const vec3 cloudShade = ${toLight(0x7ea9ec)};
-const vec3 cloudGlow = ${toLight(0xffb396)};
-/** What comes from the clouds below */
-const vec3 lightFromBelow = vec3(0.6, 0.63, 0.74);
+const vec3 sunLight = ${toLight(0xffe6c8)} * 2.35;
+const vec3 skyHigh = ${toLight(0x4a58b8)};
+const vec3 skyMiddle = ${toLight(0x8f9ee0)};
+const vec3 skyLow = ${toLight(0xe3cfe6)};
+const vec3 skyGlow = ${toLight(0xffc9a4)};
+const vec3 mist = ${toLight(0xb6b0dc)};
+const vec3 mistLight = ${toLight(0xd6cdea)};
+/** The lamps of a studio, which only shiny things mirror */
+const vec3 lampLight = ${toLight(0xfffaf2)};
+/** What comes from the mist below */
+const vec3 lightFromBelow = vec3(0.5, 0.49, 0.64);
 vec3 toLight(vec3 color) { return color * color * (color * 0.3 + 0.7); }
 vec3 readSky(vec3 look) {
-  vec3 color = mix(skyLow, skyMiddle, smoothstep(-0.04, 0.2, look.y));
-  color = mix(color, skyHigh, smoothstep(0.08, 0.7, look.y));
-  float towards = max(dot(look, sun), 0.0);
+  vec3 color = mix(skyLow, skyMiddle, smoothstep(0.0, 0.26, look.y));
+  color = mix(color, skyHigh, smoothstep(0.16, 0.8, look.y));
   float belowSun = 0.5 + 0.5 * dot(look.xz / max(length(look.xz), 0.001), normalize(sun.xz));
-  color = mix(color, skyGlow, 0.55 * belowSun * belowSun * belowSun * exp(-abs(look.y) * 7.0));
-  return color + skyGlow * (0.16 * pow(towards, 8.0) + 0.35 * pow(towards, 60.0));
+  color = mix(color, skyGlow, 0.4 * belowSun * belowSun * exp(-abs(look.y) * 6.0));
+  return mix(color, mist, smoothstep(0.02, -0.3, look.y));
 }
 /** A large soft lamp, like in the studio of a photographer */
 float readLamp(vec3 look, vec3 middle, vec2 size) {
@@ -54,16 +52,16 @@ float readLamp(vec3 look, vec3 middle, vec2 size) {
   return step(0.0, dot(look, middle)) * (1.0 - smoothstep(0.75, 1.1, edge));
 }
 vec3 mirrorSurroundings(vec3 look) {
-  vec3 color = mix(cloudLight * 0.7, readSky(look), smoothstep(-0.08, 0.05, look.y));
-  color += cloudLight * 2.6 * readLamp(look, normalize(vec3(-0.35, 0.95, 0.55)), vec2(0.44, 0.22));
-  return color + cloudLight * 1.6 * readLamp(look, normalize(vec3(0.95, 0.4, 0.45)), vec2(0.13, 0.42));
+  vec3 color = mix(mistLight * 0.7, readSky(look), smoothstep(-0.08, 0.05, look.y));
+  color += lampLight * 2.6 * readLamp(look, normalize(vec3(-0.35, 0.95, 0.55)), vec2(0.44, 0.22));
+  return color + lampLight * 1.6 * readLamp(look, normalize(vec3(0.95, 0.4, 0.45)), vec2(0.13, 0.42));
 }
-/** Far things take on the color of the sky, and what sinks into the clouds disappears. */
+/** Far things take on the color of the sky, and what is far below disappears in the mist. */
 vec3 addHaze(vec3 color, vec3 place, vec3 eye) {
   vec3 ray = place - eye;
   float far = length(ray);
   color = mix(color, readSky(ray / max(far, 0.001)) * 0.96, 0.9 * smoothstep(70.0, 470.0, far));
-  return mix(color, mix(cloudShade, cloudLight, 0.6), 0.94 * smoothstep(-9.0, -19.0, place.y));
+  return mix(color, mist, 0.97 * smoothstep(-8.0, ${mistHeight.toFixed(1)}, place.y));
 }
 float random(vec2 place) {
   vec3 mixed = fract(vec3(place.xyx) * 0.1031);

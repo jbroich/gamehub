@@ -7,9 +7,9 @@ import {
   desk,
   findOnMonitor,
   findSpotInReach,
+  type FloorPlace,
   floor,
   getSpotFront,
-  keepInHall,
   measureDistance,
   monitor,
   placeOnMonitor,
@@ -40,7 +40,6 @@ import {
   buildWagon,
   towerKindCount,
 } from "./cityModels";
-import { describeClouds, numbersPerCloud, placeClouds } from "./clouds";
 import { Construction } from "./Construction";
 import { createMesh, numbersPerCorner } from "./mesh";
 import { buildMonitorFrame } from "./monitorFrame";
@@ -60,7 +59,9 @@ import { Particles } from "./Particles";
 import { RobotMotion } from "./RobotMotion";
 import { qualities } from "./ArcadeRenderer";
 import { SpeedCheck } from "./SpeedCheck";
-import { findFurthestPlace, Walker } from "./Walker";
+import { keepOnFloor, measureCameraSpace, measureFreeSpace } from "./obstacles";
+import { Walker } from "./Walker";
+import { findFurthestPlace, findWay } from "./ways";
 
 const entrance = { x: 0, z: 0 };
 const allPortals = portals.map((_, index) => index);
@@ -69,7 +70,7 @@ const spots: Spot[] = ["MONITOR", ...allPortals];
 test("players can get to the monitor and to every portal", () => {
   for (const spot of spots) {
     const front = getSpotFront(spot) ?? entrance;
-    expect(keepInHall(front)).toEqual(front);
+    expect(keepOnFloor(front)).toEqual(front);
     expect(findSpotInReach(front, allPortals)).toBe(spot);
     expect(measureDistance(front, floor)).toBeLessThan(floor.radius);
   }
@@ -85,11 +86,66 @@ test("a portal that leads nowhere is not in reach", () => {
   expect(findSpotInReach(front, [1, 2])).toBeUndefined();
 });
 
-test("nobody can walk behind the desk or through a portal", () => {
-  expect(keepInHall({ x: 0, z: -100 }).z).toBeGreaterThan(desk.z);
-  for (const { place } of portals) {
-    expect(measureDistance(keepInHall(place), place)).toBeGreaterThan(1);
+/** Evenly all over the floor, and a little beyond it */
+const floorPlaces = Array.from({ length: 700 }, (_, index) => {
+  const distance = Math.sqrt(index / 700) * (floor.radius + 2);
+  return {
+    x: floor.x + Math.sin(index * 2.4) * distance,
+    z: floor.z + Math.cos(index * 2.4) * distance,
+  };
+});
+
+test("nobody stands in something or off the floor", () => {
+  for (const place of floorPlaces) {
+    const kept = keepOnFloor(place);
+    expect(measureFreeSpace(kept).distance).toBeGreaterThanOrEqual(-0.001);
+    if (measureFreeSpace(place).distance >= 0) expect(kept).toBe(place);
   }
+  for (const { place } of portals) {
+    expect(measureDistance(keepOnFloor(place), place)).toBeGreaterThan(1);
+  }
+});
+
+test("players can use nearly the whole floor", () => {
+  const onFloor = floorPlaces.filter(
+    (place) => measureDistance(place, floor) < floor.radius,
+  );
+  const free = onFloor.filter((place) => measureFreeSpace(place).distance >= 0);
+  expect(free.length / onFloor.length).toBeGreaterThan(0.6);
+  // Behind the monitor, behind a gate and behind the entrance
+  for (const place of [
+    { x: 0, z: -37 },
+    { x: 18, z: -11 },
+    { x: 0, z: 11 },
+  ]) {
+    expect(keepOnFloor(place)).toBe(place);
+  }
+});
+
+test("there is a way to everywhere, and it leads through nothing", () => {
+  for (const place of floorPlaces.filter((_, index) => index % 7 === 0)) {
+    const way = findWay(entrance, place);
+    expect(way.at(-1)).toEqual(keepOnFloor(place));
+    let start = entrance;
+    for (const end of way) {
+      for (let share = 0; share <= 1; share += 0.02) {
+        const { distance } = measureFreeSpace({
+          x: start.x + (end.x - start.x) * share,
+          z: start.z + (end.z - start.z) * share,
+        });
+        expect(distance).toBeGreaterThan(-0.01);
+      }
+      start = end;
+    }
+  }
+});
+
+test("the camera comes closer before a wall is in between", () => {
+  const inFront = { x: 0, z: -37 };
+  // Behind the monitor, and the camera would be in front of it.
+  expect(measureCameraSpace(inFront, { x: 0, z: 1 }, 7.4)).toBeLessThan(4);
+  expect(measureCameraSpace(inFront, { x: 0, z: -1 }, 7.4)).toBe(7.4);
+  expect(measureCameraSpace(entrance, { x: 0, z: 1 }, 7.4)).toBe(7.4);
 });
 
 test("whoever points at the monitor hits the place they see there", () => {
@@ -192,19 +248,64 @@ test("whoever is somewhere else entirely does not walk there", () => {
   expect(walker.place).toEqual({ x: 0, z: -20 });
 });
 
-test("keys lead to the wall and along it", () => {
-  const forward = findFurthestPlace(entrance, { x: 0, z: -1 });
-  expect(forward.x).toBe(0);
-  expect(keepInHall(forward)).toEqual(forward);
-  expect(-forward.z).toBeGreaterThan(20);
+test("whoever has a way of several parts walks it without a pause", () => {
+  const walker = new Walker({ x: 0, z: 0 });
+  walker.walkAlong([
+    { x: 3, z: 0 },
+    { x: 3, z: 4 },
+  ]);
+  expect(walker.destination).toEqual({ x: 3, z: 4 });
+  expect(walker.target).toEqual({ x: 3, z: 0 });
+  walker.move(1, 5);
+  expect(walker.place.x).toBeCloseTo(3);
+  expect(walker.place.z).toBeCloseTo(2);
+  walker.move(1, 5);
+  expect(walker.place).toEqual({ x: 3, z: 4 });
+  expect(walker.isWalking).toBe(false);
+});
 
-  const right = findFurthestPlace(entrance, { x: 1, z: 0 });
-  const along = findFurthestPlace(right, { x: 1, z: -1 });
-  expect(along.x).toBeCloseTo(right.x);
-  expect(along.z).toBeCloseTo(forward.z);
+/** Holds a key for a while, like somebody who does not look where they walk. */
+function holdKey(
+  start: FloorPlace,
+  direction: FloorPlace,
+  seconds: number,
+  picturesPerSecond = 60,
+) {
+  const walker = new Walker(start);
+  for (let picture = 0; picture < seconds * picturesPerSecond; picture++) {
+    walker.walkTo(
+      findFurthestPlace(walker.place, direction, walker.wantedHeading),
+    );
+    walker.move(1 / picturesPerSecond, 9);
+    const { distance } = measureFreeSpace(walker.place);
+    expect(distance).toBeGreaterThan(-0.05);
+  }
+  return walker;
+}
 
-  // Into the corner, and nowhere else from there
-  expect(findFurthestPlace(along, { x: 1, z: -1 })).toBe(along);
+test("keys lead past the stage, also on slow devices", () => {
+  for (const picturesPerSecond of [60, 30, 10]) {
+    for (let x = -3; x <= 3; x += 0.25) {
+      const start = { x, z: 0 };
+      const { place } = holdKey(start, { x: 0, z: -1 }, 5, picturesPerSecond);
+      expect(place.z).toBeLessThan(desk.z);
+    }
+  }
+});
+
+test("keys lead to the railing and stop there", () => {
+  const walker = holdKey(entrance, { x: 0, z: 1 }, 4);
+  expect(walker.place.z).toBeGreaterThan(floor.z + floor.radius - 2);
+  expect(walker.isWalking).toBe(false);
+});
+
+test("keys lead to a portal and stop in front of it", () => {
+  for (const [index, { place, front }] of portals.entries()) {
+    const start = { x: front.x * 0.8, z: front.z };
+    const towards = { x: place.x - start.x, z: place.z - start.z };
+    const walker = holdKey(start, towards, 2);
+    expect(findSpotInReach(walker.place, allPortals)).toBe(index);
+  }
 });
 
 test("the camera sees its target in the middle and nothing behind it", () => {
@@ -580,19 +681,4 @@ test("what is close is painted first, because it hides the rest", () => {
     middle,
     far,
   ]);
-});
-
-test("clouds are painted from the back to the front", () => {
-  const clouds = placeClouds([[40, -36, -90]]);
-  const eye = [3, 2, 1] as const;
-  const numbers = describeClouds(clouds, 12, eye);
-  expect(numbers.length).toBe(clouds.length * numbersPerCloud);
-  expect(numbers.every(Number.isFinite)).toBe(true);
-  let previous = Infinity;
-  for (let start = 0; start < numbers.length; start += numbersPerCloud) {
-    const [x = 0, y = 0, z = 0] = numbers.subarray(start, start + 3);
-    const distance = Math.hypot(x - eye[0], y - eye[1], z - eye[2]);
-    expect(distance).toBeLessThanOrEqual(previous + 0.001);
-    previous = distance;
-  }
 });

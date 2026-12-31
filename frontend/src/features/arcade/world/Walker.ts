@@ -1,4 +1,4 @@
-import { keepInHall, measureDistance, type FloorPlace } from "./hall";
+import { measureDistance, type FloorPlace } from "./hall";
 
 const turnsPerSecond = 14;
 /** Further away, somebody has not walked there, but come in again. */
@@ -13,13 +13,17 @@ export function findNearestTurn(heading: number, from: number): number {
   return from + difference;
 }
 
-/** Somebody who walks through the arcade, always straight to a target. */
+/** Somebody who walks through the arcade, on straight lines. */
 export class Walker {
   place: FloorPlace;
+  /** The end of the line they are on */
   target: FloorPlace;
+  /** Where they go from there */
+  private nextTargets: readonly FloorPlace[] = [];
   /** Compared to the walking speed of everybody. */
   private pace = 1;
-  private wantedHeading: number;
+  /** Where they turn to, which takes a moment */
+  wantedHeading: number;
 
   constructor(
     place: FloorPlace,
@@ -34,7 +38,18 @@ export class Walker {
     return measureDistance(this.place, this.target) > 0.001;
   }
 
+  /** Where they stop in the end */
+  get destination(): FloorPlace {
+    return this.nextTargets.at(-1) ?? this.target;
+  }
+
+  walkAlong([target = this.place, ...nextTargets]: readonly FloorPlace[]) {
+    this.walkTo(target);
+    this.nextTargets = nextTargets;
+  }
+
   walkTo(target: FloorPlace) {
+    this.nextTargets = [];
     this.target = target;
     this.pace = 1;
     this.lookTowards(target);
@@ -64,8 +79,14 @@ export class Walker {
 
   /** @param walkingSpeed in meters per second */
   move(seconds: number, walkingSpeed: number) {
-    const distance = measureDistance(this.place, this.target);
-    const step = seconds * walkingSpeed * this.pace;
+    let step = seconds * walkingSpeed * this.pace;
+    let distance = measureDistance(this.place, this.target);
+    while (step >= distance && this.nextTargets.length > 0) {
+      step -= distance;
+      this.place = this.target;
+      this.walkAlong(this.nextTargets);
+      distance = measureDistance(this.place, this.target);
+    }
     if (step >= distance) this.place = this.target;
     else {
       const progress = step / distance;
@@ -78,32 +99,4 @@ export class Walker {
     this.heading +=
       (turn - this.heading) * Math.min(1, seconds * turnsPerSecond);
   }
-}
-
-/**
- * How far somebody gets in a direction, so that the others learn where they
- * walk before they stop. Along a wall if there is one.
- *
- * @param direction any length
- */
-export function findFurthestPlace(
-  place: FloorPlace,
-  direction: FloorPlace,
-): FloorPlace {
-  const isBlocked = (axis: "x" | "z") => {
-    const next = { ...place, [axis]: place[axis] + Math.sign(direction[axis]) };
-    return Math.abs(keepInHall(next)[axis] - place[axis]) < 0.001;
-  };
-  const x = isBlocked("x") ? 0 : direction.x;
-  const z = isBlocked("z") ? 0 : direction.z;
-  if (Math.hypot(x, z) < 0.001) return place;
-  const reachable = keepInHall({
-    x: place.x + Math.sign(x) * 1000,
-    z: place.z + Math.sign(z) * 1000,
-  });
-  const length = Math.min(
-    x === 0 ? Infinity : (reachable.x - place.x) / x,
-    z === 0 ? Infinity : (reachable.z - place.z) / z,
-  );
-  return { x: place.x + x * length, z: place.z + z * length };
 }
