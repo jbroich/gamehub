@@ -56,6 +56,9 @@ _Avoid_: Invitation (that leads to an account), notification
 Virtual hall in 3D where players walk around with their robots, meet and choose a **Game**. There is only one, for everybody who is online.
 _Avoid_: Virtual lobby, room (a **Lobby** is the group before a game)
 
+**Portal**:
+Place in the **Arcade** that leads into a **Lobby** that anybody can join, as long as it is open.
+
 **Visitor**:
 Player who has the **Arcade** open right now. Whoever is online without that is elsewhere.
 _Avoid_: **Member** (that is the **Lobby**), guest
