@@ -103,8 +103,8 @@ gamehub:
     # Usually a connection lasts as long as the token from Keycloak. See ADR 020.
     outage-connection-lifetime: 10s
   arcade:
-    # In meters per second. Fast enough to get to every game without getting bored.
-    walking-speed: 4.5
+    # In meters per second. Fast enough to be fun, about three seconds through the whole hall.
+    walking-speed: 9
     # In each direction from the entrance. More than any number of games needs.
     max-distance: 500
   push:

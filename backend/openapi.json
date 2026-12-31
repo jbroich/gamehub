@@ -154,6 +154,14 @@
           "displayName" : {
             "type" : "string"
           },
+          "gesture" : {
+            "enum" : [ "JUMP", "WAVE", "DANCE", "LAUGH" ],
+            "type" : "string"
+          },
+          "gestureCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "targetX" : {
             "format" : "double",
             "type" : "number"
@@ -175,7 +183,7 @@
             "type" : "number"
           }
         },
-        "required" : [ "displayName", "targetX", "targetZ", "userId", "x", "z" ],
+        "required" : [ "displayName", "gestureCount", "targetX", "targetZ", "userId", "x", "z" ],
         "type" : "object"
       },
       "AutomaticUpdatesChange" : {
@@ -692,6 +700,16 @@
           }
         },
         "required" : [ "description", "name" ],
+        "type" : "object"
+      },
+      "NewGesture" : {
+        "properties" : {
+          "gesture" : {
+            "enum" : [ "JUMP", "WAVE", "DANCE", "LAUGH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "gesture" ],
         "type" : "object"
       },
       "NewInvitation" : {
@@ -1627,6 +1645,27 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "arcade-controller" ]
+      }
+    },
+    "/api/v1/arcade/visitors/me/gestures" : {
+      "post" : {
+        "operationId" : "makeGesture",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewGesture"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "arcade-controller" ]

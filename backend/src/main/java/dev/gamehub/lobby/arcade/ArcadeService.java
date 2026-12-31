@@ -2,6 +2,7 @@ package dev.gamehub.lobby.arcade;
 
 import dev.gamehub.lobby.arcade.ArcadeDetails.ArcadeVisitor;
 import dev.gamehub.lobby.arcade.ArcadeDetails.OnlinePlayer;
+import dev.gamehub.lobby.arcade.ArcadeVisitors.LatestGesture;
 import dev.gamehub.lobby.arcade.Walk.Place;
 import dev.gamehub.lobby.call.InvisiblePlayerRepository;
 import dev.gamehub.lobby.call.OnlinePlayers;
@@ -60,6 +61,7 @@ public class ArcadeService {
     /** @param visiblePlayers from {@link #findVisiblePlayers}, without asking the database for every step */
     public ArcadeDetails describeArcade(UUID viewerUserId, Map<UUID, String> visiblePlayers) {
         var walks = arcadeVisitors.findWalks();
+        var gestures = arcadeVisitors.findGestures();
         var now = clock.instant();
         var visitors = new ArrayList<ArcadeVisitor>();
         var elsewhere = new ArrayList<OnlinePlayer>();
@@ -72,7 +74,16 @@ public class ArcadeService {
             }
             var place = walk.locate(now, properties.walkingSpeed());
             var target = walk.target();
-            visitors.add(new ArcadeVisitor(userId, displayName, place.x(), place.z(), target.x(), target.z()));
+            var gesture = gestures.getOrDefault(userId, LatestGesture.NONE);
+            visitors.add(new ArcadeVisitor(
+                    userId,
+                    displayName,
+                    place.x(),
+                    place.z(),
+                    target.x(),
+                    target.z(),
+                    gesture.gesture(),
+                    gesture.count()));
         });
         visitors.sort(Comparator.comparing(ArcadeVisitor::displayName, String.CASE_INSENSITIVE_ORDER));
         elsewhere.sort(Comparator.comparing(OnlinePlayer::displayName, String.CASE_INSENSITIVE_ORDER));
@@ -94,10 +105,19 @@ public class ArcadeService {
             throw new ProblemException(HttpStatus.BAD_REQUEST, "INVALID_PLACE", "This place is outside of the arcade");
         }
         var userId = userDirectory.getUserId(keycloakSubject);
-        if (!arcadeVisitors.startWalk(userId, new Walk(start, target, clock.instant()))) {
-            throw new ProblemException(HttpStatus.CONFLICT, "NOT_IN_ARCADE", "Only visitors can walk in the arcade");
+        if (!arcadeVisitors.startWalk(userId, new Walk(start, target, clock.instant()))) throw createAbsenceProblem();
+        eventPublisher.publishEvent(new ArcadeChanged());
+    }
+
+    void makeGesture(String keycloakSubject, Gesture gesture) {
+        if (!arcadeVisitors.makeGesture(userDirectory.getUserId(keycloakSubject), gesture)) {
+            throw createAbsenceProblem();
         }
         eventPublisher.publishEvent(new ArcadeChanged());
+    }
+
+    private static ProblemException createAbsenceProblem() {
+        return new ProblemException(HttpStatus.CONFLICT, "NOT_IN_ARCADE", "Only visitors can do this in the arcade");
     }
 
     /** Also refuses what is not a number. */

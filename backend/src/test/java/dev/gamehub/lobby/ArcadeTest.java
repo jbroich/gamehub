@@ -9,6 +9,7 @@ import dev.gamehub.support.Browser.Page;
 import dev.gamehub.support.WebSocketConnection;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -58,6 +59,10 @@ class ArcadeTest extends LobbyTest {
                 "PUT",
                 "/api/v1/arcade/visitors/me/walk",
                 toJson(Map.of("x", x, "z", z, "targetX", targetX, "targetZ", targetZ)));
+    }
+
+    private static Page makeGesture(Browser player, String gesture) {
+        return player.callApi("POST", "/api/v1/arcade/visitors/me/gestures", toJson(Map.of("gesture", gesture)));
     }
 
     /** Only the players of this test, because others may be online as well. */
@@ -129,11 +134,11 @@ class ArcadeTest extends LobbyTest {
                     find(arcadeOfMia.getLatestMessage(), "visitors", "jonas-").getFirst();
             assertThat(visitor.path("targetZ").asDouble()).isEqualTo(-400);
             assertThat(visitor.path("x").asDouble()).isEqualTo(1);
-            assertThat(visitor.path("z").asDouble()).isCloseTo(-2, within(10.0));
+            assertThat(visitor.path("z").asDouble()).isCloseTo(-2, within(20.0));
         });
 
         // Whoever comes later sees them where they are by then, and not where they started.
-        clock.advance(Duration.ofSeconds(20));
+        clock.advance(Duration.ofSeconds(10));
         assertThat(arcadeOfMia.isClosed()).isFalse();
         var later = mia.callApi("/api/v1/arcade").parseJson();
         assertThat(find(later, "visitors", "jonas-").getFirst().path("z").asDouble())
@@ -153,6 +158,53 @@ class ArcadeTest extends LobbyTest {
                         .path("targetX")
                         .asDouble())
                 .isEqualTo(5));
+    }
+
+    @Test
+    void othersSeeEveryGestureAlsoIfSomebodyRepeatsIt() {
+        open(jonas, ARCADE);
+        awaitJonas(1, 0);
+        assertThat(find(arcadeOfMia.getLatestMessage(), "visitors", "jonas-")
+                        .getFirst()
+                        .path("gestureCount")
+                        .asInt())
+                .isZero();
+
+        for (var count = 1; count <= 2; count++) {
+            assertThat(makeGesture(jonas, "JUMP").status()).isEqualTo(204);
+            var expectedCount = count;
+            await().untilAsserted(() -> {
+                var visitor = find(arcadeOfMia.getLatestMessage(), "visitors", "jonas-")
+                        .getFirst();
+                assertThat(visitor.path("gesture").asString()).isEqualTo("JUMP");
+                assertThat(visitor.path("gestureCount").asInt()).isEqualTo(expectedCount);
+            });
+        }
+    }
+
+    @Test
+    void noGestureGetsLostWhenManyMakeOneAtTheSameTime() {
+        open(jonas, ARCADE);
+        awaitJonas(1, 0);
+
+        assertThat(sendTogether(Collections.nCopies(6, () -> makeGesture(jonas, "WAVE"))))
+                .containsOnly(204);
+
+        var arcade = mia.callApi("/api/v1/arcade").parseJson();
+        assertThat(find(arcade, "visitors", "jonas-")
+                        .getFirst()
+                        .path("gestureCount")
+                        .asInt())
+                .isEqualTo(6);
+    }
+
+    @Test
+    void onlyVisitorsMakeGesturesAndOnlyThoseThatExist() {
+        assertThat(makeGesture(jonas, "JUMP").getCode()).isEqualTo("NOT_IN_ARCADE");
+        assertThat(makeGesture(mia, "EXPLODE").status()).isEqualTo(400);
+        assertThat(mia.callApi("POST", "/api/v1/arcade/visitors/me/gestures", "{}")
+                        .status())
+                .isEqualTo(400);
     }
 
     @Test
@@ -205,5 +257,6 @@ class ArcadeTest extends LobbyTest {
                 .isEqualTo(403);
         assertThat(openBrowser().callApi("/api/v1/arcade").status()).isEqualTo(401);
         assertThat(walk(openBrowser(), 0, 0, 1, 1).status()).isIn(401, 403);
+        assertThat(makeGesture(openBrowser(), "JUMP").status()).isIn(401, 403);
     }
 }
