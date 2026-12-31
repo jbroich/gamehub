@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import {
@@ -8,40 +8,59 @@ import {
   type ArcadeDetails,
   type CatalogGame,
   type Look,
-  type PublicLobby,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { useLogin } from "../../login/LoginProvider";
-import { GameImage } from "../../ui/GameImage";
 import { Icon, type IconName } from "../../ui/Icon";
 import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import { usePolling } from "../../ui/usePolling";
 import "../catalog/catalog.css";
 import { catalogTexts } from "../catalog/texts";
-import { OpenLobbyButton } from "../lobby/OpenLobbyButton";
+import { useFavorites } from "../catalog/useFavorites";
+import { useGameFilter } from "../catalog/useGameFilter";
 import { PublicLobbyList } from "../lobby/PublicLobbies";
 import { PlayerCard } from "../profile/Showcase";
 import { useOwnLook } from "../shop/OwnLookProvider";
 import { PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import "./arcade.css";
-import { ArcadeView, type ArcadeControls } from "./ArcadeView";
+import type { ArcadeControls, ArcadeView } from "./ArcadeView";
+import { GameConsole } from "./GameConsole";
+import { SpotPanel } from "./SpotPanel";
 import { arcadeTexts } from "./texts";
 import { useArcade } from "./useArcade";
+import type { ArcadeSpot } from "./world/ArcadeWorld";
+
+/** Most visits do not lead here, so only those that do load the graphics. */
+async function loadArcade() {
+  const [games, { ArcadeView: View }] = await Promise.all([
+    findCatalogGames(),
+    import("./ArcadeView"),
+  ]);
+  return { games, View };
+}
 
 /** The start page as a place: walk around, meet others and choose a game. */
 export function ArcadePage() {
-  const { loading, reload } = useLoading(findCatalogGames);
+  const { loading, reload } = useLoading(loadArcade);
   const { generation } = useLogin();
   return (
     <LoadedContent loading={loading} reload={reload}>
-      {(games) => <Arcade key={generation} games={games} />}
+      {({ games, View }) => (
+        <Arcade key={generation} games={games} View={View} />
+      )}
     </LoadedContent>
   );
 }
 
-function Arcade({ games }: { games: CatalogGame[] }) {
+function Arcade({
+  games,
+  View,
+}: {
+  games: CatalogGame[];
+  View: typeof ArcadeView;
+}) {
   const texts = useTexts(arcadeTexts);
   const { login } = useLogin();
   const { ownLook } = useOwnLook();
@@ -49,7 +68,11 @@ function Arcade({ games }: { games: CatalogGame[] }) {
   const describeWalk = useCallback(() => controls.current?.describeWalk(), []);
   const { arcade, isInterrupted, reportWalk } = useArcade(describeWalk);
   const { loading: ownLobby } = useLoading(findCurrentLobby);
-  const { content: lobbies = [], refresh } = usePolling(findPublicLobbies);
+  const { content: publicLobbies, refresh } = usePolling(findPublicLobbies);
+  const lobbies = useMemo(
+    () => publicLobbies?.filter(({ yours }) => !yours) ?? [],
+    [publicLobbies],
+  );
   const looks = useLooks(
     [...(arcade?.visitors ?? []), ...(arcade?.elsewhere ?? [])].map(
       ({ userId }) => userId,
@@ -57,33 +80,50 @@ function Arcade({ games }: { games: CatalogGame[] }) {
   );
   const [isIn3D, setIsIn3D] = useState(true);
   const showWithout3D = useCallback(() => setIsIn3D(false), []);
-  const [gameSlug, setGameSlug] = useState<string>();
+  const [spot, setSpot] = useState<ArcadeSpot>();
+  const [chosenSlug, setChosenSlug] = useState<string>();
+  const { favorites } = useFavorites();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const filter = useGameFilter(games, favoritesOnly ? favorites : undefined);
+  const { matches } = filter;
+  const chosenGame = matches.find(({ slug }) => slug === chosenSlug);
+  const { players } = useTexts(catalogTexts);
+  const monitorGames = useMemo(
+    () =>
+      matches.map(({ slug, name, hasImage, minPlayers, maxPlayers }) => ({
+        slug,
+        name,
+        hasImage,
+        details: players(minPlayers, maxPlayers),
+      })),
+    [matches, players],
+  );
   const [isHelpOpen, setIsHelpOpen] = useState(true);
   const handleWalk = useCallback(() => {
     // Whoever walks knows how it works.
     setIsHelpOpen(false);
     reportWalk();
   }, [reportWalk]);
-  const game = games.find(({ slug }) => slug === gameSlug);
-  const joinableLobbies = lobbies.filter(({ yours }) => !yours);
-
-  function chooseGame(slug: string) {
-    if (isIn3D) controls.current?.walkToGame(slug);
-    else setGameSlug(slug);
-  }
+  const lobbyInFront =
+    spot?.kind === "PORTAL"
+      ? lobbies.find(({ id }) => id === spot.lobbyId)
+      : undefined;
+  const leaveSpot = () => controls.current?.leaveSpot();
 
   return (
     <div className="arcade" data-flat={!isIn3D || undefined}>
       {isIn3D && (
-        <ArcadeView
-          games={games}
+        <View
+          games={monitorGames}
+          chosenSlug={chosenGame?.slug}
+          lobbies={lobbies}
           arcade={arcade}
           looks={looks}
           ownName={login.state === "LOGGED_IN" ? login.profile.displayName : ""}
           ownLook={ownLook}
-          openLobbyCounts={countByGame(joinableLobbies)}
           onWalk={handleWalk}
-          onGameChange={setGameSlug}
+          onSpotChange={setSpot}
+          onGameChoice={setChosenSlug}
           onUnavailable={showWithout3D}
           controls={controls}
         />
@@ -127,61 +167,51 @@ function Arcade({ games }: { games: CatalogGame[] }) {
       <div className="arcade-lists">
         <People arcade={arcade} looks={looks} isOpen={!isIn3D} />
         <ArcadeList
-          icon="pad"
-          title={texts.games}
-          count={games.length}
+          icon="globe"
+          title={texts.lobbies}
+          count={lobbies.length}
           isOpen={!isIn3D}
         >
-          {games.length === 0 && <p className="muted">{texts.noGames}</p>}
-          <ul>
-            {games.map(({ slug, name }) => (
-              <li key={slug}>
-                <button
-                  type="button"
-                  className="plain"
-                  aria-pressed={slug === gameSlug}
-                  onClick={(event) => {
-                    chooseGame(slug);
-                    if (isIn3D) closeList(event.currentTarget);
-                  }}
-                >
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {lobbies.length === 0 && <p className="muted">{texts.noLobbies}</p>}
+          <PublicLobbyList lobbies={lobbies} refresh={refresh} />
         </ArcadeList>
+        {isIn3D && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => controls.current?.walkToMonitor()}
+          >
+            <Icon name="pad" />
+            {texts.games}
+          </button>
+        )}
       </div>
-      <div className="arcade-machine" aria-live="polite">
-        {game && (
-          <Machine
-            key={game.slug}
-            game={game}
-            lobbies={joinableLobbies.filter(
-              (lobby) => lobby.game.slug === game.slug,
-            )}
+      <div className="arcade-spot">
+        {(!isIn3D || spot?.kind === "MONITOR") && (
+          <GameConsole
+            games={games}
+            filter={filter}
+            favoritesOnly={favoritesOnly}
+            onFavoritesOnlyChange={setFavoritesOnly}
+            chosenGame={chosenGame}
+            onChoose={setChosenSlug}
+            lobbies={lobbies}
             refreshLobbies={refresh}
+            onClose={isIn3D ? leaveSpot : undefined}
           />
+        )}
+        {isIn3D && lobbyInFront && (
+          <SpotPanel
+            key={lobbyInFront.id}
+            title={texts.openLobby}
+            onClose={leaveSpot}
+          >
+            <PublicLobbyList lobbies={[lobbyInFront]} refresh={refresh} />
+          </SpotPanel>
         )}
       </div>
     </div>
   );
-}
-
-function countByGame(lobbies: PublicLobby[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const { game } of lobbies) {
-    counts[game.slug] = (counts[game.slug] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/** So that the player sees where they walk. */
-function closeList(button: HTMLElement) {
-  const list = button.closest("details");
-  if (!list) return;
-  list.open = false;
-  list.querySelector("summary")?.focus();
 }
 
 function ArcadeList({
@@ -255,35 +285,5 @@ function People({
         </section>
       ))}
     </ArcadeList>
-  );
-}
-
-/** What can be done at the machine in front of the player. */
-function Machine({
-  game,
-  lobbies,
-  refreshLobbies,
-}: {
-  game: CatalogGame;
-  lobbies: PublicLobby[];
-  refreshLobbies: () => Promise<void>;
-}) {
-  const texts = useTexts(arcadeTexts);
-  const { players } = useTexts(catalogTexts);
-  return (
-    <section>
-      <div className="arcade-game">
-        <GameImage slug={game.slug} name={game.name} hasImage={game.hasImage} />
-        <div>
-          <h2>{game.name}</h2>
-          <p className="muted">
-            <Icon name="people" /> {players(game.minPlayers, game.maxPlayers)}
-          </p>
-          <Link to={`/games/${game.slug}`}>{texts.details}</Link>
-        </div>
-      </div>
-      <OpenLobbyButton game={game} />
-      <PublicLobbyList lobbies={lobbies} refresh={refreshLobbies} />
-    </section>
   );
 }

@@ -8,6 +8,10 @@
   min-height: 26rem;
 }
 
+.arcade:not([data-flat]) {
+  container: arcade / size;
+}
+
 .arcade-view,
 .arcade-view canvas,
 .arcade-labels {
@@ -52,7 +56,7 @@
   transform-origin: 50% 100%;
 }
 
-.arcade-label[data-kind="game"],
+.arcade-label[data-kind="portal"],
 .arcade-label[data-kind="stage"] {
   font: italic 800 1.25rem/1.15 var(--font-display);
   text-transform: uppercase;
@@ -79,14 +83,14 @@
 .arcade-head,
 .arcade-notes,
 .arcade-lists,
-.arcade-machine {
+.arcade-spot {
   pointer-events: none;
 }
 
 .arcade-links > *,
 .arcade-note,
 .arcade-lists > *,
-.arcade-machine > * {
+.arcade-spot > * {
   pointer-events: auto;
 }
 
@@ -112,11 +116,15 @@
   gap: var(--space-2);
 }
 
+/* Above the lists, where it covers only the floor. */
 .arcade-notes {
+  position: absolute;
+  bottom: calc(2 * var(--space-4) + 2.75rem);
+  left: var(--page-edge);
   display: grid;
   gap: var(--space-2);
   justify-items: start;
-  padding-inline: var(--page-edge);
+  max-width: calc(100% - 2 * var(--page-edge));
 }
 
 .arcade-note {
@@ -231,41 +239,144 @@
   --picture-size: 2rem;
 }
 
-.arcade-machine {
-  position: absolute;
-  right: var(--page-edge);
-  bottom: var(--space-4);
-  width: min(24rem, calc(100vw - 2 * var(--page-edge)));
+.arcade-lists > button {
+  min-height: 2.75rem;
 }
 
-.arcade-machine > section {
-  overflow-y: auto;
-  max-height: calc(100svh - 16rem);
+.arcade-list .public-lobbies h2,
+.arcade-spot .public-lobbies h2 {
+  display: none;
+}
+
+.arcade-list .public-lobbies ul,
+.arcade-spot .public-lobbies ul {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.arcade-list .public-lobbies li,
+.arcade-spot .public-lobbies li {
+  flex-wrap: wrap;
+}
+
+/* The camera leaves room for it, see panelWidth in ArcadeWorld.ts. */
+.arcade-spot {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--page-edge);
+  bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: min(25rem, calc(100vw - 2 * var(--page-edge)));
+}
+
+.spot-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
   padding: var(--space-4);
   border-top: 4px solid var(--yellow);
   background: var(--dialog);
   box-shadow: var(--floating);
 }
 
-.arcade-game {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
+.spot-head {
+  display: flex;
   align-items: center;
-  gap: var(--space-4);
-  margin-bottom: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.arcade-game :is(h2, p) {
-  margin: 0 0 var(--space-1);
+.spot-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.arcade-machine .open-lobby {
+.spot-head h2:focus {
+  outline: none;
+}
+
+.spot-head button {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.spot-panel .shelf-filters {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.console-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.console-tools button {
+  min-height: 2.75rem;
+}
+
+.console-tools [aria-pressed="true"] {
+  color: var(--color-gold);
+}
+
+.console-games {
+  flex: 1 1 14rem;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.console-games .game-picker {
+  margin: 0;
+}
+
+/* The heading above says the same. */
+.console-games legend {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.console-games .picked-games {
+  gap: var(--space-2);
+}
+
+/* Hundreds of rows, of which only a few are visible. */
+.console-games label {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 4.5rem;
+}
+
+.console-games .game-image {
+  width: 6.5rem;
+}
+
+.console-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  max-height: 45%;
+  flex: none;
+}
+
+.console-choice h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.console-choice :is(.open-lobby, .public-lobbies, [role="alert"]) {
+  grid-column: 1 / -1;
   width: 100%;
-}
-
-.arcade-machine .public-lobbies h2 {
-  margin-block: var(--space-4) var(--space-2);
-  font-size: 1.2rem;
 }
 
 /* A phone has no keys. */
@@ -281,8 +392,14 @@
   height: auto;
 }
 
-.arcade[data-flat] :is(.arcade-lists, .arcade-list, .arcade-machine) {
+.arcade[data-flat]
+  :is(.arcade-notes, .arcade-lists, .arcade-list, .arcade-spot) {
   position: static;
+}
+
+.arcade[data-flat] .arcade-notes {
+  max-width: none;
+  padding-inline: var(--page-edge);
 }
 
 .arcade[data-flat] .arcade-lists {
@@ -291,8 +408,18 @@
   padding: var(--space-4) var(--page-edge);
 }
 
-.arcade[data-flat] .arcade-machine {
+.arcade[data-flat] .arcade-spot {
+  width: auto;
   margin: 0 var(--page-edge) var(--space-6);
+}
+
+.arcade[data-flat] .console-games {
+  flex: none;
+  max-height: 60svh;
+}
+
+.arcade[data-flat] .console-choice {
+  max-height: none;
 }
 
 @media (width <= 42rem) {
@@ -300,37 +427,78 @@
     height: calc(100svh - 6.5rem);
   }
 
-  /* The lists stay reachable above the machine. */
-  .arcade:not([data-flat]):has(.arcade-machine > *) .arcade-lists {
+  .arcade-head .button {
+    font-size: 1rem;
+  }
+
+  .arcade-lists {
+    gap: var(--space-1);
+  }
+
+  .arcade-lists summary,
+  .arcade-lists > button {
+    padding-inline: var(--space-3);
+    font-size: 1.05rem;
+  }
+}
+
+/* What is chosen goes to the lower half, like `narrowAspectRatio` in
+   ArcadeWorld.ts expects it. */
+@container arcade (aspect-ratio < 0.8) {
+  .arcade-spot {
     top: auto;
-    bottom: auto;
-    position: relative;
-    left: 0;
-    padding: var(--space-2) var(--page-edge);
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 58%;
   }
 
-  .arcade:not([data-flat]):has(.arcade-machine > *) .arcade-list {
-    left: var(--page-edge);
-    top: calc(100% + var(--space-2));
-    bottom: auto;
-    z-index: 1;
+  .spot-panel {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--page-edge);
   }
 
-  .arcade:has(.arcade-machine > *) .arcade-notes {
+  .arcade-lists:has(~ .arcade-spot > *),
+  .arcade-notes:has(~ .arcade-spot > *) {
     display: none;
   }
 
-  .arcade-game {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: var(--space-3);
+  .console-games {
+    flex-basis: 12rem;
   }
 
-  .arcade-machine > section {
-    max-height: 45svh;
-    padding: var(--space-3);
+  /* Next to the heading, so that more games fit below. */
+  .console-tools {
+    position: absolute;
+    top: var(--space-3);
+    right: calc(var(--page-edge) + 3rem);
+    gap: 0;
   }
 
-  .arcade-head .button {
-    font-size: 1rem;
+  .console-tools button {
+    min-width: 2.75rem;
+  }
+
+  .console-tools span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  /* The monitor already says it in large letters. */
+  .console-choice h3 {
+    display: none;
+  }
+
+  .console-choice {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .console-choice .open-lobby {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

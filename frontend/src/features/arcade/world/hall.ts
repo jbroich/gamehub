@@ -1,88 +1,97 @@
 /**
  * Where everything is, in meters. The entrance is at 0, 0. The hall is behind
- * it, so z gets smaller on the way in. The hub places every game by its order
- * in the catalog and knows nothing else about it.
+ * it, so z gets smaller on the way in. It is always equally large: the games are
+ * on the monitor, and only the lobbies that are open right now have a place.
  */
 export interface FloorPlace {
   x: number;
   z: number;
 }
 
-export interface GamePlace {
-  slug: string;
-  machine: FloorPlace;
-  /** Which way the machine looks, see `createPlacement`. */
+/** The round floor, which floats above the city. */
+export const floor = { x: 0, z: -13, radius: 27 } as const;
+
+/** Only up to here, so that nobody walks through a portal or off the floor. */
+const walkable = { side: 10, front: 2.5, back: -22.6 } as const;
+
+/** Where those stand who are online, but somewhere else. */
+export const stage = { x: 0, z: -10.5, radius: 4.4 } as const;
+const stageRows = [5, 6, 7];
+export const stagePlaceCount = stageRows.reduce((sum, count) => sum + count);
+
+/** A part of a cylinder whose middle is in front of it. */
+export const monitor = {
+  width: 20,
+  height: 8.4,
+  /** Of the lower edge */
+  bottom: 4,
+  /** Of the middle, which is the furthest away */
+  z: -33,
+  curveRadius: 26,
+} as const;
+
+/** The desk in front of the monitor, and where players stand at it. */
+export const desk = { x: 0, z: -24.4 } as const;
+const deskFront = { x: 0, z: -22.4 };
+const deskReach = 2.6;
+
+export interface Portal {
+  place: FloorPlace;
+  /** Which way it looks, see `createPlacement`. */
   heading: number;
   /** Where players stand in front of it. */
   front: FloorPlace;
 }
 
-export const wallDistance = 9;
-/** Only up to here, so that nobody walks through a machine. */
-const walkableDistance = 6;
-const machineDistance = 7.6;
-const machineGap = 3.8;
-const firstMachine = -3.5;
-/** The machines look to the other side and a little towards the entrance. */
-const machineHeading = Math.PI / 3;
-const standingDistance = 1.85;
-const shortestHall = 24;
-const nearestEdge = 3;
+const portalReach = 1.9;
 
-/** How close somebody has to be to a machine to use it. */
-const reach = 1.6;
-
-/** Where those stand who are online, but somewhere else. */
-export const stage = { x: 0, z: -9.5, radius: 4.3 } as const;
-const stageRows = [5, 6, 7];
-export const stagePlaceCount = stageRows.reduce((sum, count) => sum + count);
-
-export function placeGames(slugs: readonly string[]): GamePlace[] {
-  return slugs.map((slug, index) => {
-    const side = index % 2 === 0 ? -1 : 1;
-    const heading = -side * machineHeading;
-    const machine = {
-      x: side * machineDistance,
-      z: firstMachine - Math.floor(index / 2) * machineGap,
-    };
+/** In pairs, from the entrance to the back. */
+export const portals: readonly Portal[] = [-4, -11, -18].flatMap((z) =>
+  [-1, 1].map((side) => {
+    const heading = -side * 1.15;
+    const place = { x: side * 13, z };
     return {
-      slug,
-      machine,
+      place,
       heading,
       front: {
-        x: machine.x + Math.sin(heading) * standingDistance,
-        z: machine.z + Math.cos(heading) * standingDistance,
+        x: place.x + Math.sin(heading) * 3.6,
+        z: place.z + Math.cos(heading) * 3.6,
       },
     };
-  });
-}
+  }),
+);
 
-export function calculateHallLength(gameCount: number): number {
-  const lastMachine = -firstMachine + Math.ceil(gameCount / 2) * machineGap;
-  return Math.max(shortestHall, lastMachine + 2);
+/** What somebody can stand in front of: the desk, or a portal by its index. */
+export type Spot = "MONITOR" | number;
+
+export const getSpotFront = (spot: Spot): FloorPlace | undefined =>
+  spot === "MONITOR" ? deskFront : portals[spot]?.front;
+
+/** @param openPortals the ones that lead somewhere */
+export function findSpotInReach(
+  place: FloorPlace,
+  openPortals: Iterable<number>,
+): Spot | undefined {
+  if (measureDistance(place, deskFront) < deskReach) return "MONITOR";
+  for (const index of openPortals) {
+    const portal = portals[index];
+    if (portal && measureDistance(place, portal.front) < portalReach) {
+      return index;
+    }
+  }
+  return undefined;
 }
 
 /** The next place where somebody can stand. */
-export function keepInHall(
-  { x, z }: FloorPlace,
-  hallLength: number,
-): FloorPlace {
+export function keepInHall({ x, z }: FloorPlace): FloorPlace {
   return {
-    x: Math.max(-walkableDistance, Math.min(walkableDistance, x)),
-    z: Math.max(1.5 - hallLength, Math.min(nearestEdge, z)),
+    x: Math.max(-walkable.side, Math.min(walkable.side, x)),
+    z: Math.max(walkable.back, Math.min(walkable.front, z)),
   };
 }
 
 export const measureDistance = (from: FloorPlace, to: FloorPlace): number =>
   Math.hypot(to.x - from.x, to.z - from.z);
-
-/** The game whose machine is right in front of somebody. */
-export function findGameInReach(
-  games: readonly GamePlace[],
-  place: FloorPlace,
-): GamePlace | undefined {
-  return games.find(({ front }) => measureDistance(front, place) < reach);
-}
 
 /**
  * On the stage in the middle of the hall, in rows that get higher to the back.
@@ -103,28 +112,76 @@ export function placeOnStage(index: number): FloorPlace & { height: number } {
   return {
     x: stage.x + (Math.floor(middle) + steps - middle) * -1.35,
     z: stage.z + 1.5 - row * 1.5,
-    height: row * 0.75,
+    height: 0.25 + row * 0.75,
   };
 }
 
-/** Keeps the places of those who stay, so that nobody jumps around. */
-export function assignStagePlaces(
+/**
+ * Keeps the places of those who stay, so that nothing jumps around. Whoever
+ * comes last gets none if there are too many.
+ */
+export function assignPlaces(
   previousPlaces: ReadonlyMap<string, number>,
-  userIds: readonly string[],
+  ids: readonly string[],
+  placeCount: number,
 ): Map<string, number> {
   const places = new Map<string, number>();
-  for (const userId of userIds) {
-    const place = previousPlaces.get(userId);
-    if (place !== undefined) places.set(userId, place);
+  for (const id of ids) {
+    const place = previousPlaces.get(id);
+    if (place !== undefined) places.set(id, place);
   }
   const taken = new Set(places.values());
   let nextPlace = 0;
-  for (const userId of userIds) {
-    if (places.has(userId)) continue;
+  for (const id of ids) {
+    if (places.has(id)) continue;
     while (taken.has(nextPlace)) nextPlace++;
-    if (nextPlace >= stagePlaceCount) break;
-    places.set(userId, nextPlace);
+    if (nextPlace >= placeCount) break;
+    places.set(id, nextPlace);
     taken.add(nextPlace);
   }
   return places;
+}
+
+/**
+ * A place on the monitor.
+ *
+ * @param alongWidth from 0 to 1, from the left to the right
+ * @param alongHeight from 0 to 1, from the bottom to the top
+ */
+export function placeOnMonitor(
+  alongWidth: number,
+  alongHeight: number,
+): readonly [x: number, y: number, z: number] {
+  const { width, height, bottom, z, curveRadius } = monitor;
+  const angle = ((alongWidth - 0.5) * width) / curveRadius;
+  return [
+    Math.sin(angle) * curveRadius,
+    bottom + alongHeight * height,
+    z + curveRadius * (1 - Math.cos(angle)),
+  ];
+}
+
+/** Which place of the monitor somebody looks at, like for `placeOnMonitor`. */
+export function findOnMonitor(
+  [eyeX, eyeY, eyeZ]: readonly [number, number, number],
+  [x, y, z]: readonly [number, number, number],
+): { alongWidth: number; alongHeight: number } | undefined {
+  const { width, height, bottom, curveRadius } = monitor;
+  const middleZ = monitor.z + curveRadius;
+  // Where the direction leaves the cylinder
+  const a = x * x + z * z;
+  const b = eyeX * x + (eyeZ - middleZ) * z;
+  const c = eyeX * eyeX + (eyeZ - middleZ) ** 2 - curveRadius ** 2;
+  const root = b * b - a * c;
+  if (root < 0 || a === 0) return undefined;
+  const distance = (-b + Math.sqrt(root)) / a;
+  const hitZ = eyeZ + z * distance;
+  if (distance <= 0 || hitZ > middleZ) return undefined;
+  const angle = Math.asin((eyeX + x * distance) / curveRadius);
+  const alongWidth = (angle * curveRadius) / width + 0.5;
+  const alongHeight = (eyeY + y * distance - bottom) / height;
+  const isOutside = [alongWidth, alongHeight].some(
+    (share) => share < 0 || share > 1,
+  );
+  return isOutside ? undefined : { alongWidth, alongHeight };
 }

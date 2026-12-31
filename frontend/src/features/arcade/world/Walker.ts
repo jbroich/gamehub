@@ -89,19 +89,18 @@ export class Walker {
 export function findFurthestPlace(
   place: FloorPlace,
   direction: FloorPlace,
-  hallLength: number,
 ): FloorPlace {
   const isBlocked = (axis: "x" | "z") => {
     const next = { ...place, [axis]: place[axis] + Math.sign(direction[axis]) };
-    return Math.abs(keepInHall(next, hallLength)[axis] - place[axis]) < 0.001;
+    return Math.abs(keepInHall(next)[axis] - place[axis]) < 0.001;
   };
   const x = isBlocked("x") ? 0 : direction.x;
   const z = isBlocked("z") ? 0 : direction.z;
   if (Math.hypot(x, z) < 0.001) return place;
-  const reachable = keepInHall(
-    { x: place.x + Math.sign(x) * 1000, z: place.z + Math.sign(z) * 1000 },
-    hallLength,
-  );
+  const reachable = keepInHall({
+    x: place.x + Math.sign(x) * 1000,
+    z: place.z + Math.sign(z) * 1000,
+  });
   const length = Math.min(
     x === 0 ? Infinity : (reachable.x - place.x) / x,
     z === 0 ? Infinity : (reachable.z - place.z) / z,

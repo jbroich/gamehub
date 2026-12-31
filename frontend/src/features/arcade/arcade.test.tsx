@@ -98,15 +98,75 @@ test("a game can be chosen and played with others", async () => {
   startArcadeSocket();
   openPage("/arcade");
 
-  fireEvent.click(await findButton("Space Darts"));
+  fireEvent.click(await screen.findByRole("radio", { name: /Space Darts/ }));
+  const games = await findGroup("Choose a game");
   expect(getButton("Open lobby: Space Darts")).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Join jonas" }),
+    games.queryByRole("button", { name: "Join jonas" }),
   ).not.toBeInTheDocument();
 
-  fireEvent.click(getButton("Quiz Battle"));
+  fireEvent.click(screen.getByRole("radio", { name: /Quiz Battle/ }));
   expect(getButton("Open lobby: Quiz Battle")).toBeInTheDocument();
+  expect(
+    await games.findByRole("button", { name: "Join jonas" }),
+  ).toBeInTheDocument();
+});
+
+test("however many games there are, players find the right one", async () => {
+  const hub = startArcade();
+  hub.answers["GET /games"] = () =>
+    Response.json(
+      Array.from({ length: 300 }, (_, index) => ({
+        ...quiz,
+        slug: `game-${index}`,
+        name: `Game ${index}`,
+        maxPlayers: index === 123 ? 20 : 8,
+      })),
+    );
+  startArcadeSocket();
+  openPage("/arcade");
+
+  fireEvent.change(await screen.findByRole("searchbox"), {
+    target: { value: "game 12" },
+  });
+  expect(screen.getAllByRole("radio")).toHaveLength(11);
+
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "15" } });
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  fireEvent.click(getButton("Surprise me"));
+  expect(getButton("Open lobby: Game 123")).toBeInTheDocument();
+
+  // What does not fit anymore is not chosen anymore either.
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "x" } });
+  expect(
+    screen.getByText("No games match this selection."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Open lobby: Game 123" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(getButton("Show all games"));
+  expect(screen.getAllByRole("radio")).toHaveLength(300);
+});
+
+test("open lobbies are listed, and the own one is not", async () => {
+  const hub = startArcade();
+  hub.answers["GET /lobbies"] = () =>
+    Response.json([
+      lobbyOfJonas,
+      {
+        ...lobbyOfJonas,
+        id: "lobby-2",
+        yours: true,
+        members: [{ ...lea, host: true }],
+      },
+    ]);
+  startArcadeSocket();
+  openPage("/arcade");
+
   expect(await findButton("Join jonas")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Join lea" }),
+  ).not.toBeInTheDocument();
 });
 
 test("without 3D, the page says so and everything else works", async () => {

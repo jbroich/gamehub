@@ -178,11 +178,17 @@ test("players see each other in the arcade and choose a game there", async ({
   expect((await walk).status()).toBe(204);
   await jonas.keyboard.up("ArrowUp");
 
-  await jonas.locator("summary", { hasText: "Spiele" }).click();
-  await jonas.getByRole("button", { name: game.name, exact: true }).click();
+  // The monitor leads to every game.
+  await jonas.getByRole("button", { name: "Spiele", exact: true }).click();
+  await jonas.getByRole("searchbox", { name: "Spiele suchen" }).fill(game.name);
+  await jonas.locator("label", { hasText: game.name }).click();
   await expect(
     jonas.getByRole("button", { name: `Lobby öffnen: ${game.name}` }),
   ).toBeVisible();
+  await jonas.getByRole("button", { name: "Schließen" }).click();
+  await expect(
+    jonas.getByRole("heading", { name: "Spiel aussuchen" }),
+  ).toBeHidden();
 
   await jonas.goto("/");
   await expect(findPlayer("Online, aber nicht hier")).toBeVisible();

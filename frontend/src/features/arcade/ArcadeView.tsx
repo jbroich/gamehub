@@ -14,8 +14,8 @@ import {
 import type {
   ArcadeDetails,
   ArcadeWalk,
-  CatalogGame,
   Look,
+  PublicLobby,
 } from "../../api/hub";
 import { useTexts } from "../../i18n/language";
 import { PlayerName } from "../shop/PlayerLook";
@@ -23,13 +23,15 @@ import { arcadeTexts } from "./texts";
 import { createRenderer } from "./world/ArcadeRenderer";
 import {
   ArcadeWorld,
-  createGameLabel,
   createPlayerLabel,
+  createPortalLabel,
   ownLabel,
   stageLabel,
+  type ArcadeSpot,
   type Direction,
   type LabelPlace,
 } from "./world/ArcadeWorld";
+import type { MonitorGame } from "./world/MonitorPicture";
 
 /** By the place of the key, so that they are next to each other on every keyboard. */
 const directions: Record<string, Direction> = {
@@ -51,7 +53,9 @@ const turnPerPixel = 0.006;
 const fullSizeDistance = 9;
 
 export interface ArcadeControls {
-  walkToGame: (slug: string) => void;
+  walkToMonitor: () => void;
+  /** Away from the monitor or the portal that the player stands in front of. */
+  leaveSpot: () => void;
   /** Nothing without 3D. */
   describeWalk: () => ArcadeWalk | undefined;
 }
@@ -59,26 +63,31 @@ export interface ArcadeControls {
 /** The arcade in 3D, and how to walk through it. */
 export function ArcadeView({
   games,
+  chosenSlug,
+  lobbies,
   arcade,
   looks,
   ownName,
   ownLook,
-  openLobbyCounts,
   onWalk,
-  onGameChange,
+  onSpotChange,
+  onGameChoice,
   onUnavailable,
   controls,
 }: {
-  games: CatalogGame[];
+  /** What the monitor shows */
+  games: MonitorGame[];
+  chosenSlug: string | undefined;
+  /** Those that somebody can join, each has a portal. */
+  lobbies: PublicLobby[];
   arcade: ArcadeDetails | undefined;
   looks: Record<string, Look>;
   ownName: string;
   ownLook: Look;
-  /** By the slug of the game */
-  openLobbyCounts: Record<string, number>;
   /** These functions have to be stable. */
   onWalk: () => void;
-  onGameChange: (slug: string | undefined) => void;
+  onSpotChange: (spot: ArcadeSpot | undefined) => void;
+  onGameChoice: (slug: string) => void;
   /** The browser cannot show it, or not anymore. */
   onUnavailable: () => void;
   controls: Ref<ArcadeControls>;
@@ -97,7 +106,11 @@ export function ArcadeView({
   useImperativeHandle(
     controls,
     () => ({
-      walkToGame: (slug) => world?.walkToGame(slug),
+      walkToMonitor: () => world?.walkToMonitor(),
+      leaveSpot: () => {
+        world?.leaveSpot();
+        canvas.current?.focus({ preventScroll: true });
+      },
       describeWalk: () => world?.describeWalk(),
     }),
     [world],
@@ -118,7 +131,8 @@ export function ArcadeView({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       {
         handleWalk: onWalk,
-        handleGameChange: onGameChange,
+        handleSpotChange: onSpotChange,
+        handleGameChoice: onGameChoice,
         placeLabel: (label, place) => {
           const element = labels.current.get(label);
           if (element) moveLabel(element, place);
@@ -137,9 +151,13 @@ export function ArcadeView({
       cancelAnimationFrame(focusFrame);
       newWorld.stop();
     };
-  }, [onWalk, onGameChange, onUnavailable]);
+  }, [onWalk, onSpotChange, onGameChoice, onUnavailable]);
 
-  useEffect(() => world?.setGames(games), [world, games]);
+  useEffect(
+    () => world?.setGames(games, chosenSlug),
+    [world, games, chosenSlug],
+  );
+  useEffect(() => world?.setLobbies(lobbies), [world, lobbies]);
   useEffect(() => {
     if (arcade) world?.setArcade(arcade);
   }, [world, arcade]);
@@ -157,7 +175,8 @@ export function ArcadeView({
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const direction = directions[event.code];
     const cameraTurn = cameraTurns[event.code];
-    if (direction) world?.pressDirection(direction);
+    if (event.code === "Escape") world?.leaveSpot();
+    else if (direction) world?.pressDirection(direction);
     else if (cameraTurn) world?.turnCamera(cameraTurn, 0);
     else return;
     // Otherwise the arrows would scroll the page.
@@ -201,7 +220,7 @@ export function ArcadeView({
     drag.current = undefined;
     if (!wasTap || event.type === "pointercancel") return;
     const { left, top } = event.currentTarget.getBoundingClientRect();
-    world?.walkToPixel(event.clientX - left, event.clientY - top);
+    world?.pointAt(event.clientX - left, event.clientY - top);
   }
 
   const keepLabel = useCallback((label: string, element: HTMLElement) => {
@@ -228,17 +247,18 @@ export function ArcadeView({
       />
       {/* The lists next to it say the same. */}
       <div className="arcade-labels" aria-hidden="true">
-        {games.map(({ slug, name }) => (
+        {lobbies.map(({ id, game, members }) => (
           <Label
-            key={slug}
-            label={createGameLabel(slug)}
+            key={id}
+            label={createPortalLabel(id)}
             keep={keepLabel}
-            kind="game"
+            kind="portal"
           >
-            {name}
-            {openLobbyCounts[slug] && (
-              <small>{texts.waiting(openLobbyCounts[slug])}</small>
-            )}
+            {game.name}
+            <small>
+              {members.find(({ host }) => host)?.displayName} {members.length}/
+              {game.maxPlayers}
+            </small>
           </Label>
         ))}
         {(arcade?.elsewhere.length ?? 0) > 0 && (
@@ -282,7 +302,7 @@ function Label({
   children,
 }: {
   label: string;
-  kind: "game" | "stage" | "ghost" | "visitor";
+  kind: "portal" | "stage" | "ghost" | "visitor";
   keep: (label: string, element: HTMLElement) => () => void;
   children: ReactNode;
 }) {

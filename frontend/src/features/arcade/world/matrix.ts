@@ -20,24 +20,38 @@ export function multiply(first: Matrix, second: Matrix): Matrix {
 
 /**
  * @param fieldOfView from the lower to the upper edge, in radians
- * @param shift how far everything moves up, 1 is half of the screen
+ * @param shift how far everything moves to the right and up, 1 is half of the screen
  */
 export function createPerspective(
   fieldOfView: number,
   aspectRatio: number,
   near: number,
   far: number,
-  shift = 0,
+  [shiftRight, shiftUp]: readonly [number, number] = [0, 0],
 ): Matrix {
   const scale = 1 / Math.tan(fieldOfView / 2);
   // prettier-ignore
   return new Float32Array([
     scale / aspectRatio, 0, 0, 0,
     0, scale, 0, 0,
-    0, -shift, (far + near) / (near - far), -1,
+    -shiftRight, -shiftUp, (far + near) / (near - far), -1,
     0, 0, (2 * far * near) / (near - far), 0,
   ]);
 }
+
+/** Like everything looks in a mirror on the floor. */
+export function mirror(camera: Matrix): Matrix {
+  const mirrored = new Float32Array(camera);
+  for (let row = 4; row < 8; row++) mirrored[row] = -(camera[row] ?? 0);
+  return mirrored;
+}
+
+/** Between two places. */
+export const mix = (from: Vector, to: Vector, share: number): Vector => [
+  from[0] + (to[0] - from[0]) * share,
+  from[1] + (to[1] - from[1]) * share,
+  from[2] + (to[2] - from[2]) * share,
+];
 
 /** Moves everything so that the camera is in the middle and looks at the target. */
 export function createView([eyeX, eyeY, eyeZ]: Vector, target: Vector): Matrix {
