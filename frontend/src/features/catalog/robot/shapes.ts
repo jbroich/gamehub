@@ -112,6 +112,9 @@ export class Sculpture implements RobotModel {
   readonly vertices: Vertex[] = [];
   readonly triangles: Triangle[] = [];
 
+  /** @param fineness how many corners round shapes have, compared to a robot that fills the screen */
+  constructor(private readonly fineness = 1) {}
+
   private addVertex(
     [x, y, z]: Place,
     [normalX, normalY, normalZ]: Place,
@@ -136,12 +139,14 @@ export class Sculpture implements RobotModel {
   }
 
   private addSurface(
-    columns: number,
-    rows: number,
+    wantedColumns: number,
+    wantedRows: number,
     surface: Surface,
     color: number,
     finish: Finish,
   ) {
+    const columns = Math.max(6, Math.round(wantedColumns * this.fineness));
+    const rows = Math.max(3, Math.round(wantedRows * this.fineness));
     let previousRow: Vertex[] = [];
     for (let row = 0; row <= rows; row++) {
       const currentRow: Vertex[] = [];

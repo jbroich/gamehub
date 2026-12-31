@@ -21,6 +21,8 @@ export function GameImage({
     return (
       <img
         className="game-image"
+        // There may be hundreds of games in a list.
+        loading="lazy"
         src={source}
         onError={() => setUnavailable(source)}
         alt=""

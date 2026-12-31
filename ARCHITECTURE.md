@@ -59,6 +59,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 036 | Nothing is visible without a login, except for the forms for an invitation and a new password | Hiding the catalog only in the frontend: everything could still be loaded |
 | 037 | Whoever joins another lobby leaves one that everybody else has left without being asked | Leaving as soon as the page is closed: reloading or a short interruption would throw players out |
 | 038 | Sessions of a game take turns with the same few addresses | An address per session: browsers ask for the microphone in every session and forget the settings of the game |
+| 039 | Players walk around in a 3D arcade and send where they walk to, not where they are | Places over the WebSocket: a second path for commands, which ADR 006 rejected |
 
 ## 2. Overview
 
@@ -137,7 +138,7 @@ flowchart TD
 |---|---|---|
 | `user` | Profile, invitations, accounts and their roles, link to Keycloak, later friends | Games, lobbies |
 | `registry` | Games, versions, manifest validation, digest resolution, approval | Running sessions |
-| `lobby` | Lobbies, members, ready status, host permissions, real-time view | Kubernetes |
+| `lobby` | Lobbies, members, ready status, host permissions, who is online, arcade, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
 | `orchestrator` | Starting, stopping and listing instances | Players, lobbies, database |
 | `statistics` | Leaderboards, achievements, volts, shop and looks | Internals of all other modules |
@@ -673,6 +674,8 @@ The user interface is available in German and English. It translates errors by t
 | `PUT /me/push-subscriptions` | Receive calls in this browser without an open page | logged in |
 | `POST /me/push-subscriptions/removal` | Stop that | logged in |
 | `GET, PUT /me/online-visibility` | Whether others see that the player is online | logged in |
+| `GET /arcade` | Who is in the arcade and where, and who is online elsewhere | logged in |
+| `PUT /arcade/visitors/me/walk` | Walk from the current place straight to another one | whoever has the arcade open |
 | `POST /lobbies/{id}/start` | Start a session, returns `202` with its ID and status | host |
 | `POST /lobbies/{id}/join-game` | Take part in the active session after its start, if the game allows it | member |
 | `POST /sessions/{id}/ticket` | Get the address of the game with a one-time code | participant |
@@ -698,7 +701,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
 | `DELETE /admin/invitations/{id}` | Revoke | admin |
 
-**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). Besides that, every page of a player who is logged in keeps `GET /ws/me` open. It sends the same as `GET /me/calls` after every change and tells the hub who is online (ADR 030). The hub closes connections with these codes:
+**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). Besides that, every page of a player who is logged in keeps `GET /ws/me` open. It sends the same as `GET /me/calls` after every change and tells the hub who is online (ADR 030). Whoever is in the arcade also has `GET /ws/arcade` open, which sends the same as `GET /arcade` after every change (ADR 039). The hub closes connections with these codes:
 
 | Code | Reason |
 |---|---|
@@ -741,7 +744,7 @@ If several fields are wrong, `errors` lists all of them, each with `field` and `
 - Invite codes have eight characters and avoid letters that are easily confused. After 10 wrong ones within a minute, a player has to wait. Correct ones do not count.
 - Whoever is not a member gets the same answer as for a lobby that does not exist.
 
-The limits are configuration under `gamehub.lobby`, `gamehub.session` and `gamehub.game-api`.
+The limits are configuration under `gamehub.lobby`, `gamehub.arcade`, `gamehub.session` and `gamehub.game-api`.
 
 **Locks:** Every change of a lobby or a session locks its row first. Whoever needs several locks takes them in this order, so that no two requests wait for each other:
 

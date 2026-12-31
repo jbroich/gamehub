@@ -5,17 +5,21 @@ import { Sculpture, type RobotModel } from "./shapes";
 /** Compared to the mascot, which wears nothing. */
 const costumeSize = 0.92;
 /** The lowest place of a robot, where it stays when it gets smaller. */
-const ground = -1.334;
+export const ground = -1.334;
 
 /**
  * Builds a robot out of round shapes, looking towards the player.
  *
  * @param picture from the workshop, nothing for the mascot of the hub
+ * @param fineness less than 1 if many robots are visible at the same time
  */
-export function buildRobot(picture?: Look["picture"]): RobotModel {
+export function buildRobot(
+  picture?: Look["picture"],
+  fineness = 1,
+): RobotModel {
   const costume = isRobotPicture(picture) ? costumes[picture] : classicCostume;
   const { shell, joints, accents, light, screen } = costume.colors;
-  const sculpture = new Sculpture();
+  const sculpture = new Sculpture(fineness);
 
   // Neck, chest and belt
   sculpture.addBody([0, -0.56, 0], [0.32, 0.24, 0.29], joints, {

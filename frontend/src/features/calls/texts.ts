@@ -24,7 +24,7 @@ export const callTexts = defineTexts(
     visibilityTitle: "Online-Status",
     visible: "Zeigen, dass ich online bin",
     visibleHint:
-      "Wer in einer Lobby ist, sieht dich dann und kann dich einladen. Ohne Haken bist du unsichtbar und bekommst keine Einladungen.",
+      "Wer in einer Lobby ist, sieht dich dann und kann dich einladen. Auch in der Spielhalle sehen dich alle. Ohne Haken bist du unsichtbar und bekommst keine Einladungen.",
     pushTitle: "Benachrichtigungen",
     push: "Einladungen auf dieses Gerät schicken",
     pushHint:
@@ -53,7 +53,7 @@ export const callTexts = defineTexts(
     visibilityTitle: "Online status",
     visible: "Show that I am online",
     visibleHint:
-      "Whoever is in a lobby sees you then and can invite you. Without the check mark, you are invisible and get no invitations.",
+      "Whoever is in a lobby sees you then and can invite you. Everybody in the arcade sees you as well. Without the check mark, you are invisible and get no invitations.",
     pushTitle: "Notifications",
     push: "Send invitations to this device",
     pushHint:

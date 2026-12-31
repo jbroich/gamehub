@@ -80,6 +80,10 @@ function OwnLobby() {
               <Icon name="plus" />
               {texts.newLobby}
             </Link>
+            <Link className="button pale" to="/arcade">
+              <Icon name="cube" />
+              {texts.toArcade}
+            </Link>
             <InviteCodeForm />
           </div>
         </>

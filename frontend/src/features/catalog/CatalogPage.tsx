@@ -11,9 +11,11 @@ import { useLoading } from "../../ui/useLoading";
 import { OpenLobbyButton } from "../lobby/OpenLobbyButton";
 import { PublicLobbies } from "../lobby/PublicLobbies";
 import "./catalog.css";
+import { GameFilterFields } from "./GameFilterFields";
 import { HomeHero } from "./HomeHero";
 import { catalogTexts } from "./texts";
 import { useFavorites } from "./useFavorites";
+import { pickRandomGame, useGameFilter } from "./useGameFilter";
 
 export function CatalogPage() {
   const { generation } = useLogin();
@@ -26,37 +28,29 @@ export function CatalogPage() {
   );
 }
 
+const noGames: CatalogGame[] = [];
+
 /** All games, or those that fit the group and the mood. */
 function Shelf() {
   const { loading, reload } = useLoading(findCatalogGames);
-  const games = loading.state === "LOADED" ? loading.content : [];
+  const games = loading.state === "LOADED" ? loading.content : noGames;
   const texts = useTexts(catalogTexts);
   const navigate = useNavigate();
   const { favorites, toggleFavorite } = useFavorites();
   const [params, setParams] = useSearchParams();
   const favoritesOnly = params.has("favorites");
   const [isSearching, setIsSearching] = useState(false);
-  const [search, setSearch] = useState("");
-  const [groupSize, setGroupSize] = useState("");
-  const query = search.trim().toLowerCase();
-  const matches = games.filter(
-    (game) =>
-      (!favoritesOnly || favorites.has(game.slug)) &&
-      game.name.toLowerCase().includes(query) &&
-      (!groupSize ||
-        (game.minPlayers <= Number(groupSize) &&
-          game.maxPlayers >= Number(groupSize))),
-  );
+  const filter = useGameFilter(games, favoritesOnly ? favorites : undefined);
+  const { matches, resetFilter } = filter;
 
   function openRandomGame() {
-    const game = matches[Math.floor(Math.random() * matches.length)];
+    const game = pickRandomGame(matches);
     if (game) void navigate(`/games/${game.slug}`);
   }
 
   function showAll() {
     if (favoritesOnly) void setParams({}, { replace: true });
-    setSearch("");
-    setGroupSize("");
+    resetFilter();
   }
 
   return (
@@ -74,10 +68,7 @@ function Shelf() {
               aria-expanded={isSearching}
               onClick={() => {
                 setIsSearching(!isSearching);
-                if (isSearching) {
-                  setSearch("");
-                  setGroupSize("");
-                }
+                if (isSearching) resetFilter();
               }}
             >
               <Icon name="search" />
@@ -108,27 +99,7 @@ function Shelf() {
           </div>
         )}
       </div>
-      {isSearching && (
-        <div className="shelf-filters">
-          <input
-            type="search"
-            autoFocus
-            aria-label={texts.search}
-            placeholder={texts.search}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <input
-            type="number"
-            min="1"
-            inputMode="numeric"
-            aria-label={texts.group}
-            placeholder={texts.group}
-            value={groupSize}
-            onChange={(event) => setGroupSize(event.target.value)}
-          />
-        </div>
-      )}
+      {isSearching && <GameFilterFields filter={filter} autoFocus />}
       <LoadedContent loading={loading} reload={reload}>
         {() => {
           if (games.length === 0) return <EmptyShelf reload={reload} />;

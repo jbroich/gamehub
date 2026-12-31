@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-interface InvisiblePlayerRepository extends Repository<InvisiblePlayer, UUID> {
+public interface InvisiblePlayerRepository extends Repository<InvisiblePlayer, UUID> {
 
     boolean existsByUserId(UUID userId);
 

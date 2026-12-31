@@ -14,6 +14,7 @@ class LiveConfiguration implements WebSocketConfigurer {
     private final LobbyHandshake lobbyHandshake;
     private final PlayerWebSocketHandler playerHandler;
     private final PlayerHandshake playerHandshake;
+    private final ArcadeWebSocketHandler arcadeHandler;
     private final HubProperties hubProperties;
 
     LiveConfiguration(
@@ -21,11 +22,13 @@ class LiveConfiguration implements WebSocketConfigurer {
             LobbyHandshake lobbyHandshake,
             PlayerWebSocketHandler playerHandler,
             PlayerHandshake playerHandshake,
+            ArcadeWebSocketHandler arcadeHandler,
             HubProperties hubProperties) {
         this.lobbyHandler = lobbyHandler;
         this.lobbyHandshake = lobbyHandshake;
         this.playerHandler = playerHandler;
         this.playerHandshake = playerHandshake;
+        this.arcadeHandler = arcadeHandler;
         this.hubProperties = hubProperties;
     }
 
@@ -36,6 +39,9 @@ class LiveConfiguration implements WebSocketConfigurer {
                 .addInterceptors(lobbyHandshake)
                 .setAllowedOrigins(hubAddress);
         registry.addHandler(playerHandler, "/ws/me")
+                .addInterceptors(playerHandshake)
+                .setAllowedOrigins(hubAddress);
+        registry.addHandler(arcadeHandler, "/ws/arcade")
                 .addInterceptors(playerHandshake)
                 .setAllowedOrigins(hubAddress);
     }

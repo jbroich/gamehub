@@ -147,6 +147,53 @@ test("two players meet, play a game and see the result in their lobby", async ({
   }
 });
 
+test("players see each other in the arcade and choose a game there", async ({
+  browser,
+}) => {
+  const mia = await logIn(browser, "mia");
+  if (!(await isGamePublished(mia))) await publishGame(browser);
+  const jonas = await logIn(browser, "jonas");
+
+  await mia.goto("/");
+  await mia.getByRole("link", { name: "In die Spielhalle" }).click();
+  await mia.locator("summary", { hasText: "Leute" }).click();
+  const findPlayer = (group: string) =>
+    mia
+      .locator("section")
+      .filter({ has: mia.getByRole("heading", { name: group }) })
+      .getByRole("button", { name: "Spielerkarte von jonas" });
+  await expect(findPlayer("Online, aber nicht hier")).toBeVisible();
+
+  await jonas.goto("/arcade");
+  await expect(findPlayer("In der Spielhalle")).toBeVisible();
+
+  // Walks with the keys, and the hub accepts it.
+  const walk = jonas.waitForResponse(
+    (answer) =>
+      answer.url().endsWith("/arcade/visitors/me/walk") &&
+      (answer.request().postDataJSON() as { targetZ: number }).targetZ < -10,
+  );
+  await jonas.getByRole("application").focus();
+  await jonas.keyboard.down("ArrowUp");
+  expect((await walk).status()).toBe(204);
+  await jonas.keyboard.up("ArrowUp");
+
+  // The monitor leads to every game.
+  await jonas.getByRole("button", { name: "Spiele", exact: true }).click();
+  await jonas.getByRole("searchbox", { name: "Spiele suchen" }).fill(game.name);
+  await jonas.locator("label", { hasText: game.name }).click();
+  await expect(
+    jonas.getByRole("button", { name: `Lobby öffnen: ${game.name}` }),
+  ).toBeVisible();
+  await jonas.getByRole("button", { name: "Schließen" }).click();
+  await expect(
+    jonas.getByRole("heading", { name: "Spiel aussuchen" }),
+  ).toBeHidden();
+
+  await jonas.goto("/");
+  await expect(findPlayer("Online, aber nicht hier")).toBeVisible();
+});
+
 test("every page is as wide as a phone and not wider", async ({ browser }) => {
   const mia = await logIn(browser, "mia");
   if (!(await isGamePublished(mia))) await publishGame(browser);
@@ -154,6 +201,7 @@ test("every page is as wide as a phone and not wider", async ({ browser }) => {
 
   for (const address of [
     "/",
+    "/arcade",
     `/games/${game.id}`,
     "/lobby",
     "/lobby/new",

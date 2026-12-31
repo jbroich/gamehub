@@ -212,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/arcade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getArcade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arcade/visitors/me/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["startWalk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/developer/games": {
         parameters: {
             query?: never;
@@ -998,6 +1030,26 @@ export interface components {
             /** @enum {string} */
             status: "STARTING" | "RUNNING" | "COMPLETED" | "FAILED" | "ABORTED";
         };
+        ArcadeDetails: {
+            elsewhere: components["schemas"]["OnlinePlayer"][];
+            visible: boolean;
+            visitors: components["schemas"]["ArcadeVisitor"][];
+            /** Format: double */
+            walkingSpeed: number;
+        };
+        ArcadeVisitor: {
+            displayName: string;
+            /** Format: double */
+            targetX: number;
+            /** Format: double */
+            targetZ: number;
+            /** Format: uuid */
+            userId: string;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            z: number;
+        };
         AutomaticUpdatesChange: {
             enabled: boolean;
         };
@@ -1205,6 +1257,21 @@ export interface components {
             authSecret: string;
             endpoint: string;
             publicKey: string;
+        };
+        NewWalk: {
+            /** Format: double */
+            targetX: number;
+            /** Format: double */
+            targetZ: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            z: number;
+        };
+        OnlinePlayer: {
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
         };
         OnlineVisibility: {
             visible: boolean;
@@ -1681,6 +1748,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getArcade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArcadeDetails"];
+                };
+            };
+        };
+    };
+    startWalk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWalk"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
