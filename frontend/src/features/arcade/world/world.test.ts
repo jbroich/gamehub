@@ -47,6 +47,8 @@ import { findGameOnPicture, findStrip } from "./MonitorPicture";
 import { buildEyes, buildMouth } from "./AnimatedRobot";
 import { Particles } from "./Particles";
 import { RobotMotion } from "./RobotMotion";
+import { qualities } from "./ArcadeRenderer";
+import { SpeedCheck } from "./SpeedCheck";
 import { findFurthestPlace, Walker } from "./Walker";
 
 const entrance = { x: 0, z: 0 };
@@ -400,4 +402,38 @@ test("smoke disappears, and there is never too much of it", () => {
   expect(particles.describe().count).toBeGreaterThan(0);
   particles.move(2);
   expect(particles.describe().count).toBe(0);
+});
+
+const countComplaints = (pictures: readonly number[]) => {
+  const speedCheck = new SpeedCheck();
+  return pictures.filter((seconds) => speedCheck.isTooSlow(seconds, 0.026))
+    .length;
+};
+
+test("the slower a device is, the sooner its pictures get simpler", () => {
+  expect(countComplaints(Array<number>(600).fill(1 / 60))).toBe(0);
+  expect(countComplaints(Array<number>(45).fill(1 / 30))).toBe(1);
+  // One picture per second is not a pause, but a very slow device.
+  expect(countComplaints(Array<number>(8).fill(1))).toBeGreaterThanOrEqual(3);
+});
+
+test("a page that was in the background is not slow", () => {
+  const second = Array<number>(60).fill(1 / 60);
+  expect(countComplaints([...second, 30, ...second, 5, ...second])).toBe(0);
+});
+
+test("only devices without a graphics card get the simplest picture", () => {
+  const findLevel = (seconds: number) => {
+    const speedCheck = new SpeedCheck();
+    let level = qualities.length - 1;
+    for (let picture = 0; picture < 600; picture++) {
+      const { slowestPicture } = qualities[level] ?? qualities[0];
+      if (speedCheck.isTooSlow(seconds, slowestPicture)) level--;
+    }
+    return level;
+  };
+  expect(findLevel(1 / 60)).toBe(qualities.length - 1);
+  expect(findLevel(1 / 30)).toBe(1);
+  expect(findLevel(1 / 4)).toBe(0);
+  expect(findLevel(1)).toBe(0);
 });

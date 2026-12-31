@@ -12,7 +12,7 @@ The project owner tried the arcade of ADR 039. The neon light, the beams and the
 - **The arcade looks like a playground in the evening sky**, made of the same shiny plastic as the robots. Real shadows and darkness in corners replace the beams, the skyline and the reflection in the floor. Without shadows, everything looked flat.
 - **It is still painted with WebGL and without a library**, now with twelve small programs for the graphics card.
 - **Robots in the arcade consist of parts that move on their own**: body, arms, head, eyes and mouth. The still pictures join the same parts.
-- **Devices that are too slow get a simpler picture.** The page lowers the resolution first, then it leaves out the darkness in corners and makes the shadows coarser.
+- **Devices that are too slow get a simpler picture.** The page lowers the resolution first, then it leaves out the darkness in corners and makes the shadows coarser. The simplest step has half the resolution and is for devices without a graphics card. They need it most: while a page paints for a second, it cannot connect again in time, and the hub then thinks that its player has left.
 - **Music only plays if there is a file for it**, see `frontend/src/features/arcade/music/README.md`. A button turns it off, and the browser remembers that.
 
 Everything else in ADR 039 stays as it is.

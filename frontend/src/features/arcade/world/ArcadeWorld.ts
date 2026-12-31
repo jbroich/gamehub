@@ -62,6 +62,7 @@ import { Monitor } from "./Monitor";
 import { findGameOnPicture, type MonitorGame } from "./MonitorPicture";
 import { Particles } from "./Particles";
 import { RobotMotion } from "./RobotMotion";
+import { SpeedCheck } from "./SpeedCheck";
 import { findFurthestPlace, findNearestTurn, Walker } from "./Walker";
 
 /** Enough for robots that are only a part of the picture. */
@@ -132,10 +133,6 @@ const narrowAspectRatio = 0.8;
 const shiftOnNarrowScreens = 0.45;
 /** What is on the right of a wide one while the games are open, in pixels. */
 const panelWidth = 440;
-
-/** Below 38 pictures per second, everything gets simpler. */
-const slowestPicture = 0.026;
-const picturesPerCheck = 45;
 
 export type Direction = "FORWARD" | "BACK" | "LEFT" | "RIGHT";
 
@@ -237,8 +234,7 @@ export class ArcadeWorld {
   private isStopped = false;
 
   private qualityLevel: number = qualities.length - 1;
-  private measuredPictures = 0;
-  private measuredSeconds = 0;
+  private readonly speedCheck = new SpeedCheck();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -569,7 +565,9 @@ export class ArcadeWorld {
     if (this.isStopped) return;
     const seconds = Math.max(0, (time - (this.lastTime ?? time)) / 1000);
     this.lastTime = time;
-    this.checkSpeed(seconds);
+    // Not every phone can do everything.
+    const { slowestPicture } = qualities[this.qualityLevel] ?? qualities[0];
+    if (this.speedCheck.isTooSlow(seconds, slowestPicture)) this.qualityLevel--;
     this.steer();
     this.move(seconds);
     this.reportSpot();
@@ -580,20 +578,6 @@ export class ArcadeWorld {
     }
     this.frame = requestAnimationFrame(this.showNextPicture);
   };
-
-  /** Not every phone can do everything. */
-  private checkSpeed(seconds: number) {
-    // The page was in the background, or has only just started.
-    if (seconds > 0.4) return;
-    this.measuredPictures++;
-    this.measuredSeconds += seconds;
-    if (this.measuredPictures < picturesPerCheck) return;
-    const isTooSlow =
-      this.measuredSeconds / this.measuredPictures > slowestPicture;
-    if (isTooSlow && this.qualityLevel > 0) this.qualityLevel--;
-    this.measuredPictures = 0;
-    this.measuredSeconds = 0;
-  }
 
   /** Walks where the pressed keys lead, seen from the camera. */
   private steer() {

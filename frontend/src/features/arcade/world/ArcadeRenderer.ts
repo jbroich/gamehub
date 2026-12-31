@@ -97,14 +97,27 @@ export interface Scene {
   marker: FloorPlace | undefined;
 }
 
-/** How much a device can do. Everything looks a little simpler with each step. */
+/**
+ * How much a device can do. Everything looks a little simpler with each step,
+ * which follows if the pictures take longer on average, in seconds.
+ */
 export const qualities = [
+  // For devices without a graphics card. Everybody else would see the pixels.
+  {
+    pixelRatio: 0.5,
+    sampleCount: 0,
+    glowSteps: 3,
+    shadowSize: 512,
+    hasOcclusion: false,
+    slowestPicture: Number.POSITIVE_INFINITY,
+  },
   {
     pixelRatio: 1,
     sampleCount: 0,
     glowSteps: 4,
     shadowSize: 1024,
     hasOcclusion: false,
+    slowestPicture: 0.08,
   },
   {
     pixelRatio: 1.25,
@@ -112,6 +125,7 @@ export const qualities = [
     glowSteps: 5,
     shadowSize: 2048,
     hasOcclusion: true,
+    slowestPicture: 0.026,
   },
   {
     pixelRatio: 2,
@@ -119,6 +133,7 @@ export const qualities = [
     glowSteps: 5,
     shadowSize: 2048,
     hasOcclusion: true,
+    slowestPicture: 0.026,
   },
 ] as const;
 export type Quality = (typeof qualities)[number];
@@ -175,7 +190,7 @@ export class ArcadeRenderer {
 
   /** Whether colors can be brighter than white. All newer devices can do it. */
   private readonly hasBrightColors: boolean;
-  private quality: Quality = qualities[2];
+  private quality: Quality = qualities[3];
   private width = 0;
   private height = 0;
   /** With several samples for each pixel, so that edges are smooth. */
