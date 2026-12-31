@@ -1,19 +1,20 @@
 import type {
   ArcadeDetails,
+  ArcadeGesture,
   ArcadeWalk,
   Look,
   PublicLobby,
 } from "../../../api/hub";
-import { buildRobot, ground } from "../../catalog/robot/model";
 import {
   qualities,
+  visibleRange,
   type ArcadeRenderer,
-  type Beam,
   type CameraView,
   type Glow,
   type PlacedModel,
   type StoredModel,
 } from "./ArcadeRenderer";
+import { placeRobot, storeRobot, type AnimatedRobot } from "./AnimatedRobot";
 import { Covers } from "./Covers";
 import {
   assignPlaces,
@@ -43,27 +44,32 @@ import {
   type Vector,
 } from "./matrix";
 import {
+  buildBalloon,
+  buildCloud,
   buildDesk,
   buildGround,
-  buildHalo,
+  buildIsland,
+  buildLantern,
   buildMonitorFrame,
   buildPedestal,
-  buildPillar,
+  buildPlanter,
   buildPortal,
-  buildRoof,
-  pillarDistance,
+  buildStage,
+  buildTree,
   portalMiddle,
 } from "./meshes";
 import { Monitor } from "./Monitor";
 import { findGameOnPicture, type MonitorGame } from "./MonitorPicture";
-import { findFurthestPlace, Walker } from "./Walker";
+import { Particles } from "./Particles";
+import { RobotMotion } from "./RobotMotion";
+import { findFurthestPlace, findNearestTurn, Walker } from "./Walker";
 
 /** Enough for robots that are only a part of the picture. */
 const robotFineness = 0.5;
+/** The player always sees their own one from close by. */
+const ownRobotFineness = 0.85;
 const robotSize = 0.62;
-/** Robots float, so there is a little space below them. */
-const floatingHeight = -ground * robotSize + 0.12;
-const nameHeight = 1.85;
+const nameHeight = 2;
 const portalNameHeight = 5.2;
 /** Names further away would only cover each other. */
 const furthestName = 34;
@@ -73,11 +79,48 @@ const statuePlaces = [
   { x: -15.5, z: -28 },
   { x: 15.5, z: -28 },
 ];
-/** Around the floor, but neither in front of the monitor nor at the entrance. */
-const pillarAngles = [-2.3, -1.72, -1.14, 1.14, 1.72, 2.3];
+const statueHeight = 1.9;
 
-const cameraDistance = 6.6;
-const lookingHeight = 1.95;
+/** Around the floor, where they hide neither the monitor nor a portal. */
+const treeAngles = [-2.62, -2.02, -1.52, -1.06, 1.06, 1.52, 2.02, 2.62];
+const treeDistance = 23.2;
+const planterAngles = [-2.32, -1.78, -1.28, 1.28, 1.78, 2.32];
+/** At the entrance and next to the desk, where nobody walks. */
+const lanternPlaces = [
+  { x: -11.8, z: 1.8 },
+  { x: 11.8, z: 1.8 },
+  { x: -8.6, z: -25.6 },
+  { x: 8.6, z: -25.6 },
+];
+/** Far away, with their size. */
+const islandPlaces = [
+  { place: [-62, 3, -70], size: 1.7 },
+  { place: [58, 9, -88], size: 2.1 },
+  { place: [-88, 14, -20], size: 1.9 },
+  { place: [80, -4, -28], size: 1.5 },
+  { place: [-34, -6, -120], size: 2 },
+] as const;
+const balloonPlaces = [
+  { place: [-31, 17, -58], size: 1.15 },
+  { place: [36, 22, -66], size: 1.3 },
+  { place: [64, 16, -52], size: 1.1 },
+  { place: [-60, 25, -44], size: 1.2 },
+] as const;
+const cloudPlaces = [
+  { place: [-34, -7, -46], size: 1.6 },
+  { place: [38, -6, -44], size: 1.9 },
+  { place: [-46, -9, -8], size: 1.8 },
+  { place: [48, -8, -4], size: 1.6 },
+  { place: [0, -9, -62], size: 2.4 },
+  { place: [-80, 24, -96], size: 2 },
+  { place: [74, 30, -110], size: 2.4 },
+  { place: [20, 34, -130], size: 2.2 },
+] as const;
+
+const cameraDistance = 7.4;
+const lookingHeight = 2.35;
+/** The camera comes after the player, which makes the speed visible. */
+const cameraFollowsPerSecond = 9;
 const lowestPitch = 0.02;
 const highestPitch = 0.9;
 const blendsPerSecond = 2.2;
@@ -111,12 +154,34 @@ export const createPlayerLabel = (userId: string) => `player ${userId}`;
 interface WorldListener {
   /** The player walks to somewhere else, so the hub should know. */
   handleWalk: () => void;
+  /** The player jumps or waves, and the others should see it. */
+  handleGesture: (gesture: ArcadeGesture) => void;
   /** The player stands in front of something else, or of nothing. */
   handleSpotChange: (spot: ArcadeSpot | undefined) => void;
   /** The player pointed at a game on the monitor. */
   handleGameChoice: (slug: string) => void;
   placeLabel: (label: string, place: LabelPlace) => void;
 }
+
+/** Somebody in the hall, with everything that moves about them. */
+interface Actor {
+  walker: Walker;
+  motion: RobotMotion;
+  /** How many gestures the hub has counted, nothing before it told so. */
+  gestureCount: number | undefined;
+  secondsUntilDust: number;
+}
+
+const createActor = (place: FloorPlace, isCalm: boolean): Actor => ({
+  walker: new Walker(place),
+  motion: new RobotMotion(isCalm),
+  gestureCount: undefined,
+  secondsUntilDust: 0,
+});
+
+/** So close that somebody looks at them. */
+const friendDistance = 4.5;
+const secondsPerDust = 0.055;
 
 interface OpenPortal {
   lobby: PublicLobby;
@@ -126,7 +191,12 @@ interface OpenPortal {
 /** Everything that can be seen in the arcade, and how it moves. */
 export class ArcadeWorld {
   private readonly own: Walker;
-  private readonly visitors = new Map<string, Walker>();
+  private readonly ownActor: Actor;
+  private readonly visitors = new Map<string, Actor>();
+  /** Of those on the stage, and of the two large ones */
+  private readonly ghostMotions = new Map<string, RobotMotion>();
+  private readonly statueMotions: readonly RobotMotion[];
+  private readonly particles = new Particles();
   private stagePlaces = new Map<string, number>();
   private looks: Record<string, Look> = {};
   private ownPicture: Look["picture"];
@@ -137,16 +207,21 @@ export class ArcadeWorld {
   /** By the ID of the lobby */
   private portalPlaces = new Map<string, number>();
   private readonly openPortals = new Map<number, OpenPortal>();
-  private readonly robots = new Map<string, StoredModel>();
+  private readonly robots = new Map<string, AnimatedRobot>();
   /** Everything that never moves. */
   private readonly hall: PlacedModel[];
-  private readonly halos: StoredModel[];
-  private readonly statue: StoredModel;
+  private readonly statue: AnimatedRobot;
+  private readonly islands: StoredModel[];
+  private readonly balloons: StoredModel[];
+  private readonly clouds: StoredModel[];
 
   private readonly pressedDirections = new Set<Direction>();
   private cameraYaw = 0;
-  private cameraPitch = 0.1;
+  private cameraPitch = 0.12;
   private view: CameraView | undefined;
+  /** Where the camera thinks that the player is. */
+  private followedPlace: { x: number; y: number; z: number };
+  private speedShare = 0;
   /** From 0, behind the player, to 1, in front of the monitor */
   private monitorShare = 0;
   /** Moves the player above what they chose. */
@@ -172,17 +247,25 @@ export class ArcadeWorld {
     private readonly listener: WorldListener,
   ) {
     // Not exactly the same place for everyone, or all would be in one robot.
-    this.own = new Walker({
-      x: Math.random() * 4 - 2,
-      z: Math.random() * 2 - 0.5,
-    });
+    this.ownActor = createActor(
+      { x: Math.random() * 4 - 2, z: Math.random() * 2 - 0.5 },
+      wantsLessMotion,
+    );
+    this.statueMotions = statuePlaces.map(
+      () => new RobotMotion(wantsLessMotion),
+    );
+    this.own = this.ownActor.walker;
+    this.followedPlace = { ...this.own.place, y: 0 };
     this.covers = new Covers((slug) => this.refreshCover(slug));
     this.monitor = new Monitor(renderer, this.covers, wantsLessMotion);
-    this.halos = [
-      renderer.storeModel(buildHalo(4.6, 0x4dffe0)),
-      renderer.storeModel(buildHalo(3.3, 0xff2e8a)),
-    ];
-    this.statue = renderer.storeModel(buildRobot("PICTURE_GOLDEN", 0.6));
+    this.statue = storeRobot(renderer, "PICTURE_GOLDEN", 0.6);
+    this.islands = [0, 1].map((seed) => renderer.storeModel(buildIsland(seed)));
+    this.balloons = [0, 1, 2].map((seed) =>
+      renderer.storeModel(buildBalloon(seed)),
+    );
+    this.clouds = [0, 1, 2].map((seed) =>
+      renderer.storeModel(buildCloud(seed)),
+    );
     this.hall = this.buildHall();
   }
 
@@ -192,29 +275,41 @@ export class ArcadeWorld {
       model,
       placement: createPlacement(position, { heading }),
     });
-    const pillar = renderer.storeModel(buildPillar());
-    const portal = renderer.storeModel(buildPortal());
-    const pedestal = renderer.storeModel(buildPedestal());
+    const placeAround = (model: StoredModel, angle: number, distance: number) =>
+      place(
+        model,
+        [
+          floor.x + Math.sin(angle) * distance,
+          0,
+          floor.z - Math.cos(angle) * distance,
+        ],
+        // Towards the middle
+        -angle,
+      );
+    const store = (model: Parameters<typeof renderer.storeModel>[0]) =>
+      renderer.storeModel(model);
+    const pedestal = store(buildPedestal());
+    const lantern = store(buildLantern());
+    const trees = [0, 1, 2, 3].map((seed) => store(buildTree(seed)));
+    const planters = [0, 1].map((seed) => store(buildPlanter(seed)));
+    const pick = (models: StoredModel[], index: number) =>
+      models.slice(index % models.length)[0] ?? pedestal;
     return [
-      place(renderer.storeModel(buildGround()), [0, 0, 0]),
-      place(renderer.storeModel(buildRoof()), [floor.x, 0, floor.z]),
-      place(renderer.storeModel(buildMonitorFrame()), [0, 0, 0]),
-      place(renderer.storeModel(buildDesk()), [desk.x, 0, desk.z]),
-      ...pillarAngles.map((angle) =>
-        place(
-          pillar,
-          [
-            floor.x + Math.sin(angle) * pillarDistance,
-            0,
-            floor.z - Math.cos(angle) * pillarDistance,
-          ],
-          -angle,
-        ),
-      ),
-      ...portals.map(({ place: { x, z }, heading }) =>
-        place(portal, [x, 0, z], heading),
+      place(store(buildGround()), [0, 0, 0]),
+      place(store(buildStage()), [0, 0, 0]),
+      place(store(buildMonitorFrame()), [0, 0, 0]),
+      place(store(buildDesk()), [desk.x, 0, desk.z]),
+      ...portals.map(({ place: { x, z }, heading }, index) =>
+        place(store(buildPortal(index)), [x, 0, z], heading),
       ),
       ...statuePlaces.map(({ x, z }) => place(pedestal, [x, 0, z])),
+      ...treeAngles.map((angle, index) =>
+        placeAround(pick(trees, index), angle, treeDistance),
+      ),
+      ...planterAngles.map((angle, index) =>
+        placeAround(pick(planters, index), angle, treeDistance + 0.6),
+      ),
+      ...lanternPlaces.map(({ x, z }) => place(lantern, [x, 0, z])),
     ];
   }
 
@@ -290,20 +385,48 @@ export class ArcadeWorld {
     for (const userId of this.visitors.keys()) {
       if (!userIds.has(userId)) this.visitors.delete(userId);
     }
-    for (const { userId, x, z, targetX, targetZ } of visitors) {
+    for (const visitor of visitors) {
+      const { userId, x, z, targetX, targetZ } = visitor;
       const place = keepInHall({ x, z });
-      let walker = this.visitors.get(userId);
-      if (!walker) {
-        walker = new Walker(place);
-        this.visitors.set(userId, walker);
+      let actor = this.visitors.get(userId);
+      if (!actor) {
+        actor = createActor(place, this.wantsLessMotion);
+        this.visitors.set(userId, actor);
       }
-      walker.follow(place, keepInHall({ x: targetX, z: targetZ }));
+      actor.walker.follow(place, keepInHall({ x: targetX, z: targetZ }));
+      this.repeatGesture(actor, visitor.gesture, visitor.gestureCount);
+    }
+    const ghostIds = new Set(elsewhere.map(({ userId }) => userId));
+    for (const userId of this.ghostMotions.keys()) {
+      if (!ghostIds.has(userId)) this.ghostMotions.delete(userId);
     }
     this.stagePlaces = assignPlaces(
       this.stagePlaces,
       elsewhere.map(({ userId }) => userId),
       stagePlaceCount,
     );
+  }
+
+  /** What they did before the player saw them is over. */
+  private repeatGesture(
+    actor: Actor,
+    gesture: ArcadeGesture | undefined,
+    gestureCount: number,
+  ) {
+    const { gestureCount: previousCount } = actor;
+    actor.gestureCount = gestureCount;
+    if (previousCount === undefined || previousCount === gestureCount) return;
+    if (gesture) actor.motion.makeGesture(gesture);
+    // The second jump came so quickly that both arrived together.
+    if (gesture === "JUMP" && gestureCount - previousCount === 2) {
+      actor.motion.makeGesture(gesture);
+    }
+  }
+
+  makeGesture(gesture: ArcadeGesture) {
+    if (this.ownActor.motion.makeGesture(gesture)) {
+      this.listener.handleGesture(gesture);
+    }
   }
 
   setLooks(looks: Record<string, Look>, ownPicture: Look["picture"]) {
@@ -496,9 +619,11 @@ export class ArcadeWorld {
         ? Math.min(seconds, longestStep)
         : seconds;
     this.own.move(ownSeconds, this.walkingSpeed);
-    for (const walker of this.visitors.values()) {
+    for (const { walker } of this.visitors.values()) {
       walker.move(seconds, this.walkingSpeed);
     }
+    this.moveRobots(seconds);
+    this.followPlayer(seconds);
     this.monitor.move(seconds);
     if (!this.own.isWalking && this.spot !== undefined) {
       this.own.lookTowards(
@@ -518,6 +643,74 @@ export class ArcadeWorld {
       this.portalShare,
       typeof this.spot === "number" && this.isNarrow(),
     );
+  }
+
+  private moveRobots(seconds: number) {
+    const actors = [this.ownActor, ...this.visitors.values()];
+    for (const actor of actors) {
+      const { walker, motion } = actor;
+      motion.move(seconds, {
+        isWalking: walker.isWalking,
+        friend: findFriend(actor, actors),
+      });
+      if (!this.wantsLessMotion) this.showDust(actor, seconds);
+    }
+    for (const [index, { x, z }] of statuePlaces.entries()) {
+      // They wave at whoever comes close.
+      const motion = this.statueMotions[index];
+      if (
+        motion?.wantsToGreet &&
+        measureDistance(this.own.place, { x, z }) < 13
+      )
+        motion.makeGesture("WAVE");
+      motion?.move(seconds, { isWalking: false, friend: undefined });
+    }
+    for (const userId of this.stagePlaces.keys()) {
+      let motion = this.ghostMotions.get(userId);
+      if (!motion) {
+        motion = new RobotMotion(this.wantsLessMotion);
+        this.ghostMotions.set(userId, motion);
+      }
+      motion.move(seconds, { isWalking: false, friend: undefined });
+    }
+    this.particles.move(seconds);
+  }
+
+  private showDust(actor: Actor, seconds: number) {
+    const { walker, motion } = actor;
+    const place: Vector = [
+      walker.place.x,
+      motion.isInAir ? motion.currentHeight : 0,
+      walker.place.z,
+    ];
+    for (const event of motion.takeEvents()) {
+      if (event === "JUMPED") this.particles.addRing(place, 12, 3.4);
+      if (event === "BOOSTED") this.particles.addRing(place, 10, 2.2);
+      if (event === "LANDED") this.particles.addRing(place, 16, 4.6);
+    }
+    actor.secondsUntilDust -= seconds;
+    if (actor.secondsUntilDust > 0) return;
+    actor.secondsUntilDust = secondsPerDust;
+    if (motion.isClimbing) this.particles.addSparks(place, 4);
+    else if (walker.isWalking && !motion.isInAir) this.particles.addDust(place);
+  }
+
+  private followPlayer(seconds: number) {
+    const share = this.wantsLessMotion
+      ? 1
+      : 1 - Math.exp(-seconds * cameraFollowsPerSecond);
+    const { x, z } = this.own.place;
+    const { followedPlace } = this;
+    // Only a part of a jump, or the floor would jump instead of the player.
+    const height = this.ownActor.motion.currentHeight * 0.45;
+    this.followedPlace = {
+      x: followedPlace.x + (x - followedPlace.x) * share,
+      y: followedPlace.y + (height - followedPlace.y) * share,
+      z: followedPlace.z + (z - followedPlace.z) * share,
+    };
+    this.speedShare +=
+      ((this.own.isWalking ? 1 : 0) - this.speedShare) *
+      (this.wantsLessMotion ? 0 : 1 - Math.exp(-seconds * 4));
   }
 
   /** The camera only leaves the player once they are almost there. */
@@ -554,15 +747,18 @@ export class ArcadeWorld {
     const { clientWidth, clientHeight } = this.canvas;
     const aspectRatio = clientWidth / clientHeight;
     // Narrow screens see as much to the sides as a square one.
-    const halfHeight = Math.tan(0.46) / Math.min(1, aspectRatio * 1.15);
+    // Whoever runs sees a little more, which feels faster.
+    const halfHeight =
+      Math.tan(0.46 + this.speedShare * 0.035) /
+      Math.min(1, aspectRatio * 1.15);
     const halfWidth = halfHeight * aspectRatio;
 
-    const { x, z } = this.own.place;
+    const { x, y, z } = this.followedPlace;
     const behind = Math.cos(this.cameraPitch) * cameraDistance;
-    const playerTarget: Vector = [x, lookingHeight, z];
+    const playerTarget: Vector = [x, lookingHeight + y, z];
     const playerEye: Vector = [
       x + Math.sin(this.cameraYaw) * behind,
-      lookingHeight + Math.sin(this.cameraPitch) * cameraDistance,
+      lookingHeight + y + Math.sin(this.cameraPitch) * cameraDistance,
       z + Math.cos(this.cameraYaw) * behind,
     ];
 
@@ -612,14 +808,13 @@ export class ArcadeWorld {
         createPerspective(
           2 * Math.atan(halfHeight),
           aspectRatio,
-          0.3,
-          150,
+          visibleRange.near,
+          visibleRange.far,
           shift,
         ),
         createView(eye, target),
       ),
       eye,
-      yaw: Math.atan2(-forward[0], -forward[2]),
       forward,
       right: stretch(side, halfWidth),
       up: stretch(up, halfHeight),
@@ -640,45 +835,17 @@ export class ArcadeWorld {
     renderer.resize(width, height, quality);
 
     const animationTime = this.wantsLessMotion ? 0 : seconds;
-    const models = [...this.hall, ...this.placeDecoration(animationTime)];
+    const models = [...this.hall, ...this.placeStatues()];
     const glows: Glow[] = [];
-    this.placeRobots(models, glows, animationTime);
-    glows.push(
-      ...portals.map(({ front, place }, index): Glow => {
-        const isOpen = this.openPortals.has(index);
-        return {
-          place: {
-            x: place.x + (front.x - place.x) * 0.7,
-            z: place.z + (front.z - place.z) * 0.7,
-          },
-          height: 0.03,
-          size: 4.2,
-          color: isOpen ? [0.2, 1, 1] : [0.4, 0.2, 1],
-          strength: isOpen ? 0.55 : 0.28,
-        };
-      }),
-    );
-
+    this.placeRobots(models, glows);
     renderer.paint({
       view,
       seconds: animationTime,
       models,
-      ghosts: [...this.stagePlaces].map(([userId, index]) => {
-        const { x, z, height: standingHeight } = placeOnStage(index);
-        const float = Math.sin(animationTime * 1.6 + index * 1.3) * 0.04;
-        return {
-          model: this.findRobot(this.looks[userId]?.picture),
-          placement: createPlacement(
-            [x, floatingHeight + standingHeight + float, z],
-            { size: robotSize },
-          ),
-        };
-      }),
+      distantModels: this.placeDistance(animationTime),
+      ghosts: this.placeGhosts(),
       glows,
-      beams: placeBeams(
-        animationTime,
-        (this.stagePlaces.size > 0 ? 1 : 0.45) * (1 - this.monitorShare),
-      ),
+      particles: this.particles.describe(),
       portals: portals.map(({ place, heading }, index) => ({
         placement: createPlacement([place.x, 0, place.z], { heading }),
         image: this.openPortals.get(index)?.image,
@@ -692,86 +859,105 @@ export class ArcadeWorld {
     });
   }
 
-  private placeDecoration(animationTime: number): PlacedModel[] {
-    const halos = this.halos.map((model, index) => ({
-      model,
-      placement: createPlacement(
-        [
-          stage.x,
-          // In front of the monitor, they would cover the games.
-          8.8 +
-            index * 1.6 +
-            this.monitorShare * 12 +
-            Math.sin(animationTime * 0.7 + index) * 0.15,
-          stage.z,
-        ],
-        {
-          heading: animationTime * (index === 0 ? 0.25 : -0.4),
-          lean: index === 0 ? 0.06 : -0.12,
-        },
-      ),
-    }));
-    // The large robots look after the player.
-    const statues = statuePlaces.map(({ x, z }, index) => ({
-      model: this.statue,
-      placement: createPlacement(
-        [
-          x,
-          2.2 -
-            ground * statueSize +
-            Math.sin(animationTime * 0.9 + index * 2) * 0.12,
-          z,
-        ],
-        {
-          heading: Math.atan2(this.own.place.x - x, this.own.place.z - z),
-          size: statueSize,
-        },
-      ),
-    }));
-    return [...halos, ...statues];
+  /** What floats in the sky */
+  private placeDistance(animationTime: number): PlacedModel[] {
+    const float = (index: number, speed: number, range: number) =>
+      Math.sin(animationTime * speed + index * 2.1) * range;
+    const placeAll = (
+      models: StoredModel[],
+      places: readonly { place: Vector; size: number }[],
+      range: number,
+    ) =>
+      places.flatMap(({ place: [x, y, z], size }, index) => {
+        const model = models[index % models.length];
+        if (!model) return [];
+        const placement = createPlacement(
+          [
+            x + float(index, 0.07, range * 3),
+            y + float(index, 0.4, range * 0.6),
+            z,
+          ],
+          { size, heading: index * 1.9 + float(index, 0.09, 0.4) },
+        );
+        return [{ model, placement }];
+      });
+    return [
+      ...placeAll(this.islands, islandPlaces, 0.3),
+      ...placeAll(this.balloons, balloonPlaces, 1),
+      ...placeAll(this.clouds, cloudPlaces, 0.8),
+    ];
   }
 
-  private placeRobots(
-    models: PlacedModel[],
-    glows: Glow[],
-    animationTime: number,
-  ) {
-    const placeRobot = (
-      walker: Walker,
-      picture: Look["picture"],
-      offset: number,
+  /** The large robots look after the player. */
+  private placeStatues(): PlacedModel[] {
+    return statuePlaces.flatMap(({ x, z }, index) => {
+      const pose = this.statueMotions[index]?.describePose();
+      if (!pose) return [];
+      const heading = Math.atan2(this.own.place.x - x, this.own.place.z - z);
+      return placeRobot(
+        this.statue,
+        { x, z },
+        heading,
+        statueHeight,
+        statueSize,
+        pose,
+      );
+    });
+  }
+
+  private placeRobots(models: PlacedModel[], glows: Glow[]) {
+    const place = (
+      { walker, motion }: Actor,
+      robot: AnimatedRobot,
       color: Glow["color"],
     ) => {
+      const pose = motion.describePose();
       const { place } = walker;
+      // The higher, the weaker
+      const closeness = 1 / (1 + pose.height * 1.4);
       glows.push(
-        { place, size: 1, color: [0, 0, 0], strength: -0.7 },
-        { place, height: 0.03, size: 0.95, color, strength: 0.9 },
+        { place, size: 0.9, color: [0, 0, 0], strength: -0.5 * closeness },
+        {
+          place,
+          height: 0.03,
+          size: 0.75 + pose.jet * 0.25,
+          color,
+          strength: 0.4 * closeness * pose.jet,
+        },
       );
-      const float =
-        Math.sin(animationTime * 2.4 + offset) *
-        (this.wantsLessMotion ? 0 : 0.035);
-      models.push({
-        model: this.findRobot(picture),
-        placement: createPlacement([place.x, floatingHeight + float, place.z], {
-          heading: walker.heading,
-          lean: walker.isWalking ? 0.16 : 0,
-          size: robotSize,
-        }),
-      });
+      models.push(
+        ...placeRobot(robot, place, walker.heading, 0, robotSize, pose),
+      );
     };
-    placeRobot(this.own, this.ownPicture, 0, [1.2, 0.9, 0.2]);
-    let offset = 1;
-    for (const [userId, walker] of this.visitors) {
-      const picture = this.looks[userId]?.picture;
-      placeRobot(walker, picture, offset++, [0.75, 0.4, 1.3]);
+    place(
+      this.ownActor,
+      this.findRobot(this.ownPicture, ownRobotFineness),
+      [1, 0.75, 0.35],
+    );
+    for (const [userId, actor] of this.visitors) {
+      const robot = this.findRobot(this.looks[userId]?.picture);
+      place(actor, robot, [0.45, 0.65, 1]);
     }
   }
 
-  private findRobot(picture: Look["picture"]): StoredModel {
-    const key = picture ?? "";
+  private placeGhosts(): PlacedModel[] {
+    return [...this.stagePlaces].flatMap(([userId, index]) => {
+      const { height, ...place } = placeOnStage(index);
+      const pose = this.ghostMotions.get(userId)?.describePose();
+      if (!pose) return [];
+      const robot = this.findRobot(this.looks[userId]?.picture);
+      return placeRobot(robot, place, 0, height, robotSize, pose);
+    });
+  }
+
+  private findRobot(
+    picture: Look["picture"],
+    fineness = robotFineness,
+  ): AnimatedRobot {
+    const key = `${picture ?? ""} ${fineness}`;
     let robot = this.robots.get(key);
     if (!robot) {
-      robot = this.renderer.storeModel(buildRobot(picture, robotFineness));
+      robot = storeRobot(this.renderer, picture, fineness);
       this.robots.set(key, robot);
     }
     return robot;
@@ -786,9 +972,9 @@ export class ArcadeWorld {
     const placeName = (label: string, { x, z }: FloorPlace, height = 0) =>
       placeAt(label, [x, nameHeight + height, z]);
 
-    placeName(ownLabel, this.own.place);
-    for (const [userId, walker] of this.visitors) {
-      placeName(createPlayerLabel(userId), walker.place);
+    placeName(ownLabel, this.own.place, this.ownActor.motion.currentHeight);
+    for (const [userId, { walker, motion }] of this.visitors) {
+      placeName(createPlayerLabel(userId), walker.place, motion.currentHeight);
     }
     for (const [userId, index] of this.stagePlaces) {
       const place = placeOnStage(index);
@@ -820,35 +1006,20 @@ export class ArcadeWorld {
   }
 }
 
-/** Lamps in the roof that move slowly, and one that shows the holograms. */
-function placeBeams(animationTime: number, stageLight: number): Beam[] {
-  const colors = [
-    [0.5, 0.12, 0.42],
-    [0.14, 0.2, 0.62],
-    [0.1, 0.42, 0.5],
-  ] as const;
-  const beams = Array.from({ length: 9 }, (_, index): Beam => {
-    const angle = (index / 9) * 2 * Math.PI + 0.2;
-    return {
-      placement: createPlacement(
-        [floor.x + Math.sin(angle) * 8, 18.3, floor.z + Math.cos(angle) * 8],
-        {
-          heading: angle + Math.sin(animationTime * 0.23 + index) * 0.5,
-          lean: -0.35 - 0.3 * Math.sin(animationTime * 0.31 + index * 1.7),
-        },
-      ),
-      length: 21,
-      startRadius: 0.2,
-      endRadius: 2.5,
-      color: colors[index % colors.length] ?? colors[0],
-    };
-  });
-  beams.push({
-    placement: createPlacement([stage.x, 8.6, stage.z]),
-    length: 8.6,
-    startRadius: 3.1,
-    endRadius: stage.radius - 0.2,
-    color: [0.05 * stageLight, 0.34 * stageLight, 0.46 * stageLight],
-  });
-  return beams;
+/** The nearest one, seen from somebody. */
+function findFriend(
+  { walker: { place, heading } }: Actor,
+  actors: readonly Actor[],
+): { turn: number } | undefined {
+  let friend: FloorPlace | undefined;
+  let nearest = friendDistance;
+  for (const { walker } of actors) {
+    const distance = measureDistance(place, walker.place);
+    if (walker.place === place || distance >= nearest) continue;
+    nearest = distance;
+    friend = walker.place;
+  }
+  if (!friend) return undefined;
+  const direction = Math.atan2(friend.x - place.x, friend.z - place.z);
+  return { turn: findNearestTurn(direction - heading, 0) };
 }

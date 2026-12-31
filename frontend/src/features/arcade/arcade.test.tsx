@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { PublicLobby } from "../../api/hub";
@@ -10,6 +10,9 @@ import {
   startHub,
 } from "../../test/hub";
 import { startArcadeSocket } from "../../test/lobbySocket";
+import { LanguageProvider } from "../../i18n/language";
+import { ArcadeActions } from "./ArcadeActions";
+import { ArcadeMusic } from "./ArcadeMusic";
 import { WalkReporter } from "./WalkReporter";
 
 // jsdom has no WebGL, so these tests see the arcade without 3D. How it looks
@@ -18,7 +21,7 @@ import { WalkReporter } from "./WalkReporter";
 const walkCall = "PUT /arcade/visitors/me/walk";
 const jonas = { userId: "id-of-jonas", displayName: "jonas" };
 const lea = { userId: "id-of-lea", displayName: "lea" };
-const standing = { x: 0, z: 0, targetX: 0, targetZ: 0 };
+const standing = { x: 0, z: 0, targetX: 0, targetZ: 0, gestureCount: 0 };
 
 const quiz = {
   slug: "quiz",
@@ -241,4 +244,52 @@ test("only the newest walk is sent, and never two at the same time", async () =>
 
   await vi.advanceTimersByTimeAsync(1_000);
   expect(sentPlaces).toEqual([0, 5]);
+});
+
+test("whoever has no keyboard has a button for everything the robot can do", () => {
+  const handleGesture = vi.fn();
+  render(
+    <LanguageProvider>
+      <ArcadeActions onGesture={handleGesture} />
+    </LanguageProvider>,
+  );
+  for (const name of ["Wave", "Dance", "Laugh", "Jump"]) {
+    fireEvent.click(getButton(name));
+  }
+  expect(handleGesture.mock.calls.flat()).toEqual([
+    "WAVE",
+    "DANCE",
+    "LAUGH",
+    "JUMP",
+  ]);
+});
+
+test("the music stops for good when somebody turns it off", () => {
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, "play")
+    .mockResolvedValue(undefined);
+  const pause = vi
+    .spyOn(HTMLMediaElement.prototype, "pause")
+    .mockReturnValue(undefined);
+  const openMusic = () =>
+    render(
+      <LanguageProvider>
+        <ArcadeMusic musicUrl="/music.mp3" />
+      </LanguageProvider>,
+    );
+
+  const { unmount } = openMusic();
+  expect(play).toHaveBeenCalled();
+  expect(getButton("Music")).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(getButton("Music"));
+  expect(pause).toHaveBeenCalled();
+  unmount();
+
+  play.mockClear();
+  openMusic();
+  fireEvent.pointerDown(document.body);
+  expect(play).not.toHaveBeenCalled();
+  fireEvent.click(getButton("Music"));
+  expect(play).toHaveBeenCalled();
+  vi.restoreAllMocks();
 });
