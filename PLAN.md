@@ -510,7 +510,7 @@ From the first feedback of players on the new design.
 
 ### 9.17 Arcade in 3D (L), after 9.11
 
-Requested by the project owner, so that the 3D robots get a purpose. See ADR 039.
+Requested by the project owner, so that the 3D robots get a purpose. See ADR 039 and ADR 040.
 
 - [x] Players walk through a virtual arcade with the robot they wear, with keys, a mouse or a finger, and see each other walk.
 - [x] Whoever is online but not in the arcade is visible there as well, and recognizable as somebody who is elsewhere. Whoever hides that they are online is not.
