@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 
 import { AchievementsPage } from "./features/achievements/AchievementsPage";
 import { AdminPage } from "./features/admin/AdminPage";
+import { ArcadePage } from "./features/arcade/ArcadePage";
 import { CatalogPage } from "./features/catalog/CatalogPage";
 import { GamePage } from "./features/catalog/GamePage";
 import { NewLobbyPage } from "./features/catalog/NewLobbyPage";
@@ -48,6 +49,7 @@ export function App({
               <Route element={<LoginGate replacePage={replacePage} />}>
                 <Route element={<Layout />}>
                   <Route index element={<CatalogPage />} />
+                  <Route path="arcade" element={<ArcadePage />} />
                   <Route path="games/:slug" element={<GamePage />} />
                   <Route path="join/:inviteCode" element={<JoinPage />} />
                   <Route path="calls/:lobbyId" element={<CallPage />} />

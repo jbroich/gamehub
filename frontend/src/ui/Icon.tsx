@@ -29,6 +29,7 @@ const symbols = {
   shuffle: (
     <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3" />
   ),
+  cube: <path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" />,
   plus: <path d="M12 4v16M4 12h16" />,
   check: <path d="m4 12 5 5L20 6" />,
   close: <path d="M5 5l14 14M5 19 19 5" />,

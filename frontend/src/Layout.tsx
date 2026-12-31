@@ -168,7 +168,7 @@ function VoltChip() {
 }
 
 /** Fill the window from edge to edge, instead of being a page in it. */
-const stages = ["/lobby", "/shop"];
+const stages = ["/lobby", "/shop", "/arcade"];
 
 export function Layout() {
   const { login, generation, notice, refreshLogin } = useLogin();
@@ -190,6 +190,8 @@ export function Layout() {
   const isInCatalog =
     pathname === "/" ||
     pathname === "/lobby/new" ||
+    // The same games, only in 3D
+    pathname === "/arcade" ||
     pathname.startsWith("/games/");
   return (
     <>

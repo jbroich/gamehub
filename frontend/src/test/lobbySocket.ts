@@ -1,7 +1,12 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { GameCall, LobbyDetails, PlayerNews } from "../api/hub";
+import type {
+  ArcadeDetails,
+  GameCall,
+  LobbyDetails,
+  PlayerNews,
+} from "../api/hub";
 
 /** The close code of a browser if the connection just breaks. */
 const abnormalClosure = 1006;
@@ -24,7 +29,7 @@ class FakeWebSocket {
     queueMicrotask(() => this.end(abnormalClosure));
   }
 
-  receive(content: LobbyDetails | PlayerNews) {
+  receive(content: LobbyDetails | PlayerNews | ArcadeDetails) {
     if (this.readyState !== WebSocket.OPEN) return;
     this.onmessage?.({ data: JSON.stringify(content) });
   }
@@ -137,4 +142,48 @@ export function startPlayerSocket(calls: GameCall[] = []) {
     });
   });
   return playerSocket;
+}
+
+/** The side of the hub for whoever is in the arcade. */
+export function startArcadeSocket(changes: Partial<ArcadeDetails> = {}) {
+  const arcadeSocket = {
+    arcade: {
+      walkingSpeed: 4,
+      visible: true,
+      visitors: [],
+      elsewhere: [],
+      ...changes,
+    } as ArcadeDetails,
+    isReachable: true,
+    connections: [] as FakeWebSocket[],
+
+    send: (newChanges: Partial<ArcadeDetails>) =>
+      act(async () => {
+        arcadeSocket.arcade = { ...arcadeSocket.arcade, ...newChanges };
+        for (const connection of arcadeSocket.connections) {
+          connection.receive(arcadeSocket.arcade);
+        }
+      }),
+
+    close: () =>
+      act(async () => {
+        for (const connection of arcadeSocket.connections) {
+          connection.end(abnormalClosure);
+        }
+      }),
+  };
+  replaceWebSocket((connection) => {
+    if (!connection.url.endsWith("/ws/arcade")) return;
+    arcadeSocket.connections.push(connection);
+    queueMicrotask(() => {
+      if (connection.readyState !== WebSocket.CONNECTING) return;
+      if (!arcadeSocket.isReachable) {
+        connection.end(abnormalClosure);
+        return;
+      }
+      connection.readyState = WebSocket.OPEN;
+      connection.receive(arcadeSocket.arcade);
+    });
+  });
+  return arcadeSocket;
 }

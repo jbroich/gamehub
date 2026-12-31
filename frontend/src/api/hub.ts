@@ -32,6 +32,8 @@ export type PublicLobby = Schemas["PublicLobby"];
 export type PlayerNews = Schemas["PlayerNews"];
 export type GameCall = PlayerNews["calls"][number];
 export type CallablePlayer = Schemas["CallablePlayer"];
+export type ArcadeDetails = Schemas["ArcadeDetails"];
+export type ArcadeWalk = Schemas["NewWalk"];
 export type PushSettings = Schemas["PushSettings"];
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
@@ -473,6 +475,16 @@ export async function findCurrentLobby(): Promise<LobbyDetails | undefined> {
 /** Sends who calls the player into a lobby, see docs/adr/030. */
 export function createPlayerSocketUrl(): string {
   return createSocketUrl("/ws/me");
+}
+
+/** Sends who is in the arcade and who is online elsewhere, see docs/adr/039. */
+export function createArcadeSocketUrl(): string {
+  return createSocketUrl("/ws/arcade");
+}
+
+/** Shows the others where the player walks. */
+export async function startWalk(csrf: Csrf, walk: ArcadeWalk): Promise<void> {
+  await callHub("PUT", "/arcade/visitors/me/walk", csrf, walk);
 }
 
 function createSocketUrl(path: string): string {

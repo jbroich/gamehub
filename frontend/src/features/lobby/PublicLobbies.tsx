@@ -21,10 +21,28 @@ export function PublicLobbies({
   /** Reloads the lobby when joining from the lobby page itself. */
   onJoined?: () => Promise<void>;
 }) {
-  const texts = useTexts(lobbyTexts);
   const { content = [], refresh } = usePolling(findPublicLobbies);
-  // The greeting on the start page already leads to the own one.
-  const lobbies = content.filter(({ yours }) => !yours);
+  return (
+    <PublicLobbyList
+      // The greeting on the start page already leads to the own one.
+      lobbies={content.filter(({ yours }) => !yours)}
+      refresh={refresh}
+      onJoined={onJoined}
+    />
+  );
+}
+
+/** For whoever has asked the hub for the lobbies already. */
+export function PublicLobbyList({
+  lobbies,
+  refresh,
+  onJoined,
+}: {
+  lobbies: PublicLobby[];
+  refresh: () => Promise<void>;
+  onJoined?: (() => Promise<void>) | undefined;
+}) {
+  const texts = useTexts(lobbyTexts);
   const looks = useLooks(
     lobbies.flatMap(({ members }) => members.map(({ userId }) => userId)),
   );
