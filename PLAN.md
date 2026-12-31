@@ -510,13 +510,13 @@ From the first feedback of players on the new design.
 
 ### 9.17 Arcade in 3D (L), after 9.11
 
-Requested by the project owner, so that the 3D robots get a purpose. See ADR 039 and ADR 040.
+Requested by the project owner, so that the 3D robots get a purpose. See ADR 039, ADR 040 and ADR 041.
 
 - [x] Players walk through a virtual arcade with the robot they wear, with keys, a mouse or a finger, and see each other walk.
 - [x] Whoever is online but not in the arcade is visible there as well, and recognizable as somebody who is elsewhere. Whoever hides that they are online is not.
 - [x] A large monitor shows the games. In front of it, players find one out of hundreds, open a lobby or join one that is open, without any change for a new game.
 - [x] Lobbies that anybody can join are portals in the hall that players walk to.
-- [x] It looks like it belongs to the robots: a playground in the evening sky with real shadows. Slower devices get a simpler picture.
+- [x] It looks like it belongs to the robots: a detailed robot city above the clouds with real shadows. Slower devices get a simpler picture.
 - [x] The robots are fast and funny: they jump with a jet, also a second time in the air, wave, dance and laugh, move their arms and change their faces. Others see it.
 - [x] Music plays in a loop, and can be turned off.
 - [x] The start page stays as it is, and both lead to each other.
