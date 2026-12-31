@@ -34,6 +34,7 @@ export type GameCall = PlayerNews["calls"][number];
 export type CallablePlayer = Schemas["CallablePlayer"];
 export type ArcadeDetails = Schemas["ArcadeDetails"];
 export type ArcadeWalk = Schemas["NewWalk"];
+export type ArcadeGesture = Schemas["NewGesture"]["gesture"];
 export type PushSettings = Schemas["PushSettings"];
 export type LobbyGame = LobbyDetails["game"];
 export type LobbyMember = LobbyDetails["members"][number];
@@ -480,6 +481,15 @@ export function createPlayerSocketUrl(): string {
 /** Sends who is in the arcade and who is online elsewhere, see docs/adr/039. */
 export function createArcadeSocketUrl(): string {
   return createSocketUrl("/ws/arcade");
+}
+
+/** Shows the others what the player does. */
+export async function makeGesture(
+  csrf: Csrf,
+  gesture: ArcadeGesture,
+): Promise<void> {
+  const newGesture: Schemas["NewGesture"] = { gesture };
+  await callHub("POST", "/arcade/visitors/me/gestures", csrf, newGesture);
 }
 
 /** Shows the others where the player walks. */

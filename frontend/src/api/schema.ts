@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/arcade/visitors/me/gestures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makeGesture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/arcade/visitors/me/walk": {
         parameters: {
             query?: never;
@@ -1039,6 +1055,10 @@ export interface components {
         };
         ArcadeVisitor: {
             displayName: string;
+            /** @enum {string} */
+            gesture?: "JUMP" | "WAVE" | "DANCE" | "LAUGH";
+            /** Format: int64 */
+            gestureCount: number;
             /** Format: double */
             targetX: number;
             /** Format: double */
@@ -1244,6 +1264,10 @@ export interface components {
         NewGameAchievement: {
             description: string;
             name: string;
+        };
+        NewGesture: {
+            /** @enum {string} */
+            gesture: "JUMP" | "WAVE" | "DANCE" | "LAUGH";
         };
         NewInvitation: {
             code: string;
@@ -1775,6 +1799,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ArcadeDetails"];
                 };
+            };
+        };
+    };
+    makeGesture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGesture"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

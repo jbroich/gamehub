@@ -59,6 +59,9 @@ _Avoid_: Virtual lobby, room (a **Lobby** is the group before a game)
 **Portal**:
 Place in the **Arcade** that leads into a **Lobby** that anybody can join, as long as it is open.
 
+**Gesture**:
+What a **Visitor** does for the others to see: jump, wave, dance or laugh.
+
 **Visitor**:
 Player who has the **Arcade** open right now. Whoever is online without that is elsewhere.
 _Avoid_: **Member** (that is the **Lobby**), guest

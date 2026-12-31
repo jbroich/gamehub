@@ -1,11 +1,11 @@
 import { keepInHall, measureDistance, type FloorPlace } from "./hall";
 
-const turnsPerSecond = 10;
+const turnsPerSecond = 14;
 /** Further away, somebody has not walked there, but come in again. */
-const longestCorrection = 6;
+const longestCorrection = 9;
 
 /** The same direction, but at most half a turn away from the other one. */
-function findNearestTurn(heading: number, from: number): number {
+export function findNearestTurn(heading: number, from: number): number {
   const fullTurn = 2 * Math.PI;
   const difference = (heading - from) % fullTurn;
   if (difference > Math.PI) return from + difference - fullTurn;

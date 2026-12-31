@@ -13,10 +13,17 @@ interface Colors {
   bolt?: number;
 }
 
+/** What moves on its own, so that a robot can blink and laugh. */
+interface CostumeParts {
+  head: Sculpture;
+  eyes: Sculpture;
+  mouth: Sculpture;
+}
+
 interface Costume {
   colors: Colors;
   /** Adds the face and everything that only this robot has. */
-  addParts: (sculpture: Sculpture, colors: Colors) => void;
+  addParts: (parts: CostumeParts, colors: Colors) => void;
 }
 
 type Outline = readonly (readonly [number, number])[];
@@ -168,9 +175,9 @@ export const classicCostume: Costume = {
     light: 0x88ecff,
     screen: 0x0d0e25,
   },
-  addParts(sculpture, { light }) {
-    for (const side of [-1, 1]) addRoundEye(sculpture, side, light);
-    addSmile(sculpture, light);
+  addParts({ eyes, mouth }, { light }) {
+    for (const side of [-1, 1]) addRoundEye(eyes, side, light);
+    addSmile(mouth, light);
   },
 };
 
@@ -184,12 +191,12 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xff8a3c,
       screen: 0x110d20,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, eyes, mouth }, { accents, light }) {
       const hat = 0x2d2542;
-      addRoundEye(sculpture, 1, light);
-      addSmile(sculpture, light);
+      addRoundEye(eyes, 1, light);
+      addSmile(mouth, light);
       // The patch and its strap
-      sculpture.addTube(
+      head.addTube(
         [
           [-0.8, 0.17, 0.62],
           [-0.55, 0.13, 0.82],
@@ -200,7 +207,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         [0.026, 0.026],
         0x4a3b5e,
       );
-      sculpture.addPlate(
+      head.addPlate(
         [-eyeDistance, 0, 0.875],
         [
           [0.18, 0.15],
@@ -214,7 +221,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         0x4a3b5e,
       );
       // Low where the hat is folded, with a point on each side
-      sculpture.addWall(
+      head.addWall(
         0.44,
         (angle) =>
           0.83 +
@@ -224,7 +231,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         hat,
         { flare: 0.22, trim: { color: accents, thickness: 0.032 } },
       );
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.94, 0.5],
           [0.82, 0.72],
@@ -234,7 +241,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         hat,
       );
       const skull = 0xffeed2;
-      sculpture.addPlate(
+      head.addPlate(
         [0, 0.83, 0.955],
         [
           [0.13, 0.13],
@@ -253,12 +260,9 @@ export const costumes: Record<RobotPicture, Costume> = {
         { glow: 0.2 },
       );
       for (const side of [-1, 1]) {
-        sculpture.addBody(
-          [side * 0.068, 0.845, 0.985],
-          [0.038, 0.034, 0.02],
-          hat,
-          { detail: 14 },
-        );
+        head.addBody([side * 0.068, 0.845, 0.985], [0.038, 0.034, 0.02], hat, {
+          detail: 14,
+        });
       }
     },
   },
@@ -270,25 +274,25 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0x8cfbff,
       screen: 0x0a1226,
     },
-    addParts(sculpture, { accents, light, shell }) {
-      for (const side of [-1, 1]) addRoundEye(sculpture, side, light);
-      addSmile(sculpture, light, 0.17);
+    addParts({ head, eyes, mouth }, { accents, light, shell }) {
+      for (const side of [-1, 1]) addRoundEye(eyes, side, light);
+      addSmile(mouth, light, 0.17);
       // A helmet that is open in the front, because glass would hide the face
       const rim: Place[] = Array.from({ length: 25 }, (_, index) => {
         const angle = (index / 24) * 2 * Math.PI;
         return [Math.sin(angle) * 1.12, 0.09 + Math.cos(angle) * 1.1, 0.08];
       });
-      sculpture.addTube(rim, [0.062, 0.062], shell);
+      head.addTube(rim, [0.062, 0.062], shell);
       const inner = rim.map(([x, y]): Place => [x * 0.955, y * 0.955, 0.12]);
-      sculpture.addTube(inner, [0.022, 0.022], accents, { glow: 0.4 });
+      head.addTube(inner, [0.022, 0.022], accents, { glow: 0.4 });
       for (const [size, depth, color] of [
         [1.03, 1.06, 0x1d3f63],
         [1.1, 1.14, 0xdfeaf8],
       ] as const) {
-        sculpture.addDome([0, 0.09, 0.08], [size, size, depth], color);
+        head.addDome([0, 0.09, 0.08], [size, size, depth], color);
       }
       // A small aerial
-      sculpture.addTube(
+      head.addTube(
         [
           [0.78, 0.86, -0.05],
           [0.86, 1.13, -0.05],
@@ -296,7 +300,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         [0.022, 0.018],
         accents,
       );
-      sculpture.addBody([0.87, 1.16, -0.05], [0.05, 0.05, 0.05], light, {
+      head.addBody([0.87, 1.16, -0.05], [0.05, 0.05, 0.05], light, {
         glow: 0.7,
         detail: 14,
       });
@@ -310,26 +314,21 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0x66f0ff,
       screen: 0x0f0c20,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, eyes, mouth }, { accents, light }) {
       const felt = 0xa9683c;
-      addRoundEye(sculpture, -1, light);
-      addSmile(sculpture, light);
+      addRoundEye(eyes, -1, light);
+      addSmile(mouth, light);
       // The magnifying glass
       const glass = [eyeDistance + 0.02, 0.02, 0.93] as const;
-      sculpture.addBody(
-        [glass[0], glass[1], 0.9],
-        [0.22, 0.22, 0.03],
-        0x1c3c60,
-        {
-          gloss: 1.5,
-        },
-      );
-      sculpture.addBody([glass[0], glass[1], 0.94], [0.1, 0.12, 0.02], light, {
+      head.addBody([glass[0], glass[1], 0.9], [0.22, 0.22, 0.03], 0x1c3c60, {
+        gloss: 1.5,
+      });
+      head.addBody([glass[0], glass[1], 0.94], [0.1, 0.12, 0.02], light, {
         glow: 0.9,
         detail: 18,
       });
-      sculpture.addHoop(glass, [0.235, 0.235], 0.034, accents);
-      sculpture.addTube(
+      head.addHoop(glass, [0.235, 0.235], 0.034, accents);
+      head.addTube(
         [
           [glass[0] + 0.17, -0.16, 0.93],
           [glass[0] + 0.36, -0.44, 0.96],
@@ -343,7 +342,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         y + 0.11 * x * x - 0.07 * z * z,
         z,
       ];
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.7, 0.5],
           [1.0, 0.48],
@@ -355,7 +354,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         felt,
         { bend, detail: 52 },
       );
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.86, 0.5],
           [0.85, 0.62],
@@ -364,7 +363,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         0x3a2230,
         { bend },
       );
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.82, 0.68],
           [0.79, 0.86],
@@ -397,12 +396,12 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xff74bf,
       screen: 0x160a20,
     },
-    addParts(sculpture, { accents, light, shell }) {
-      addEyes(sculpture, heart, light);
-      addSmile(sculpture, light);
-      addWhiskers(sculpture, light);
+    addParts({ head, eyes, mouth }, { accents, light, shell }) {
+      addEyes(eyes, heart, light);
+      addSmile(mouth, light);
+      addWhiskers(head, light);
       for (const side of [-1, 1]) {
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.52, 0.42, 0],
             [side * 0.66, 0.78, 0],
@@ -412,7 +411,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           shell,
           { flatness: 0.5, detail: 20 },
         );
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.57, 0.56, 0.1],
             [side * 0.665, 0.8, 0.07],
@@ -423,7 +422,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           { flatness: 0.52, detail: 20 },
         );
       }
-      sculpture.addPlate([0, 0.61, 0.58], scale(heart, 0.85), 0.05, accents, {
+      head.addPlate([0, 0.61, 0.58], scale(heart, 0.85), 0.05, accents, {
         lean: 0.75,
       });
     },
@@ -436,22 +435,22 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xff5248,
       screen: 0x0e0b1c,
     },
-    addParts(sculpture, { accents, light }) {
-      addEyes(sculpture, angryEye, light);
+    addParts({ head, eyes }, { accents, light }) {
+      addEyes(eyes, angryEye, light);
       const mask = 0x4a4470;
-      sculpture.addBody([0, 0.0, 0.05], [0.93, 0.68, 0.835], mask, {
+      head.addBody([0, 0.0, 0.05], [0.93, 0.68, 0.835], mask, {
         roundness: 0.73,
         detail: 54,
         part: [0, 0.43],
       });
-      addCap(sculpture, accents, [0.63, 0.76], 0.045);
+      addCap(head, accents, [0.63, 0.76], 0.045);
       // The emblem on the headband
-      sculpture.addPlate([0, 0.44, 0.8], createDiamond(0.13, 0.11), 0.03, ink, {
+      head.addPlate([0, 0.44, 0.8], createDiamond(0.13, 0.11), 0.03, ink, {
         lean: 0.4,
       });
       // Knot and ends of the headband
-      sculpture.addBody([0.62, 0.47, -0.6], [0.13, 0.12, 0.12], accents);
-      sculpture.addTube(
+      head.addBody([0.62, 0.47, -0.6], [0.13, 0.12, 0.12], accents);
+      head.addTube(
         [
           [0.62, 0.48, -0.62],
           [0.86, 0.72, -0.66],
@@ -462,7 +461,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         accents,
         { flatness: 0.24 },
       );
-      sculpture.addTube(
+      head.addTube(
         [
           [0.62, 0.46, -0.64],
           [0.92, 0.56, -0.74],
@@ -483,13 +482,13 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0x74dcff,
       screen: 0x0d0e22,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, eyes }, { accents, light }) {
       const steel = 0x98a5cc;
-      addEyes(sculpture, angryEye, light);
-      addCap(sculpture, steel, [0.72, 1], 0.05);
-      addCap(sculpture, accents, [0.7, 0.76], 0.07);
+      addEyes(eyes, angryEye, light);
+      addCap(head, steel, [0.72, 1], 0.05);
+      addCap(head, accents, [0.7, 0.76], 0.07);
       // Over the top from the front to the back
-      sculpture.addTube(
+      head.addTube(
         [
           [0, 0.32, 0.86],
           [0, 0.56, 0.78],
@@ -503,10 +502,10 @@ export const costumes: Record<RobotPicture, Costume> = {
         { flatness: 0.55 },
       );
       for (const side of [-1, 1]) {
-        sculpture.addBody([side * 0.78, 0.6, 0], [0.17, 0.2, 0.2], accents, {
+        head.addBody([side * 0.78, 0.6, 0], [0.17, 0.2, 0.2], accents, {
           tilt: side * -0.8,
         });
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.78, 0.6, 0],
             [side * 1.04, 0.72, 0],
@@ -519,7 +518,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         );
       }
       const beard = 0xc4562c;
-      sculpture.addBody([0, -0.33, 0.73], [0.5, 0.17, 0.18], beard, {
+      head.addBody([0, -0.33, 0.73], [0.5, 0.17, 0.18], beard, {
         roundness: 0.8,
       });
       for (const [place, length] of [
@@ -529,7 +528,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         [0.36, 0.2],
         [0, 0.4],
       ] as const) {
-        sculpture.addTube(
+        head.addTube(
           [
             [place, -0.3, 0.72],
             [place * 0.9, -0.36, 0.85],
@@ -550,24 +549,24 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xb6ff62,
       screen: 0x0b0e1c,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, eyes }, { accents, light }) {
       for (const side of [-1, 1]) {
         const eye = side * eyeDistance;
-        sculpture.addPlate(
+        eyes.addPlate(
           [eye, 0.03, faceDepth],
           side > 0 ? catEye : mirror(catEye),
           0.034,
           light,
           { glow: 0.85 },
         );
-        sculpture.addPlate(
+        eyes.addPlate(
           [eye, 0.03, faceDepth + 0.03],
           createDiamond(0.03, 0.11),
           0.012,
           ink,
         );
         // Aerials
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.4, 0.6, 0.05],
             [side * 0.52, 0.86, 0.05],
@@ -576,12 +575,12 @@ export const costumes: Record<RobotPicture, Costume> = {
           [0.07, 0.036, 0.03],
           accents,
         );
-        sculpture.addBody([side * 0.7, 1.14, 0.05], [0.1, 0.1, 0.1], light, {
+        head.addBody([side * 0.7, 1.14, 0.05], [0.1, 0.1, 0.1], light, {
           glow: 0.55,
           detail: 20,
         });
         // Pointed ears
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 1.0, 0.2, -0.02],
             [side * 1.12, 0.55, -0.05],
@@ -592,7 +591,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           { flatness: 0.6 },
         );
         // Brows
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.06, 0.5, 0.74],
             [side * 0.36, 0.6, 0.66],
@@ -603,7 +602,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           { flatness: 0.6 },
         );
       }
-      addWhiskers(sculpture, light);
+      addWhiskers(head, light);
     },
   },
   PICTURE_WIZARD: {
@@ -614,16 +613,16 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xc3a6ff,
       screen: 0x0e0b22,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, eyes, mouth }, { accents, light }) {
       const cloth = 0x6a3fd0;
-      addEyes(sculpture, createStar(4, 0.2, 0.068), light);
-      addSmile(sculpture, light);
+      addEyes(eyes, createStar(4, 0.2, 0.068), light);
+      addSmile(mouth, light);
       const bend = ([x, y, z]: Place): Place => [
         x,
         y + 0.06 * Math.sin(x * 2.4) - 0.05 * z * z,
         z,
       ];
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.7, 0.52],
           [1.0, 0.49],
@@ -635,7 +634,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         cloth,
         { bend, detail: 52 },
       );
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.86, 0.53],
           [0.82, 0.62],
@@ -645,7 +644,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         { bend },
       );
       // The tip hangs down to the side.
-      sculpture.addTube(
+      head.addTube(
         [
           [0, 0.6, 0],
           [0, 0.8, 0],
@@ -658,7 +657,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         cloth,
         { flatness: 0.88, detail: 40 },
       );
-      sculpture.addPlate(
+      head.addPlate(
         [-0.02, 0.87, 0.56],
         createStar(5, 0.15, 0.068),
         0.035,
@@ -675,7 +674,7 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0x4df0ff,
       screen: 0x0d0a1e,
     },
-    addParts(sculpture, { accents, light }) {
+    addParts({ head, mouth }, { accents, light }) {
       const frame = 0x5d2488;
       for (const side of [-1, 1]) {
         const lens: Outline = [
@@ -686,15 +685,15 @@ export const costumes: Record<RobotPicture, Costume> = {
           [0.16, -0.15],
         ];
         const turned = side > 0 ? lens : mirror(lens);
-        sculpture.addPlate([side * 0.33, 0.03, 0.88], turned, 0.045, frame);
-        sculpture.addPlate(
+        head.addPlate([side * 0.33, 0.03, 0.88], turned, 0.045, frame);
+        head.addPlate(
           [side * 0.33, 0.03, 0.905],
           scale(turned, 0.8),
           0.034,
           0xb83bc4,
           { gloss: 1.6, glow: 0.15 },
         );
-        sculpture.addLine(
+        head.addLine(
           [side * 0.33 - 0.17, 0.115],
           [side * 0.33 + 0.17, 0.115],
           0.94,
@@ -703,7 +702,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           1,
         );
         // Along the head to the headphones
-        sculpture.addTube(
+        head.addTube(
           [
             [side * 0.57, 0.13, 0.87],
             [side * 0.82, 0.14, 0.62],
@@ -713,8 +712,8 @@ export const costumes: Record<RobotPicture, Costume> = {
           frame,
         );
       }
-      sculpture.addLine([-0.1, 0.13], [0.1, 0.13], 0.89, 0.034, frame);
-      addSmile(sculpture, light);
+      head.addLine([-0.1, 0.13], [0.1, 0.13], 0.89, 0.034, frame);
+      addSmile(mouth, light);
       // The mohawk
       for (const [place, height] of [
         [0.5, 0.3],
@@ -725,7 +724,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         [-0.64, 0.26],
       ] as const) {
         const root = 0.74 - 0.42 * place * place;
-        sculpture.addTube(
+        head.addTube(
           [
             [0, root - 0.16, place],
             [0, root + height * 0.35, place * 1.08],
@@ -746,9 +745,9 @@ export const costumes: Record<RobotPicture, Costume> = {
       light: 0xffe66c,
       screen: 0x0e0c22,
     },
-    addParts(sculpture, { light }) {
+    addParts({ head, eyes, mouth }, { light }) {
       addEyes(
-        sculpture,
+        eyes,
         [
           [0.13, 0.13],
           [-0.03, 0.12],
@@ -759,7 +758,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         ],
         light,
       );
-      addSmile(sculpture, light);
+      addSmile(mouth, light);
       const points = 8;
       /** 1 at a point of the crown, 0 in the middle between two */
       const findPeak = (angle: number) =>
@@ -771,7 +770,7 @@ export const costumes: Record<RobotPicture, Costume> = {
       const width = 0.76;
       const depth = 0.68;
       const flare = 0.24;
-      sculpture.addWall(
+      head.addWall(
         0.52,
         (angle) => valley + (peak - valley) * findPeak(angle),
         [width, depth],
@@ -784,7 +783,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         },
       );
       // The velvet inside
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.76, 0.6],
           [0.7, 0.78],
@@ -794,7 +793,7 @@ export const costumes: Record<RobotPicture, Costume> = {
         0xc01f4c,
         { gloss: 0.4 },
       );
-      sculpture.addTurned(
+      head.addTurned(
         [
           [0.79, 0.52],
           [0.815, 0.57],
@@ -806,7 +805,7 @@ export const costumes: Record<RobotPicture, Costume> = {
       for (let point = 0; point < points; point++) {
         const angle = (point / points) * 2 * Math.PI;
         const spread = 1 + flare * (peak - 0.52);
-        sculpture.addBody(
+        head.addBody(
           [
             Math.sin(angle) * width * spread,
             peak + 0.03,
@@ -816,7 +815,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           paleGold,
           { ...golden, detail: 14 },
         );
-        sculpture.addPlate(
+        head.addPlate(
           [
             Math.sin(angle) * width * 1.075,
             0.8,
@@ -839,17 +838,17 @@ export const costumes: Record<RobotPicture, Costume> = {
       screen: 0x170d14,
       bolt: 0xb4561a,
     },
-    addParts(sculpture, { accents, light }) {
-      addEyes(sculpture, angryEye, light);
-      addSmile(sculpture, light);
-      addCap(sculpture, 0xf59a22, [0.7, 0.78], 0.045);
+    addParts({ head, eyes, mouth }, { accents, light }) {
+      addEyes(eyes, angryEye, light);
+      addSmile(mouth, light);
+      addCap(head, 0xf59a22, [0.7, 0.78], 0.045);
       // The jewel on the forehead, a diamond in a diamond
       for (const [factor, color, z] of [
         [1, accents, 0.6],
         [0.62, 0x8c3f12, 0.635],
         [0.4, shine, 0.665],
       ] as const) {
-        sculpture.addPlate(
+        head.addPlate(
           [0, 0.7, z],
           createDiamond(0.3 * factor, 0.4 * factor),
           0.06,
@@ -864,7 +863,7 @@ export const costumes: Record<RobotPicture, Costume> = {
           [0.88, 1.33, -0.16],
           [0.6, 1.36, -0.3],
         ] as const) {
-          sculpture.addTube(
+          head.addTube(
             [
               [side * 1.02, 0.16, back],
               [side * 1.1, 0.16 + (height - 0.16) * 0.5, back],

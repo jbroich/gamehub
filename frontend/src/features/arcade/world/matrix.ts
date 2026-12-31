@@ -39,13 +39,6 @@ export function createPerspective(
   ]);
 }
 
-/** Like everything looks in a mirror on the floor. */
-export function mirror(camera: Matrix): Matrix {
-  const mirrored = new Float32Array(camera);
-  for (let row = 4; row < 8; row++) mirrored[row] = -(camera[row] ?? 0);
-  return mirrored;
-}
-
 /** Between two places. */
 export const mix = (from: Vector, to: Vector, share: number): Vector => [
   from[0] + (to[0] - from[0]) * share,
@@ -97,6 +90,73 @@ export function createPlacement(
     sineHeading * cosineLean, -sineLean * size, cosineHeading * cosineLean, 0,
     x, y, z, 1,
   ]);
+}
+
+/**
+ * Moves something that is already in place, around a point of its own.
+ *
+ * @param turn around the axes to the right, up and to the front, in this order
+ */
+export function createTurn(
+  [pivotX, pivotY, pivotZ]: Vector,
+  [turnX, turnY, turnZ]: Vector,
+  [scaleX, scaleY, scaleZ]: Vector = [1, 1, 1],
+  [moveX, moveY, moveZ]: Vector = [0, 0, 0],
+): Matrix {
+  const [cosineX, sineX] = [Math.cos(turnX), Math.sin(turnX)];
+  const [cosineY, sineY] = [Math.cos(turnY), Math.sin(turnY)];
+  const [cosineZ, sineZ] = [Math.cos(turnZ), Math.sin(turnZ)];
+  // First around the front, then to the right, then up
+  const right: Vector = [
+    cosineY * cosineZ + sineY * sineX * sineZ,
+    cosineX * sineZ,
+    -sineY * cosineZ + cosineY * sineX * sineZ,
+  ];
+  const up: Vector = [
+    -cosineY * sineZ + sineY * sineX * cosineZ,
+    cosineX * cosineZ,
+    sineY * sineZ + cosineY * sineX * cosineZ,
+  ];
+  const front: Vector = [sineY * cosineX, -sineX, cosineY * cosineX];
+  const place = (axis: 0 | 1 | 2, pivot: number, move: number) =>
+    pivot +
+    move -
+    (right[axis] * scaleX * pivotX +
+      up[axis] * scaleY * pivotY +
+      front[axis] * scaleZ * pivotZ);
+  // prettier-ignore
+  return new Float32Array([
+    right[0] * scaleX, right[1] * scaleX, right[2] * scaleX, 0,
+    up[0] * scaleY, up[1] * scaleY, up[2] * scaleY, 0,
+    front[0] * scaleZ, front[1] * scaleZ, front[2] * scaleZ, 0,
+    place(0, pivotX, moveX), place(1, pivotY, moveY), place(2, pivotZ, moveZ), 1,
+  ]);
+}
+
+/** Without perspective, like the sun sees everything. */
+export function createParallelView(
+  middle: Vector,
+  towardsLight: Vector,
+  radius: number,
+): Matrix {
+  const distance = radius * 1.5;
+  const [x, y, z] = shorten(towardsLight);
+  const view = createView(
+    [
+      middle[0] + x * distance,
+      middle[1] + y * distance,
+      middle[2] + z * distance,
+    ],
+    middle,
+  );
+  // prettier-ignore
+  const flat = new Float32Array([
+    1 / radius, 0, 0, 0,
+    0, 1 / radius, 0, 0,
+    0, 0, -1 / distance, 0,
+    0, 0, -1, 1,
+  ]);
+  return multiply(flat, view);
 }
 
 /**

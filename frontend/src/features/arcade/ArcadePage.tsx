@@ -26,6 +26,8 @@ import { PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import "./arcade.css";
 import type { ArcadeControls, ArcadeView } from "./ArcadeView";
+import { ArcadeActions } from "./ArcadeActions";
+import { ArcadeMusic } from "./ArcadeMusic";
 import { GameConsole } from "./GameConsole";
 import { SpotPanel } from "./SpotPanel";
 import { arcadeTexts } from "./texts";
@@ -66,7 +68,8 @@ function Arcade({
   const { ownLook } = useOwnLook();
   const controls = useRef<ArcadeControls>(null);
   const describeWalk = useCallback(() => controls.current?.describeWalk(), []);
-  const { arcade, isInterrupted, reportWalk } = useArcade(describeWalk);
+  const { arcade, isInterrupted, reportWalk, reportGesture } =
+    useArcade(describeWalk);
   const { loading: ownLobby } = useLoading(findCurrentLobby);
   const { content: publicLobbies, refresh } = usePolling(findPublicLobbies);
   const lobbies = useMemo(
@@ -122,6 +125,7 @@ function Arcade({
           ownName={login.state === "LOGGED_IN" ? login.profile.displayName : ""}
           ownLook={ownLook}
           onWalk={handleWalk}
+          onGesture={reportGesture}
           onSpotChange={setSpot}
           onGameChoice={setChosenSlug}
           onUnavailable={showWithout3D}
@@ -186,6 +190,14 @@ function Arcade({
           </button>
         )}
       </div>
+      {isIn3D && (
+        <div className="arcade-actions">
+          <ArcadeMusic />
+          <ArcadeActions
+            onGesture={(gesture) => controls.current?.makeGesture(gesture)}
+          />
+        </div>
+      )}
       <div className="arcade-spot">
         {(!isIn3D || spot?.kind === "MONITOR") && (
           <GameConsole

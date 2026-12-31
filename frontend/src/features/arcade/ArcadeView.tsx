@@ -13,6 +13,7 @@ import {
 
 import type {
   ArcadeDetails,
+  ArcadeGesture,
   ArcadeWalk,
   Look,
   PublicLobby,
@@ -44,6 +45,12 @@ const directions: Record<string, Direction> = {
   KeyA: "LEFT",
   KeyD: "RIGHT",
 };
+const gestures: Record<string, ArcadeGesture> = {
+  Space: "JUMP",
+  Digit1: "WAVE",
+  Digit2: "DANCE",
+  Digit3: "LAUGH",
+};
 const cameraTurns: Record<string, number> = { KeyQ: -0.2, KeyE: 0.2 };
 
 /** A finger never stays exactly at one place. */
@@ -56,6 +63,7 @@ export interface ArcadeControls {
   walkToMonitor: () => void;
   /** Away from the monitor or the portal that the player stands in front of. */
   leaveSpot: () => void;
+  makeGesture: (gesture: ArcadeGesture) => void;
   /** Nothing without 3D. */
   describeWalk: () => ArcadeWalk | undefined;
 }
@@ -70,6 +78,7 @@ export function ArcadeView({
   ownName,
   ownLook,
   onWalk,
+  onGesture,
   onSpotChange,
   onGameChoice,
   onUnavailable,
@@ -86,6 +95,7 @@ export function ArcadeView({
   ownLook: Look;
   /** These functions have to be stable. */
   onWalk: () => void;
+  onGesture: (gesture: ArcadeGesture) => void;
   onSpotChange: (spot: ArcadeSpot | undefined) => void;
   onGameChoice: (slug: string) => void;
   /** The browser cannot show it, or not anymore. */
@@ -111,6 +121,11 @@ export function ArcadeView({
         world?.leaveSpot();
         canvas.current?.focus({ preventScroll: true });
       },
+      makeGesture: (gesture) => {
+        world?.makeGesture(gesture);
+        // So that the keys keep working
+        canvas.current?.focus({ preventScroll: true });
+      },
       describeWalk: () => world?.describeWalk(),
     }),
     [world],
@@ -131,6 +146,7 @@ export function ArcadeView({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       {
         handleWalk: onWalk,
+        handleGesture: onGesture,
         handleSpotChange: onSpotChange,
         handleGameChoice: onGameChoice,
         placeLabel: (label, place) => {
@@ -151,7 +167,7 @@ export function ArcadeView({
       cancelAnimationFrame(focusFrame);
       newWorld.stop();
     };
-  }, [onWalk, onSpotChange, onGameChoice, onUnavailable]);
+  }, [onWalk, onGesture, onSpotChange, onGameChoice, onUnavailable]);
 
   useEffect(
     () => world?.setGames(games, chosenSlug),
@@ -175,8 +191,12 @@ export function ArcadeView({
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const direction = directions[event.code];
     const cameraTurn = cameraTurns[event.code];
+    const gesture = gestures[event.code];
     if (event.code === "Escape") world?.leaveSpot();
-    else if (direction) world?.pressDirection(direction);
+    else if (gesture) {
+      // Holding the key is not pressing it again.
+      if (!event.repeat) world?.makeGesture(gesture);
+    } else if (direction) world?.pressDirection(direction);
     else if (cameraTurn) world?.turnCamera(cameraTurn, 0);
     else return;
     // Otherwise the arrows would scroll the page.

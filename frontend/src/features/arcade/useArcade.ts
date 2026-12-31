@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   createArcadeSocketUrl,
+  makeGesture,
   startWalk,
   type ArcadeDetails,
+  type ArcadeGesture,
   type ArcadeWalk,
 } from "../../api/hub";
 import { keepConnected } from "../../api/keepConnected";
@@ -41,6 +43,13 @@ export function useArcade(describeWalk: () => ArcadeWalk | undefined) {
     void reporter.current.report();
   }, [describeWalk]);
 
+  const reportGesture = useCallback((gesture: ArcadeGesture) => {
+    const { login } = latestLogin.current;
+    if (login.state !== "LOGGED_IN") return;
+    // Too late for a second attempt, because it would already be over.
+    makeGesture(login.profile.csrf, gesture).catch(() => undefined);
+  }, []);
+
   useEffect(
     () =>
       keepConnected<ArcadeDetails>(
@@ -60,5 +69,5 @@ export function useArcade(describeWalk: () => ArcadeWalk | undefined) {
     [reportWalk],
   );
 
-  return { arcade, isInterrupted, reportWalk };
+  return { arcade, isInterrupted, reportWalk, reportGesture };
 }
