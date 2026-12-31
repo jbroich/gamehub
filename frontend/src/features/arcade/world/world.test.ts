@@ -22,27 +22,38 @@ import {
 import {
   createPerspective,
   createPlacement,
+  createFrustum,
   createTurn,
   createView,
+  isInFrustum,
+  type Vector,
   multiply,
   project,
 } from "./matrix";
+import { sortByDistance } from "./ArcadeRenderer";
 import {
-  buildBalloon,
-  buildCloud,
+  buildAirship,
+  buildDistrict,
+  buildRail,
+  buildShuttle,
+  buildTower,
+  buildWagon,
+  towerKindCount,
+} from "./cityModels";
+import { describeClouds, numbersPerCloud, placeClouds } from "./clouds";
+import { Construction } from "./Construction";
+import { createMesh, numbersPerCorner } from "./mesh";
+import { buildMonitorFrame } from "./monitorFrame";
+import {
   buildDesk,
   buildGround,
-  buildIsland,
   buildLantern,
-  buildMonitorFrame,
   buildPedestal,
   buildPlanter,
-  buildPortal,
   buildStage,
   buildTree,
-  createMesh,
-  numbersPerCorner,
-} from "./meshes";
+} from "./platform";
+import { buildPortal, buildPortalRing } from "./portalGate";
 import { findGameOnPicture, findStrip } from "./MonitorPicture";
 import { buildEyes, buildMouth } from "./AnimatedRobot";
 import { Particles } from "./Particles";
@@ -240,13 +251,19 @@ test("everything can be stored on the graphics card", () => {
     buildPedestal(),
     buildStage(),
     ...[0, 1, 2, 3, 4, 5].flatMap((seed) => [
-      buildBalloon(seed),
-      buildCloud(seed),
-      buildIsland(seed),
       buildPlanter(seed),
       buildPortal(seed),
+      buildPortalRing(seed),
       buildTree(seed),
     ]),
+    ...Array.from({ length: towerKindCount }, (_, kind) => buildTower(kind)),
+    ...[0, 1, 2, 3].map(buildShuttle),
+    buildDistrict(0),
+    buildDistrict(1),
+    buildRail(),
+    buildWagon(true),
+    buildWagon(false),
+    buildAirship(),
     ...(["HAPPY", "WIDE", "CLOSED", "SQUINTING"] as const).map((eyes) =>
       buildEyes(eyes, 0x88ecff),
     ),
@@ -436,4 +453,146 @@ test("only devices without a graphics card get the simplest picture", () => {
   expect(findLevel(1 / 30)).toBe(1);
   expect(findLevel(1 / 4)).toBe(0);
   expect(findLevel(1)).toBe(0);
+});
+
+const readPlaces = ({ vertices }: Construction) =>
+  vertices.map(({ x, y, z, normalX, normalY, normalZ }) => ({
+    place: [x, y, z] as const,
+    normal: [normalX, normalY, normalZ] as const,
+  }));
+
+test("everything with hard edges is lit from outside", () => {
+  const build = (add: (shapes: Construction) => void) => {
+    const shapes = new Construction();
+    add(shapes);
+    return shapes;
+  };
+  for (const shapes of [
+    build((shapes) => shapes.addBlock([0, 0, 0], [1, 2, 3], 0, { bevel: 0.3 })),
+    build((shapes) =>
+      shapes.addProfile(
+        [
+          [0, -1],
+          [1, -0.5],
+          [1, 0.5],
+          [0, 1],
+        ],
+        0,
+        { sides: 8 },
+      ),
+    ),
+    build((shapes) =>
+      shapes.addSlab(
+        [
+          [-1, -1],
+          [1, -1],
+          [0, 1],
+        ],
+        0.2,
+        0,
+      ),
+    ),
+  ]) {
+    for (const { place, normal } of readPlaces(shapes)) {
+      expect(Math.hypot(...normal)).toBeCloseTo(1);
+      const outwards =
+        place[0] * normal[0] + place[1] * normal[1] + place[2] * normal[2];
+      expect(outwards).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("every triangle is counterclockwise from outside", () => {
+  const { corners, order } = createMesh(buildPortal(0));
+  const read = (index: number, offset: number) => {
+    const start = (order[index] ?? 0) * numbersPerCorner + offset;
+    return [
+      corners[start] ?? 0,
+      corners[start + 1] ?? 0,
+      corners[start + 2] ?? 0,
+    ] as const;
+  };
+  let wrongCount = 0;
+  for (let index = 0; index < order.length; index += 3) {
+    const [first, second, third] = [0, 1, 2].map((step) =>
+      read(index + step, 0),
+    ) as [Vector, Vector, Vector];
+    const ahead = second.map((number, axis) => number - (first[axis] ?? 0));
+    const aside = third.map((number, axis) => number - (first[axis] ?? 0));
+    const [aheadX = 0, aheadY = 0, aheadZ = 0] = ahead;
+    const [asideX = 0, asideY = 0, asideZ = 0] = aside;
+    let towardsNormal = 0;
+    for (const step of [0, 1, 2]) {
+      const [normalX, normalY, normalZ] = read(index + step, 3);
+      towardsNormal +=
+        (aheadY * asideZ - aheadZ * asideY) * normalX +
+        (aheadZ * asideX - aheadX * asideZ) * normalY +
+        (aheadX * asideY - aheadY * asideX) * normalZ;
+    }
+    if (towardsNormal < -1e-6) wrongCount++;
+  }
+  expect(wrongCount).toBe(0);
+});
+
+test("a part of a machine is turned first and then moved", () => {
+  const shapes = new Construction();
+  shapes.arrange({ at: [10, 0, 0], heading: Math.PI / 2 }, () =>
+    shapes.addBlock([0, 0, 5], [1, 1, 1], 0),
+  );
+  const places = readPlaces(shapes).map(({ place }) => place);
+  // What was in front is on the right now.
+  expect(Math.max(...places.map(([x]) => x))).toBeCloseTo(16);
+  expect(Math.min(...places.map(([x]) => x))).toBeCloseTo(14);
+  expect(Math.max(...places.map(([, , z]) => z))).toBeCloseTo(1);
+});
+
+test("only what the camera can see is painted", () => {
+  const camera = multiply(
+    createPerspective(1, 1, 0.3, 1000),
+    createView([0, 0, 0], [0, 0, -10]),
+  );
+  const frustum = createFrustum(camera);
+  const ball = { middle: [0, 0, 0] as const, radius: 1 };
+  const isVisible = (x: number, z: number, size = 1) =>
+    isInFrustum(frustum, createPlacement([x, 0, z], { size }), ball);
+  expect(isVisible(0, -20)).toBe(true);
+  expect(isVisible(0, 20)).toBe(false);
+  expect(isVisible(30, -20)).toBe(false);
+  // Large enough to reach into the picture
+  expect(isVisible(30, -20, 25)).toBe(true);
+  expect(isVisible(0, -1200)).toBe(false);
+});
+
+test("what is close is painted first, because it hides the rest", () => {
+  const model = {
+    corners: {},
+    cornerCount: 0,
+    middle: [0, 1, 0] as const,
+    radius: 1,
+  };
+  const placeModel = (z: number) => ({
+    model,
+    placement: createPlacement([0, 0, z]),
+  });
+  const [far, near, middle] = [placeModel(-20), placeModel(-1), placeModel(-9)];
+  expect(sortByDistance([far, near, middle], [0, 1, 0])).toEqual([
+    near,
+    middle,
+    far,
+  ]);
+});
+
+test("clouds are painted from the back to the front", () => {
+  const clouds = placeClouds([[40, -36, -90]]);
+  const eye = [3, 2, 1] as const;
+  const numbers = describeClouds(clouds, 12, eye);
+  expect(numbers.length).toBe(clouds.length * numbersPerCloud);
+  expect(numbers.every(Number.isFinite)).toBe(true);
+  let previous = Infinity;
+  for (let start = 0; start < numbers.length; start += numbersPerCloud) {
+    const [x = 0, y = 0, z = 0] = numbers.subarray(start, start + 3);
+    const distance = Math.hypot(x - eye[0], y - eye[1], z - eye[2]);
+    expect(distance).toBeLessThanOrEqual(previous + 0.001);
+    previous = distance;
+  }
 });

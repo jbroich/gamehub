@@ -1,50 +1,11 @@
+import { portals } from "./hall";
+import { fullPicture, surroundings } from "./surroundings";
+
 /**
  * The programs for the graphics card. They calculate with the brightness of
  * light and not of the screen, which only the last one turns into colors for
  * people.
  */
-
-/** Seen from the ground, where the sun is. It comes from the left behind whoever enters. */
-export const towardsSun = [-0.6, 0.66, 0.38] as const;
-
-const surroundings = `
-const vec3 sun = normalize(vec3(${towardsSun.join(", ")}));
-const vec3 sunLight = vec3(1.0, 0.77, 0.52) * 2.9;
-const vec3 horizon = vec3(1.0, 0.5, 0.27);
-vec3 toLight(vec3 color) { return color * color * (color * 0.3 + 0.7); }
-/** A summer evening */
-vec3 readSky(vec3 direction) {
-  float height = max(0.0, direction.y);
-  vec3 color = mix(horizon, vec3(0.72, 0.33, 0.46), smoothstep(0.0, 0.17, height));
-  color = mix(color, vec3(0.15, 0.24, 0.66), smoothstep(0.1, 0.46, height));
-  color = mix(color, vec3(0.04, 0.09, 0.38), smoothstep(0.42, 1.0, height));
-  float towards = max(0.0, dot(direction, sun));
-  return color + vec3(1.0, 0.55, 0.28) * (0.3 * pow(towards, 5.0) + 0.5 * pow(towards, 60.0));
-}
-/** What comes from the clouds below */
-const vec3 lightFromBelow = vec3(0.5, 0.3, 0.36);
-vec3 mirrorSurroundings(vec3 direction) {
-  return mix(lightFromBelow * 0.8, readSky(direction), smoothstep(-0.18, 0.12, direction.y));
-}
-vec3 addHaze(vec3 color, float distance) {
-  return mix(color, mix(horizon, vec3(0.62, 0.36, 0.52), 0.5), 0.6 * smoothstep(38.0, 165.0, distance));
-}
-float random(vec2 place) {
-  vec3 mixed = fract(vec3(place.xyx) * 0.1031);
-  mixed += dot(mixed, mixed.yzx + 33.33);
-  return fract((mixed.x + mixed.y) * mixed.z);
-}
-float readNoise(vec2 place) {
-  vec2 cell = floor(place);
-  vec2 inside = fract(place);
-  inside = inside * inside * (3.0 - 2.0 * inside);
-  return mix(
-    mix(random(cell), random(cell + vec2(1.0, 0.0)), inside.x),
-    mix(random(cell + vec2(0.0, 1.0)), random(cell + vec2(1.0, 1.0)), inside.x),
-    inside.y
-  );
-}
-`;
 
 /** Whether the sun reaches a place, with soft edges. */
 const shadows = `
@@ -68,9 +29,9 @@ float findSunlight(vec3 place, vec3 normal) {
 /** Plastic: soft light everywhere, a sharp highlight and the sky on top. */
 vec3 lightSurface(vec3 color, vec3 normal, vec3 toEye, vec3 place, float gloss, float sunlight) {
   float upwards = normal.y * 0.5 + 0.5;
-  vec3 fromSky = mix(lightFromBelow * 0.6, vec3(0.34, 0.4, 0.74), upwards);
-  // Light comes from the horizon as well, more from where the sun is.
-  fromSky += horizon * 0.22 * (1.0 - abs(normal.y)) * (0.6 + 0.4 * dot(normal, sun));
+  vec3 fromSky = mix(lightFromBelow * 0.62, vec3(0.38, 0.52, 0.8), upwards);
+  // Light comes from the horizon as well, warmer from where the sun is.
+  fromSky += mix(skyLow, skyGlow, 0.5 + 0.5 * dot(normal, sun)) * 0.16 * (1.0 - abs(normal.y));
   float direct = smoothstep(-0.12, 1.0, dot(normal, sun)) * sunlight;
   vec3 lit = color * (fromSky * 0.95 + sunLight * direct * 0.62);
   float facing = max(0.0, dot(normal, toEye));
@@ -87,12 +48,90 @@ vec3 lightSurface(vec3 color, vec3 normal, vec3 toEye, vec3 place, float gloss, 
 }
 `;
 
+/** Details that nobody has to build, on surfaces that know their place on them. */
+const coverings = `
+/** Metal or ceramic plates with joints, vents and screws */
+void drawPlates(vec2 spot, float blur, inout vec3 color, inout float gloss, out vec2 slope) {
+  slope = vec2(0.0);
+  float visible = 1.0 - smoothstep(0.1, 0.42, blur);
+  if (visible <= 0.0) return;
+  float row = floor(spot.y);
+  float along = spot.x + random(vec2(row, 3.0)) * 1.7;
+  float column = floor(along / 1.7);
+  vec2 inside = vec2(along - column * 1.7, spot.y - row);
+  vec2 size = vec2(1.7, 1.0);
+  float number = random(vec2(column, row) + 0.5);
+  // Some are divided again, so that nobody sees the pattern.
+  if (number > 0.6) {
+    float isSecond = step(0.68, inside.x);
+    size.x = mix(0.68, 1.02, isSecond);
+    inside.x -= isSecond * 0.68;
+    number = fract(number * 7.3 + isSecond * 0.37);
+  } else if (number < 0.24) {
+    float isUpper = step(0.36, inside.y);
+    size.y = mix(0.36, 0.64, isUpper);
+    inside.y -= isUpper * 0.36;
+    number = fract(number * 9.1 + isUpper * 0.43);
+  }
+  vec2 fromEdge = min(inside, size - inside);
+  float edge = min(fromEdge.x, fromEdge.y);
+  float width = 0.014 + blur * 0.6;
+  float joint = (1.0 - smoothstep(width * 0.6, width * 1.5, edge)) * min(1.0, 0.03 / width);
+  float rim = (1.0 - smoothstep(0.02, 0.075, edge)) * (1.0 - joint);
+  vec2 outwards = sign(inside - size * 0.5);
+  slope = (fromEdge.x < fromEdge.y ? vec2(outwards.x, 0.0) : vec2(0.0, outwards.y)) * rim * visible;
+  color *= mix(1.0, 0.87 + 0.17 * fract(number * 13.0), visible);
+  gloss *= mix(1.0, 0.75 + 0.5 * fract(number * 23.0), visible);
+  float kind = fract(number * 31.0);
+  if (kind > 0.87) {
+    // Vents
+    vec2 away = abs(inside / size - 0.5);
+    float isVent = step(away.x, 0.33) * step(away.y, 0.27);
+    float slit = smoothstep(0.2, 0.3, abs(fract(inside.y * 12.0) - 0.5));
+    color *= 1.0 - 0.7 * isVent * slit * visible;
+    slope.y += isVent * (fract(inside.y * 12.0) - 0.5) * visible;
+  } else if (kind > 0.5) {
+    float fromScrew = length(fromEdge - 0.095);
+    float screw = 1.0 - smoothstep(0.02, 0.03 + blur * 0.5, fromScrew);
+    color *= 1.0 - 0.5 * screw * visible;
+  } else if (kind < 0.09) {
+    // A second plate on top
+    vec2 away = abs(inside - size * 0.5) - size * 0.27;
+    float fromFrame = abs(max(away.x, away.y));
+    color *= 1.0 - 0.45 * (1.0 - smoothstep(width * 0.6, width * 1.5, fromFrame)) * visible;
+  }
+  color *= 1.0 - 0.62 * joint * visible;
+}
+/** Floors with panes, some of them with somebody at home */
+void drawWindows(vec2 spot, float blur, inout vec3 color, inout float gloss, inout float glow) {
+  float visible = 1.0 - smoothstep(0.25, 0.8, blur);
+  vec2 cells = vec2(spot.x / 0.85, spot.y);
+  vec2 cell = floor(cells);
+  vec2 inside = fract(cells);
+  float number = random(cell + 0.5);
+  vec2 soft = vec2(blur / 0.85, blur) + 0.02;
+  float isColumn = step(0.5, abs(mod(cell.x, 5.0) - 2.0) - 1.5);
+  vec2 border = vec2(mix(0.07, 0.24, isColumn), 0.2);
+  vec2 opening = smoothstep(border, border + soft, inside) * smoothstep(border, border + soft, 1.0 - inside);
+  float pane = mix(0.55, opening.x * opening.y, visible);
+  float isLit = step(0.8, number) * visible;
+  vec3 glass = mix(vec3(0.05, 0.16, 0.3), vec3(0.12, 0.3, 0.46), fract(number * 17.0));
+  // The sky is in the upper part of the panes.
+  glass += vec3(0.1, 0.22, 0.32) * smoothstep(0.3, 1.0, inside.y) * visible;
+  glass = mix(glass, vec3(1.0, 0.8, 0.5), isLit * 0.85);
+  color = mix(color * mix(1.0, 0.8 + 0.2 * smoothstep(0.0, 0.12, inside.y), visible), glass, pane);
+  gloss = mix(gloss, 1.1, pane);
+  glow = max(glow, isLit * pane * 0.5);
+}
+`;
+
 export const solidProgram = {
   vertex: `#version 300 es
 layout(location = 0) in vec3 corner;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 color;
 layout(location = 3) in vec2 finish;
+layout(location = 4) in vec3 covering;
 uniform mat4 camera;
 uniform mat4 placement;
 out vec3 worldNormal;
@@ -100,6 +139,7 @@ out vec3 worldPlace;
 out vec3 ownPlace;
 out vec3 surfaceColor;
 out vec2 surfaceFinish;
+out vec3 surfaceCovering;
 out float distance;
 void main() {
   vec4 place = placement * vec4(corner, 1.0);
@@ -109,6 +149,7 @@ void main() {
   ownPlace = corner;
   surfaceColor = color;
   surfaceFinish = finish;
+  surfaceCovering = covering;
   distance = gl_Position.w;
 }`,
   fragment: `#version 300 es
@@ -118,6 +159,7 @@ in vec3 worldPlace;
 in vec3 ownPlace;
 in vec3 surfaceColor;
 in vec2 surfaceFinish;
+in vec3 surfaceCovering;
 in float distance;
 uniform vec3 eye;
 uniform float ghostliness;
@@ -126,20 +168,41 @@ uniform vec3 monitorLight;
 out vec4 pixel;
 ${surroundings}
 ${shadows}
+${coverings}
 void main() {
   vec3 normal = normalize(worldNormal);
   vec3 toEye = normalize(eye - worldPlace);
   float gloss = surfaceFinish.x;
   float glow = min(1.0, surfaceFinish.y);
   vec3 color = toLight(surfaceColor);
+  vec2 spot = surfaceCovering.xy;
+  // Calculated for every pixel, because it depends on its neighbors.
+  vec3 stepX = dFdx(worldPlace);
+  vec3 stepY = dFdy(worldPlace);
+  vec2 spotX = dFdx(spot);
+  vec2 spotY = dFdy(spot);
+  if (surfaceCovering.z > 0.5) {
+    float blur = max(length(spotX), length(spotY));
+    vec2 slope = vec2(0.0);
+    if (surfaceCovering.z < 1.5) drawPlates(spot, blur, color, gloss, slope);
+    else drawWindows(spot, blur, color, gloss, glow);
+    float turn = spotX.x * spotY.y - spotY.x * spotX.y;
+    if (abs(turn) > 1e-9 && dot(slope, slope) > 0.0) {
+      vec3 along = normalize((stepX * spotY.y - stepY * spotX.y) * sign(turn));
+      vec3 upwards = normalize((stepY * spotX.x - stepX * spotY.x) * sign(turn));
+      normal = normalize(normal + (along * slope.x + upwards * slope.y) * 0.5);
+    }
+  }
 
   // Nothing is perfectly even: matte things have a grain, shiny ones waves.
-  vec3 spot = ownPlace * 34.0;
-  float grain = readNoise(spot.xy + spot.z * 1.7) + readNoise(spot.zy * 1.9 + 7.0) - 1.0;
   float isNear = 1.0 - smoothstep(6.0, 22.0, distance);
-  float isMatte = 1.0 - min(1.0, gloss * 1.6);
-  color *= 1.0 + grain * (0.05 + 0.3 * isMatte) * isNear;
-  normal = normalize(normal + grain * isMatte * 0.12 * isNear * vec3(1.0, -1.0, 1.0));
+  if (isNear > 0.0) {
+    vec3 fine = ownPlace * 34.0;
+    float grain = readNoise(fine.xy + fine.z * 1.7) + readNoise(fine.zy * 1.9 + 7.0) - 1.0;
+    float isMatte = 1.0 - min(1.0, gloss * 1.6);
+    color *= 1.0 + grain * (0.05 + 0.3 * isMatte) * isNear;
+    normal = normalize(normal + grain * isMatte * 0.12 * isNear * vec3(1.0, -1.0, 1.0));
+  }
 
   float sunlight = findSunlight(worldPlace, normal);
   vec3 lit = lightSurface(color, normal, toEye, worldPlace, gloss, sunlight);
@@ -154,7 +217,7 @@ void main() {
   float brightness = dot(lit, vec3(0.3, 0.55, 0.15));
   vec3 ghost = mix(lit * 0.45, vec3(0.2, 0.6, 1.0) * (0.3 + 1.1 * brightness + 1.1 * edge), 0.8) * lines;
   pixel = vec4(
-    addHaze(mix(lit, ghost, ghostliness), distance),
+    addHaze(mix(lit, ghost, ghostliness), worldPlace, eye),
     1.0 - 0.45 * ghostliness
   );
 }`,
@@ -174,60 +237,10 @@ precision mediump float;
 void main() {}`,
 };
 
-/** Everything that is far away: the evening sky, and the clouds below. */
-export const skyProgram = {
-  vertex: `#version 300 es
-layout(location = 0) in vec2 corner;
-uniform vec3 forward;
-uniform vec3 right;
-uniform vec3 up;
-uniform vec2 shift;
-out vec3 direction;
-void main() {
-  vec2 place = corner * 2.0 - 1.0;
-  direction = forward + right * (place.x - shift.x) + up * (place.y - shift.y);
-  gl_Position = vec4(place, 0.9999, 1.0);
-}`,
-  fragment: `#version 300 es
-precision highp float;
-in vec3 direction;
-uniform vec3 eye;
-uniform float time;
-out vec4 pixel;
-${surroundings}
-float readClouds(vec2 place) {
-  float sum = 0.0;
-  float strength = 0.5;
-  for (int octave = 0; octave < 5; octave++) {
-    sum += readNoise(place) * strength;
-    place = mat2(1.6, 1.2, -1.2, 1.6) * place + 3.1;
-    strength *= 0.5;
-  }
-  return sum;
-}
-void main() {
-  vec3 look = normalize(direction);
-  vec3 color = readSky(look);
-  if (look.y > 0.015) {
-    // Thin clouds high above
-    vec2 place = look.xz / (look.y + 0.12) * 1.3 + time * 0.006;
-    float veil = readClouds(vec2(place.x * 0.7, place.y * 1.8));
-    float isCloud = smoothstep(0.5, 0.85, veil) * smoothstep(0.015, 0.2, look.y);
-    color = mix(color, vec3(1.0, 0.74, 0.68), isCloud * 0.55);
-  } else {
-    // A sea of clouds far below
-    float distance = (eye.y + 20.0) / max(0.004, -look.y);
-    vec2 place = (eye.xz + look.xz * distance) * 0.028 + time * 0.01;
-    float height = readClouds(place);
-    // Brighter on the side of the sun
-    float lit = clamp((height - readClouds(place + sun.xz * 0.22)) * 3.2 + 0.5, 0.0, 1.0);
-    vec3 cloud = mix(vec3(0.3, 0.2, 0.44), vec3(1.0, 0.62, 0.46), lit * 0.8 + height * 0.25);
-    float isFar = 1.0 - exp(-distance * 0.006);
-    color = mix(cloud, readSky(vec3(look.x, 0.0, look.z)), clamp(isFar, 0.0, 1.0));
-  }
-  pixel = vec4(color, 1.0);
-}`,
-};
+/** Where the lanes to the gates are, see hall.ts. */
+const gateRows = portals
+  .filter((_, index) => index % 2 === 0)
+  .map(({ front }) => front.z.toFixed(2));
 
 export const floorProgram = {
   vertex: `#version 300 es
@@ -255,13 +268,17 @@ uniform float time;
 out vec4 pixel;
 ${surroundings}
 ${shadows}
+const float gateRows[${gateRows.length}] = float[](${gateRows.join(", ")});
 float drawLine(float offset, float width) {
   float blur = fwidth(offset) + 0.001;
   return 1.0 - smoothstep(width - blur * 0.5, width + blur * 0.5, abs(offset));
 }
 /** From 0 in the gap to 1 on the plate */
 float findPlate(float fromGap) {
-  return smoothstep(0.012, 0.055 + fwidth(fromGap), fromGap);
+  return smoothstep(0.014, 0.05 + fwidth(fromGap), fromGap);
+}
+float fill(float inside) {
+  return smoothstep(-0.5, 0.5, inside / (fwidth(inside) + 0.0005));
 }
 void main() {
   vec2 place = worldPlace.xz;
@@ -269,64 +286,111 @@ void main() {
   float radius = length(fromMiddle);
   if (radius > area.z) discard;
   vec3 toEye = normalize(eye - worldPlace);
-  float isNear = 1.0 - smoothstep(12.0, 34.0, distance);
+  float isNear = 1.0 - smoothstep(12.0, 38.0, distance);
+  vec3 light = vec3(0.0);
 
-  // Plates in rings around the middle, each a little different
-  const float plateDepth = 2.6;
-  float ring = floor(radius / plateDepth);
-  float inRing = radius - ring * plateDepth;
-  float plateCount = 6.0 * (ring + 1.0);
-  float angle = atan(fromMiddle.x, fromMiddle.y);
-  float around = (angle / 6.2831853 + 0.5) * plateCount + ring * 0.5;
-  float plateWidth = radius * 6.2831853 / plateCount;
-  float acrossPlate = fract(around) * plateWidth;
-  float number = random(vec2(mod(floor(around), plateCount), ring));
-  float gapAround = min(acrossPlate, plateWidth - acrossPlate);
-  float gapRing = min(inRing, plateDepth - inRing);
-  float plate = min(findPlate(gapAround), findPlate(gapRing));
-  vec3 color = mix(vec3(0.8, 0.69, 0.62), vec3(0.89, 0.79, 0.7), number);
-  if (number > 0.88) color = vec3(0.6, 0.52, 0.86);
-  if (number < 0.07) color = vec3(0.36, 0.72, 0.72);
-  float gloss = 0.32;
-  // The edges of the plates are round and catch the light.
-  vec2 outwards = fromMiddle / max(radius, 0.001);
-  vec2 sideways = vec2(outwards.y, -outwards.x);
-  float roundRing = (1.0 - smoothstep(0.02, 0.13, gapRing)) * (inRing < plateDepth * 0.5 ? -1.0 : 1.0);
-  float roundSide = (1.0 - smoothstep(0.02, 0.13, gapAround)) * (acrossPlate < plateWidth * 0.5 ? -1.0 : 1.0);
-  vec2 slope = (outwards * roundRing + sideways * roundSide) * isNear;
+  // Plates with six sides
+  const vec2 pattern = vec2(1.0, 1.7320508);
+  const float plateSize = 1.55;
+  vec2 scaled = place / plateSize;
+  vec4 cells = floor(vec4(scaled, scaled - vec2(0.5, 1.0)) / pattern.xyxy) + 0.5;
+  vec4 insides = vec4(scaled - cells.xy * pattern, scaled - (cells.zw + 0.5) * pattern);
+  bool isFirst = dot(insides.xy, insides.xy) < dot(insides.zw, insides.zw);
+  vec2 inside = isFirst ? insides.xy : insides.zw;
+  vec2 cell = isFirst ? cells.xy : cells.zw + 17.5;
+  vec2 folded = abs(inside);
+  bool isSide = folded.x > dot(folded, pattern * 0.5);
+  float fromEdge = (0.5 - max(dot(folded, pattern * 0.5), folded.x)) * plateSize;
+  vec2 towardsEdge = (isSide ? vec2(1.0, 0.0) : pattern * 0.5) * sign(inside);
+  float number = random(cell + 0.37);
+  float plate = findPlate(fromEdge);
+  vec3 color = mix(vec3(0.5, 0.54, 0.67), vec3(0.67, 0.69, 0.79), number);
+  float gloss = 0.5;
+  vec2 slope = towardsEdge * (1.0 - smoothstep(0.02, 0.1, fromEdge)) * isNear;
+  float kind = fract(number * 17.0);
+  if (kind > 0.8) {
+    // Dark ones with a frame of light
+    color = vec3(0.2, 0.22, 0.36);
+    light += vec3(0.2, 0.75, 1.0) * drawLine(fromEdge - 0.24, 0.018) * 0.8;
+  } else if (kind > 0.62) {
+    // With a smaller plate on top
+    float inner = findPlate(abs(fromEdge - 0.26));
+    plate *= mix(1.0, inner, 0.8);
+    color *= mix(1.0, 0.93, step(0.26, fromEdge));
+  } else if (kind < 0.07) {
+    // With vents
+    float slit = smoothstep(0.18, 0.3, abs(fract(inside.y * plateSize * 7.0) - 0.5));
+    plate *= 1.0 - 0.7 * slit * step(0.3, fromEdge) * isNear;
+  } else if (kind < 0.12) color = vec3(0.6, 0.54, 0.9);
+  float screw = length(vec2(fromEdge - 0.13, (isSide ? inside.y : dot(inside, vec2(-pattern.y, pattern.x) * 0.5 * sign(inside.x * inside.y))) * plateSize));
+  color *= 1.0 - 0.45 * (1.0 - smoothstep(0.018, 0.034, screw)) * isNear;
 
-  // A track to the monitor, made of rubber
+  // Dark lanes lead to the gates, and one to the monitor.
   float side = abs(place.x);
-  float isOnWay = (1.0 - smoothstep(2.0, 2.0 + fwidth(side), side)) * smoothstep(-23.4, -23.3, place.y);
-  color = mix(color, vec3(0.27, 0.27, 0.6), isOnWay);
-  plate = mix(plate, 1.0, isOnWay);
-  slope *= 1.0 - isOnWay;
-  gloss = mix(gloss, 0.08, isOnWay);
-  float speckles = readNoise(place * 46.0) * readNoise(place * 21.0 + 5.0);
-  color *= 1.0 + isOnWay * isNear * (speckles - 0.25) * 0.55;
-  float edges = drawLine(side - 1.78, 0.07);
-  float arrow = fract((place.y - side * 0.75) / 4.4);
-  float isArrow = drawLine(arrow - 0.5, 0.055) * (1.0 - step(0.95, side));
-  color = mix(color, vec3(1.0, 0.9, 0.76), clamp(edges + isArrow, 0.0, 1.0) * isOnWay * 0.92);
+  float lane = -1.0;
+  for (int index = 0; index < ${gateRows.length}; index++) {
+    float inLane = 0.62 - abs(place.y - gateRows[index]);
+    lane = max(lane, min(inLane, 9.9 - side));
+  }
+  float isLane = fill(lane);
+  float isLaneEdge = fill(lane) * (1.0 - fill(lane - 0.07));
+  float way = min(1.95 - side, place.y + 23.3);
+  float isWay = fill(way);
+  isLane *= 1.0 - isWay;
+  float isDark = max(isLane, isWay);
+  float joint = isWay > 0.5 ? abs(fract(place.y / 2.4) - 0.5) * 2.4 : abs(fract(side / 1.6) - 0.5) * 1.6;
+  vec3 dark = mix(vec3(0.17, 0.2, 0.31), vec3(0.22, 0.26, 0.4), step(0.5, fract((isWay > 0.5 ? place.y / 4.8 : side / 3.2) + 0.25)));
+  color = mix(color, dark, isDark);
+  plate = mix(plate, findPlate(1.2 - joint), isDark);
+  slope *= 1.0 - isDark;
+  gloss = mix(gloss, 0.75, isDark);
+  light *= 1.0 - isDark;
+  vec3 gilded = vec3(0.95, 0.72, 0.3);
+  float isGold = max(isLaneEdge * (1.0 - isWay), isWay * (1.0 - fill(way - 0.1)));
+  // Arrows that run towards the monitor
+  float arrow = fract((place.y + side * 0.7) / 3.2);
+  float isArrow = drawLine(arrow - 0.5, 0.035) * fill(0.78 - side) * isWay;
+  float pulse = 0.35 + 0.65 * smoothstep(0.75, 1.0, fract(place.y / 19.2 + time * 0.22));
+  light += vec3(0.3, 0.85, 1.0) * isArrow * pulse;
+  float isTrack = drawLine(side - 1.5, 0.022) * isWay + drawLine(lane - 0.3, 0.018) * isLane;
+  light += vec3(0.3, 0.8, 1.0) * isTrack * 0.45;
+
+  // Rings of gold, and a dark one along the edge
+  float isBorder = fill(radius - (area.z - 3.4));
+  float turn = atan(fromMiddle.x, fromMiddle.y) / 6.2831853;
+  float segment = abs(fract(turn * 48.0) - 0.5) * 2.0;
+  color = mix(color, mix(vec3(0.2, 0.23, 0.35), vec3(0.85, 0.86, 0.91), step(0.5, fract(turn * 24.0 + 0.25))), isBorder);
+  plate = mix(plate, findPlate((1.0 - segment) * radius * 0.065), isBorder);
+  slope *= 1.0 - isBorder;
+  light *= 1.0 - isBorder;
+  float tick = step(0.8, fract(turn * 192.0)) * fill(0.16 - abs(radius - area.z + 2.6));
+  color = mix(color, gilded, tick * isBorder);
+  isGold = max(isGold, drawLine(radius - area.z + 3.4, 0.09));
+  isGold = max(isGold, drawLine(radius - area.z + 0.75, 0.07));
 
   // The stage is an island of its own.
   float fromStage = length(place - stage.xy);
-  float isOnStage = 1.0 - smoothstep(stage.z, stage.z + fwidth(fromStage), fromStage);
-  vec3 stageColor = mix(vec3(0.2, 0.24, 0.52), vec3(0.26, 0.34, 0.66), step(0.5, fract(fromStage * 0.8)));
-  color = mix(color, stageColor, isOnStage);
-  plate = mix(plate, 1.0, isOnStage);
+  float isOnStage = fill(stage.z - fromStage);
+  isGold = max(isGold * (1.0 - isOnStage), drawLine(fromStage - stage.z - 1.1, 0.06) * (1.0 - isWay));
+  float stageTurn = atan(place.x - stage.x, place.y - stage.y) / 6.2831853;
+  float stageJoint = min(abs(fract(stageTurn * 12.0) - 0.5) * fromStage * 0.52, abs(fromStage - stage.z * 0.62));
+  color = mix(color, vec3(0.17, 0.2, 0.34), isOnStage);
+  plate = mix(plate, findPlate(stageJoint), isOnStage);
   slope *= 1.0 - isOnStage;
-  color = mix(color, vec3(0.45, 0.85, 1.0), isOnStage * drawLine(fromStage - stage.z * 0.9, 0.06) * 0.8);
+  light = mix(light, vec3(0.3, 0.8, 1.0) * drawLine(fromStage - stage.z * 0.86, 0.04) * 0.8, isOnStage);
+  color = mix(color, gilded, isGold);
+  gloss = mix(gloss, 0.95, isGold);
+  plate = max(plate, isGold);
 
   // Worn a little, and darker where it meets something
   float wear = readNoise(place * 0.9) * 0.6 + readNoise(place * 3.7) * 0.4;
-  color *= 0.9 + 0.2 * wear;
-  color *= mix(0.42, 1.0, plate);
-  gloss *= 0.6 + 0.8 * wear;
+  color *= 0.93 + 0.14 * wear;
+  color *= mix(0.4, 1.0, plate);
+  gloss *= 0.7 + 0.6 * wear;
 
   vec3 normal = normalize(vec3(slope.x * 0.55, 1.0, slope.y * 0.55));
   float sunlight = findSunlight(worldPlace, normal);
-  vec3 lit = lightSurface(toLight(color), normal, toEye, worldPlace, gloss, sunlight);
+  vec3 lit = lightSurface(toLight(color), normal, toEye, worldPlace, gloss, sunlight) + light;
   vec2 fromMonitor = (place - vec2(0.0, -28.0)) * vec2(0.075, 0.095);
   lit += toLight(color) * monitorLight * 1.1 * exp(-dot(fromMonitor, fromMonitor) * 2.4);
 
@@ -334,7 +398,7 @@ void main() {
   float markerSize = 0.42 + 0.06 * sin(time * 7.0);
   lit = mix(lit, vec3(1.0, 0.92, 0.7) * 1.05, marker.z
     * clamp(drawLine(fromMarker - markerSize, 0.045) + (1.0 - smoothstep(0.09, 0.12, fromMarker)), 0.0, 1.0));
-  pixel = vec4(addHaze(lit, distance), 1.0);
+  pixel = vec4(addHaze(lit, worldPlace, eye), 1.0);
 }`,
 };
 
@@ -471,14 +535,6 @@ void main() {
 }`,
 };
 
-const fullPicture = `#version 300 es
-layout(location = 0) in vec2 corner;
-out vec2 place;
-void main() {
-  place = corner;
-  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
-}`;
-
 /**
  * How much of the sky every place sees. It is darker in corners and where
  * things touch, which is what makes them look solid.
@@ -590,14 +646,14 @@ void main() {
     // What shines is not dark in corners.
     float brightness = max(color.r, max(color.g, color.b));
     // Never gray: some light always bounces back from the surface itself.
-    vec3 shade = mix(vec3(0.16, 0.1, 0.22), vec3(1.0), open / 16.0);
+    vec3 shade = mix(vec3(0.12, 0.13, 0.24), vec3(1.0), open / 16.0);
     color *= mix(shade, vec3(1.0), smoothstep(0.85, 1.5, brightness));
   }
   color += texture(glow, place).rgb * 0.16;
   vec2 fromMiddle = place - 0.5;
   color *= 1.0 - 0.32 * dot(fromMiddle, fromMiddle);
   // Bright light gets closer to white, like on film.
-  color *= 0.94;
+  color *= 0.88;
   color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
   color = pow(color, vec3(1.0 / 2.2));
   color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.18);

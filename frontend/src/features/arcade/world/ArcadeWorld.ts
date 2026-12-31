@@ -36,6 +36,7 @@ import {
 import {
   createPerspective,
   createPlacement,
+  createTurn,
   createView,
   mix,
   multiply,
@@ -44,20 +45,17 @@ import {
   type Vector,
 } from "./matrix";
 import {
-  buildBalloon,
-  buildCloud,
   buildDesk,
   buildGround,
-  buildIsland,
   buildLantern,
-  buildMonitorFrame,
   buildPedestal,
   buildPlanter,
-  buildPortal,
   buildStage,
   buildTree,
-  portalMiddle,
-} from "./meshes";
+} from "./platform";
+import { buildMonitorFrame } from "./monitorFrame";
+import { buildPortal, buildPortalRing, portalMiddle } from "./portalGate";
+import { City } from "./City";
 import { Monitor } from "./Monitor";
 import { findGameOnPicture, type MonitorGame } from "./MonitorPicture";
 import { Particles } from "./Particles";
@@ -86,38 +84,13 @@ const statueHeight = 1.9;
 const treeAngles = [-2.62, -2.02, -1.52, -1.06, 1.06, 1.52, 2.02, 2.62];
 const treeDistance = 23.2;
 const planterAngles = [-2.32, -1.78, -1.28, 1.28, 1.78, 2.32];
-/** At the entrance and next to the desk, where nobody walks. */
+/** At the entrance, where they hide no gate. */
 const lanternPlaces = [
   { x: -11.8, z: 1.8 },
   { x: 11.8, z: 1.8 },
-  { x: -8.6, z: -25.6 },
-  { x: 8.6, z: -25.6 },
+  { x: -6.2, z: 9.4 },
+  { x: 6.2, z: 9.4 },
 ];
-/** Far away, with their size. */
-const islandPlaces = [
-  { place: [-62, 3, -70], size: 1.7 },
-  { place: [58, 9, -88], size: 2.1 },
-  { place: [-88, 14, -20], size: 1.9 },
-  { place: [80, -4, -28], size: 1.5 },
-  { place: [-34, -6, -120], size: 2 },
-] as const;
-const balloonPlaces = [
-  { place: [-31, 17, -58], size: 1.15 },
-  { place: [36, 22, -66], size: 1.3 },
-  { place: [64, 16, -52], size: 1.1 },
-  { place: [-60, 25, -44], size: 1.2 },
-] as const;
-const cloudPlaces = [
-  { place: [-34, -7, -46], size: 1.6 },
-  { place: [38, -6, -44], size: 1.9 },
-  { place: [-46, -9, -8], size: 1.8 },
-  { place: [48, -8, -4], size: 1.6 },
-  { place: [0, -9, -62], size: 2.4 },
-  { place: [-80, 24, -96], size: 2 },
-  { place: [74, 30, -110], size: 2.4 },
-  { place: [20, 34, -130], size: 2.2 },
-] as const;
-
 const cameraDistance = 7.4;
 const lookingHeight = 2.35;
 /** The camera comes after the player, which makes the speed visible. */
@@ -208,9 +181,8 @@ export class ArcadeWorld {
   /** Everything that never moves. */
   private readonly hall: PlacedModel[];
   private readonly statue: AnimatedRobot;
-  private readonly islands: StoredModel[];
-  private readonly balloons: StoredModel[];
-  private readonly clouds: StoredModel[];
+  private readonly portalRings: StoredModel[];
+  private readonly city: City;
 
   private readonly pressedDirections = new Set<Direction>();
   private cameraYaw = 0;
@@ -255,13 +227,10 @@ export class ArcadeWorld {
     this.covers = new Covers((slug) => this.refreshCover(slug));
     this.monitor = new Monitor(renderer, this.covers, wantsLessMotion);
     this.statue = storeRobot(renderer, "PICTURE_GOLDEN", 0.6);
-    this.islands = [0, 1].map((seed) => renderer.storeModel(buildIsland(seed)));
-    this.balloons = [0, 1, 2].map((seed) =>
-      renderer.storeModel(buildBalloon(seed)),
+    this.portalRings = portals.map((_, index) =>
+      renderer.storeModel(buildPortalRing(index)),
     );
-    this.clouds = [0, 1, 2].map((seed) =>
-      renderer.storeModel(buildCloud(seed)),
-    );
+    this.city = new City(renderer);
     this.hall = this.buildHall();
   }
 
@@ -819,14 +788,18 @@ export class ArcadeWorld {
     renderer.resize(width, height, quality);
 
     const animationTime = this.wantsLessMotion ? 0 : seconds;
-    const models = [...this.hall, ...this.placeStatues()];
+    const models = [
+      ...this.placeStatues(),
+      ...this.placePortalRings(animationTime),
+    ];
     const glows: Glow[] = [];
     this.placeRobots(models, glows);
     renderer.paint({
       view,
       seconds: animationTime,
+      hall: this.hall,
       models,
-      distantModels: this.placeDistance(animationTime),
+      distantModels: this.city.place(animationTime),
       ghosts: this.placeGhosts(),
       glows,
       particles: this.particles.describe(),
@@ -843,33 +816,23 @@ export class ArcadeWorld {
     });
   }
 
-  /** What floats in the sky */
-  private placeDistance(animationTime: number): PlacedModel[] {
-    const float = (index: number, speed: number, range: number) =>
-      Math.sin(animationTime * speed + index * 2.1) * range;
-    const placeAll = (
-      models: StoredModel[],
-      places: readonly { place: Vector; size: number }[],
-      range: number,
-    ) =>
-      places.flatMap(({ place: [x, y, z], size }, index) => {
-        const model = models[index % models.length];
-        if (!model) return [];
-        const placement = createPlacement(
-          [
-            x + float(index, 0.07, range * 3),
-            y + float(index, 0.4, range * 0.6),
-            z,
-          ],
-          { size, heading: index * 1.9 + float(index, 0.09, 0.4) },
-        );
-        return [{ model, placement }];
-      });
-    return [
-      ...placeAll(this.islands, islandPlaces, 0.3),
-      ...placeAll(this.balloons, balloonPlaces, 1),
-      ...placeAll(this.clouds, cloudPlaces, 0.8),
-    ];
+  /** Slowly around the gates, one to the left and the next to the right */
+  private placePortalRings(animationTime: number): PlacedModel[] {
+    return portals.flatMap(({ place: { x, z }, heading }, index) => {
+      const model = this.portalRings[index];
+      if (!model) return [];
+      const direction = index % 2 === 0 ? 1 : -1;
+      const turn = animationTime * 0.25 * direction;
+      return [
+        {
+          model,
+          placement: multiply(
+            createPlacement([x, 0, z], { heading }),
+            createTurn([0, portalMiddle, 0], [0, 0, turn]),
+          ),
+        },
+      ];
+    });
   }
 
   /** The large robots look after the player. */
