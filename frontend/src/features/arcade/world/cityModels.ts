@@ -31,7 +31,7 @@ const fullCircle = [0, 2 * Math.PI] as const;
 /** One floor for every 1.7 meters */
 const windows: Material = { covering: "WINDOWS", density: 0.6, gloss: 0.7 };
 
-/** Where towers rise out of the clouds, from the floor of the arcade. */
+/** Where towers rise out of the mist, from the floor of the arcade. */
 export const cityFoot = -36;
 
 /** A needle with fins and gardens in the air */
@@ -347,7 +347,7 @@ const towers = [
 ] as const;
 export const towerKindCount = towers.length;
 
-/** A tower whose foot is somewhere below the clouds. */
+/** A tower whose foot is somewhere below the mist. */
 export function buildTower(kind: number): HallModel {
   const tower = new Construction(0.6);
   towers[kind % towers.length]?.(tower);

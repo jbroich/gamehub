@@ -11,9 +11,6 @@ export interface FloorPlace {
 /** The round floor, which floats above the city. */
 export const floor = { x: 0, z: -13, radius: 27 } as const;
 
-/** Only up to here, so that nobody walks through a portal or off the floor. */
-const walkable = { side: 10, front: 2.5, back: -22.6 } as const;
-
 /** Where those stand who are online, but somewhere else. */
 export const stage = { x: 0, z: -10.5, radius: 4.4 } as const;
 const stageRows = [5, 6, 7];
@@ -80,14 +77,6 @@ export function findSpotInReach(
     }
   }
   return undefined;
-}
-
-/** The next place where somebody can stand. */
-export function keepInHall({ x, z }: FloorPlace): FloorPlace {
-  return {
-    x: Math.max(-walkable.side, Math.min(walkable.side, x)),
-    z: Math.max(walkable.back, Math.min(walkable.front, z)),
-  };
 }
 
 export const measureDistance = (from: FloorPlace, to: FloorPlace): number =>

@@ -67,7 +67,7 @@ export function buildPortal(index: number): HallModel {
 function addClamp(portal: Construction, accent: number) {
   portal.addBlock([0, 2.36, 0], [0.17, 0.42, 0.5], graphite, {
     bevel: 0.05,
-    ...createPlating(3, 0.5),
+    ...createPlating(3),
   });
   portal.addBlock([0, 2.62, 0.08], [0.11, 0.16, 0.5], accent, {
     top: [0.7, 0.85],
@@ -85,7 +85,7 @@ function addClamp(portal: Construction, accent: number) {
 function addSteps(portal: Construction, accent: number) {
   portal.addBlock([0, 0.07, 0.75], [2.75, 0.1, 2.15], graphite, {
     top: [0.96, 0.94],
-    ...createPlating(1.4, 0.5),
+    ...createPlating(1.4),
   });
   portal.addBlock([0, 0.24, 0.45], [2.45, 0.1, 1.65], pearl, {
     top: [0.96, 0.92],
@@ -114,7 +114,7 @@ function addSteps(portal: Construction, accent: number) {
     portal.addBlock([side * 1.75, 0.6, -0.05], [0.5, 0.5, 0.62], graphite, {
       top: [0.5, 0.8],
       shift: [side * 0.24, 0],
-      ...createPlating(2, 0.5),
+      ...createPlating(2),
     }),
   );
 }
@@ -124,7 +124,7 @@ function addGenerator(portal: Construction, side: -1 | 1, accent: number) {
   portal.arrange({ at: [side * 3.1, 0, -0.35] }, () => {
     portal.addBlock([0, 0.22, 0], [0.5, 0.24, 0.55], graphite, {
       top: [0.9, 0.9],
-      ...createPlating(2.4, 0.5),
+      ...createPlating(2.4),
     });
     portal.addProfile(
       [
