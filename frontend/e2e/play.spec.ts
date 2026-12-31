@@ -178,6 +178,14 @@ test("players see each other in the arcade and choose a game there", async ({
   expect((await walk).status()).toBe(204);
   await jonas.keyboard.up("ArrowUp");
 
+  // Everybody sees when somebody jumps.
+  const jump = jonas.waitForResponse((answer) =>
+    answer.url().endsWith("/arcade/visitors/me/gestures"),
+  );
+  await jonas.keyboard.press("Space");
+  expect((await jump).status()).toBe(204);
+  await jonas.getByRole("button", { name: "Tanzen" }).click();
+
   // The monitor leads to every game.
   await jonas.getByRole("button", { name: "Spiele", exact: true }).click();
   await jonas.getByRole("searchbox", { name: "Spiele suchen" }).fill(game.name);

@@ -22,24 +22,31 @@ import {
 import {
   createPerspective,
   createPlacement,
+  createTurn,
   createView,
-  mirror,
   multiply,
   project,
 } from "./matrix";
 import {
+  buildBalloon,
+  buildCloud,
   buildDesk,
   buildGround,
-  buildHalo,
+  buildIsland,
+  buildLantern,
   buildMonitorFrame,
   buildPedestal,
-  buildPillar,
+  buildPlanter,
   buildPortal,
-  buildRoof,
+  buildStage,
+  buildTree,
   createMesh,
   numbersPerCorner,
 } from "./meshes";
 import { findGameOnPicture, findStrip } from "./MonitorPicture";
+import { buildEyes, buildMouth } from "./AnimatedRobot";
+import { Particles } from "./Particles";
+import { RobotMotion } from "./RobotMotion";
 import { findFurthestPlace, Walker } from "./Walker";
 
 const entrance = { x: 0, z: 0 };
@@ -205,11 +212,6 @@ test("the camera sees its target in the middle and nothing behind it", () => {
   );
   expect(project(shifted, [1, 1, -2])?.x).toBeCloseTo(0.2);
   expect(project(shifted, [1, 1, -2])?.y).toBeCloseTo(0.4);
-
-  // Like in the floor, everything is as far below it as it is above.
-  expect(project(mirror(camera), [1, -1, -2])).toEqual(
-    project(camera, [1, 1, -2]),
-  );
 });
 
 test("something in the world looks where its heading says", () => {
@@ -231,12 +233,24 @@ test("everything can be stored on the graphics card", () => {
     ...pictures.map((picture) => buildRobot(picture, 0.5)),
     buildDesk(),
     buildGround(),
-    buildHalo(4, 0xffffff),
+    buildLantern(),
     buildMonitorFrame(),
     buildPedestal(),
-    buildPillar(),
-    buildPortal(),
-    buildRoof(),
+    buildStage(),
+    ...[0, 1, 2, 3, 4, 5].flatMap((seed) => [
+      buildBalloon(seed),
+      buildCloud(seed),
+      buildIsland(seed),
+      buildPlanter(seed),
+      buildPortal(seed),
+      buildTree(seed),
+    ]),
+    ...(["HAPPY", "WIDE", "CLOSED", "SQUINTING"] as const).map((eyes) =>
+      buildEyes(eyes, 0x88ecff),
+    ),
+    ...(["GRINNING", "OPEN", "SMALL"] as const).map((mouth) =>
+      buildMouth(mouth, 0x88ecff),
+    ),
   ];
   for (const model of models) {
     const { corners, order } = createMesh(model);
@@ -259,4 +273,131 @@ test("a robot for the arcade has far fewer corners, but is as large", () => {
   const [large, small] = [measure(1), measure(0.5)];
   expect(small.count).toBeLessThan(large.count / 2);
   expect(small.height).toBeCloseTo(large.height, 1);
+});
+
+test("a part of a robot turns around its own joint", () => {
+  const shoulder = [0.5, -0.7, 0] as const;
+  const read = (turn: readonly [number, number, number]) => {
+    const placement = createTurn(shoulder, turn, [1, 2, 1], [0, 3, 0]);
+    const move = (x: number, y: number, z: number) =>
+      [0, 1, 2].map(
+        (row) =>
+          (placement[row] ?? 0) * x +
+          (placement[4 + row] ?? 0) * y +
+          (placement[8 + row] ?? 0) * z +
+          (placement[12 + row] ?? 0),
+      );
+    return { joint: move(...shoulder), hand: move(0.5, -1.2, 0) };
+  };
+
+  // Twice as long, and lifted to the side
+  const { joint, hand } = read([0, 0, Math.PI / 2]);
+  expect(joint.map((place) => place.toFixed(3))).toEqual([
+    "0.500",
+    "2.300",
+    "0.000",
+  ]);
+  expect(hand[0]).toBeCloseTo(1.5);
+  expect(hand[1]).toBeCloseTo(2.3);
+  // Forward
+  expect(read([-Math.PI / 2, 0, 0]).hand[2]).toBeCloseTo(1);
+});
+
+const standing = { isWalking: false, friend: undefined };
+const move = (
+  motion: RobotMotion,
+  seconds: number,
+  surroundings = standing,
+) => {
+  let highest = 0;
+  for (let step = 0; step < seconds * 60; step++) {
+    motion.move(1 / 60, surroundings);
+    highest = Math.max(highest, motion.currentHeight);
+  }
+  return highest;
+};
+
+test("a robot jumps, once more in the air, and lands again", () => {
+  const motion = new RobotMotion(false, () => 0.5);
+  expect(motion.makeGesture("JUMP")).toBe(true);
+  const single = move(motion, 2);
+  expect(single).toBeGreaterThan(1);
+  expect(motion.isInAir).toBe(false);
+  expect(motion.currentHeight).toBe(0);
+  expect(motion.takeEvents()).toEqual(["JUMPED", "LANDED"]);
+
+  motion.makeGesture("JUMP");
+  move(motion, 0.35);
+  expect(motion.makeGesture("JUMP")).toBe(true);
+  expect(motion.makeGesture("JUMP")).toBe(false);
+  expect(move(motion, 2)).toBeGreaterThan(single * 1.6);
+  expect(motion.makeGesture("JUMP")).toBe(true);
+});
+
+test("slow devices show the same jump as fast ones", () => {
+  const findHeight = (picturesPerSecond: number) => {
+    const motion = new RobotMotion(false, () => 0.5);
+    motion.makeGesture("JUMP");
+    for (let picture = 0; picture < picturesPerSecond * 0.4; picture++) {
+      motion.move(1 / picturesPerSecond, standing);
+    }
+    return motion.currentHeight;
+  };
+  expect(findHeight(120)).toBeGreaterThan(1);
+  expect(findHeight(10)).toBeCloseTo(findHeight(120), 1);
+});
+
+test("a long pause does not throw a robot through the floor", () => {
+  const motion = new RobotMotion(false, () => 0.5);
+  motion.makeGesture("JUMP");
+  motion.move(5, standing);
+  const { height, stretch } = motion.describePose();
+  expect(height).toBeGreaterThanOrEqual(0);
+  expect(height).toBeLessThan(0.1);
+  expect(Math.abs(stretch)).toBeLessThan(0.5);
+});
+
+test("the face shows what a robot feels", () => {
+  const motion = new RobotMotion(false, () => 0.5);
+  const getFace = () => {
+    const { eyes, mouth } = motion.describePose();
+    return `${eyes} ${mouth}`;
+  };
+  move(motion, 1);
+  expect(getFace()).toBe("OWN OWN");
+
+  motion.makeGesture("LAUGH");
+  move(motion, 0.5);
+  expect(getFace()).toBe("SQUINTING GRINNING");
+  move(motion, 2);
+
+  motion.makeGesture("JUMP");
+  move(motion, 0.1);
+  expect(getFace()).toBe("HAPPY GRINNING");
+  move(motion, 0.5);
+  expect(getFace()).toBe("WIDE OPEN");
+  move(motion, 1);
+  expect(motion.isInAir).toBe(false);
+});
+
+test("whoever wants less motion sees robots that only do what they are told", () => {
+  const motion = new RobotMotion(true, () => 0.5);
+  for (let second = 0; second < 20; second++) {
+    move(motion, 1);
+    const { height, spin, head } = motion.describePose();
+    expect([height, spin, head.turnY, head.turnZ]).toEqual([0, 0, 0, 0]);
+  }
+  motion.makeGesture("JUMP");
+  expect(move(motion, 1)).toBeGreaterThan(1);
+});
+
+test("smoke disappears, and there is never too much of it", () => {
+  const particles = new Particles();
+  for (let count = 0; count < 100; count++) particles.addRing([0, 0, 0], 12, 3);
+  const { numbers, count } = particles.describe();
+  expect(count * 8).toBeLessThanOrEqual(numbers.length);
+  particles.move(0.1);
+  expect(particles.describe().count).toBeGreaterThan(0);
+  particles.move(2);
+  expect(particles.describe().count).toBe(0);
 });

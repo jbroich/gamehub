@@ -1,26 +1,89 @@
 /**
- * The programs for the graphics card. Colors may be brighter than white: the
- * last program turns that into the glow around everything that shines.
+ * The programs for the graphics card. They calculate with the brightness of
+ * light and not of the screen, which only the last one turns into colors for
+ * people.
  */
 
-/** The city in the evening, as on the start page. Also what shiny surfaces mirror. */
+/** Seen from the ground, where the sun is. It comes from the left behind whoever enters. */
+export const towardsSun = [-0.6, 0.66, 0.38] as const;
+
 const surroundings = `
-const vec3 haze = vec3(0.30, 0.10, 0.36);
-/** Without details, for surfaces that mirror it. */
-vec3 mirrorSky(vec3 direction) {
-  float height = direction.y;
-  float west = 0.5 - 0.5 * direction.z;
-  vec3 color = mix(vec3(0.42, 0.13, 0.55), vec3(0.06, 0.03, 0.2), smoothstep(0.0, 0.75, height));
-  color += vec3(1.0, 0.36, 0.42) * exp(-abs(height) * 5.0) * (0.25 + 0.75 * west * west);
-  // The ring of lights in the roof
-  color += vec3(0.75, 0.8, 1.0) * smoothstep(0.1, 0.0, abs(height - 0.82)) * 0.9;
-  return height < 0.0 ? mix(color, vec3(0.05, 0.02, 0.13), smoothstep(0.0, -0.35, height)) : color;
+const vec3 sun = normalize(vec3(${towardsSun.join(", ")}));
+const vec3 sunLight = vec3(1.0, 0.77, 0.52) * 2.9;
+const vec3 horizon = vec3(1.0, 0.5, 0.27);
+vec3 toLight(vec3 color) { return color * color * (color * 0.3 + 0.7); }
+/** A summer evening */
+vec3 readSky(vec3 direction) {
+  float height = max(0.0, direction.y);
+  vec3 color = mix(horizon, vec3(0.72, 0.33, 0.46), smoothstep(0.0, 0.17, height));
+  color = mix(color, vec3(0.15, 0.24, 0.66), smoothstep(0.1, 0.46, height));
+  color = mix(color, vec3(0.04, 0.09, 0.38), smoothstep(0.42, 1.0, height));
+  float towards = max(0.0, dot(direction, sun));
+  return color + vec3(1.0, 0.55, 0.28) * (0.3 * pow(towards, 5.0) + 0.5 * pow(towards, 60.0));
+}
+/** What comes from the clouds below */
+const vec3 lightFromBelow = vec3(0.5, 0.3, 0.36);
+vec3 mirrorSurroundings(vec3 direction) {
+  return mix(lightFromBelow * 0.8, readSky(direction), smoothstep(-0.18, 0.12, direction.y));
 }
 vec3 addHaze(vec3 color, float distance) {
-  return mix(color, haze, 0.45 * smoothstep(25.0, 90.0, distance));
+  return mix(color, mix(horizon, vec3(0.62, 0.36, 0.52), 0.5), 0.6 * smoothstep(38.0, 165.0, distance));
 }
 float random(vec2 place) {
-  return fract(sin(dot(place, vec2(127.1, 311.7))) * 43758.5453);
+  vec3 mixed = fract(vec3(place.xyx) * 0.1031);
+  mixed += dot(mixed, mixed.yzx + 33.33);
+  return fract((mixed.x + mixed.y) * mixed.z);
+}
+float readNoise(vec2 place) {
+  vec2 cell = floor(place);
+  vec2 inside = fract(place);
+  inside = inside * inside * (3.0 - 2.0 * inside);
+  return mix(
+    mix(random(cell), random(cell + vec2(1.0, 0.0)), inside.x),
+    mix(random(cell + vec2(0.0, 1.0)), random(cell + vec2(1.0, 1.0)), inside.x),
+    inside.y
+  );
+}
+`;
+
+/** Whether the sun reaches a place, with soft edges. */
+const shadows = `
+uniform highp sampler2DShadow shadowMap;
+uniform mat4 sunView;
+float findSunlight(vec3 place, vec3 normal) {
+  vec4 inSun = sunView * vec4(place + normal * 0.06, 1.0);
+  vec3 spot = inSun.xyz * 0.5 + 0.5;
+  if (any(lessThan(spot, vec3(0.0))) || any(greaterThan(spot, vec3(1.0)))) return 1.0;
+  float texel = 1.0 / float(textureSize(shadowMap, 0).x);
+  // Another pattern for every pixel hides the steps.
+  float turn = 6.2831853 * random(gl_FragCoord.xy);
+  float sum = 0.0;
+  for (int index = 0; index < 10; index++) {
+    float angle = turn + float(index) * 2.4;
+    float radius = sqrt((float(index) + 0.5) / 10.0) * 2.6 * texel;
+    sum += texture(shadowMap, vec3(spot.xy + radius * vec2(cos(angle), sin(angle)), spot.z - 0.0009));
+  }
+  return sum / 10.0;
+}
+/** Plastic: soft light everywhere, a sharp highlight and the sky on top. */
+vec3 lightSurface(vec3 color, vec3 normal, vec3 toEye, vec3 place, float gloss, float sunlight) {
+  float upwards = normal.y * 0.5 + 0.5;
+  vec3 fromSky = mix(lightFromBelow * 0.6, vec3(0.34, 0.4, 0.74), upwards);
+  // Light comes from the horizon as well, more from where the sun is.
+  fromSky += horizon * 0.22 * (1.0 - abs(normal.y)) * (0.6 + 0.4 * dot(normal, sun));
+  float direct = smoothstep(-0.12, 1.0, dot(normal, sun)) * sunlight;
+  vec3 lit = color * (fromSky * 0.95 + sunLight * direct * 0.62);
+  float facing = max(0.0, dot(normal, toEye));
+  float edge = pow(1.0 - facing, 5.0);
+  vec3 between = normalize(sun + toEye);
+  float highlight = pow(max(0.0, dot(normal, between)), 220.0) * 3.2
+    + pow(max(0.0, dot(normal, between)), 26.0) * 0.22;
+  float polish = min(1.0, gloss);
+  lit += sunLight * highlight * polish * sunlight * step(0.0, dot(normal, sun));
+  lit += mirrorSurroundings(reflect(-toEye, normal)) * polish * (0.045 + 0.55 * edge);
+  // A little light around the outline, like on photos of toys
+  lit += color * readSky(vec3(normal.x, 0.3, normal.z)) * 0.35 * pow(1.0 - facing, 3.0);
+  return lit;
 }
 `;
 
@@ -34,6 +97,7 @@ uniform mat4 camera;
 uniform mat4 placement;
 out vec3 worldNormal;
 out vec3 worldPlace;
+out vec3 ownPlace;
 out vec3 surfaceColor;
 out vec2 surfaceFinish;
 out float distance;
@@ -42,6 +106,7 @@ void main() {
   gl_Position = camera * place;
   worldNormal = mat3(placement) * normal;
   worldPlace = place.xyz;
+  ownPlace = corner;
   surfaceColor = color;
   surfaceFinish = finish;
   distance = gl_Position.w;
@@ -50,71 +115,66 @@ void main() {
 precision highp float;
 in vec3 worldNormal;
 in vec3 worldPlace;
+in vec3 ownPlace;
 in vec3 surfaceColor;
 in vec2 surfaceFinish;
 in float distance;
 uniform vec3 eye;
-uniform float cameraYaw;
 uniform float ghostliness;
 uniform float time;
 uniform vec3 monitorLight;
 out vec4 pixel;
 ${surroundings}
-float face(vec3 direction, vec3 light) {
-  return max(0.0, dot(direction, light));
-}
-/** A colored lamp in the hall. */
-vec3 shine(vec3 normal, vec3 toEye, vec3 place, vec3 color, float gloss) {
-  vec3 way = place - worldPlace;
-  vec3 light = normalize(way);
-  float strength = 1.0 / (1.0 + 0.012 * dot(way, way));
-  float highlight = gloss * pow(face(normal, normalize(light + toEye)), 40.0);
-  return color * strength * (surfaceColor * face(normal, light) + highlight * 0.8);
-}
+${shadows}
 void main() {
   vec3 normal = normalize(worldNormal);
   vec3 toEye = normalize(eye - worldPlace);
-  float cosine = cos(cameraYaw);
-  float sine = sin(cameraYaw);
-  // The first light turns with the camera like in paintRobot.ts, so that nobody
-  // is ever in the dark.
-  vec3 seen = vec3(
-    normal.x * cosine - normal.z * sine,
-    normal.y,
-    normal.z * cosine + normal.x * sine
-  );
   float gloss = surfaceFinish.x;
   float glow = min(1.0, surfaceFinish.y);
-  float diffuse = 0.2 + 0.55 * face(seen, vec3(-0.54, 0.72, 0.43))
-    + 0.16 * max(0.0, normal.y);
-  float highlight = gloss * (
-    0.8 * pow(face(seen, vec3(-0.407, 0.461, 0.787)), 68.0)
-    + 0.16 * pow(face(seen, vec3(0.0, 0.74, 0.674)), 14.0)
-    + 0.3 * pow(face(seen, vec3(0.65, 0.38, 0.657)), 56.0)
-  );
-  vec3 lit = surfaceColor * diffuse + highlight;
-  lit += shine(normal, toEye, vec3(0.0, 8.0, -29.0), monitorLight * 1.5, gloss);
-  lit += shine(normal, toEye, vec3(0.0, 5.0, -10.5), vec3(0.12, 0.6, 0.8), gloss);
-  lit += shine(normal, toEye, vec3(-17.0, 6.0, -8.0), vec3(1.0, 0.16, 0.55), gloss);
-  lit += shine(normal, toEye, vec3(17.0, 6.0, -8.0), vec3(0.42, 0.28, 1.2), gloss);
-  float edge = pow(1.0 - max(0.0, dot(normal, toEye)), 4.0);
-  lit += mirrorSky(reflect(-toEye, normal)) * min(1.0, gloss) * (0.1 + 0.6 * edge);
-  // However many lamps there are, only what glows is brighter than white.
-  lit = 1.0 - exp(-1.4 * lit);
-  vec3 color = mix(lit, surfaceColor * max(1.28, 1.28 * surfaceFinish.y), glow);
+  vec3 color = toLight(surfaceColor);
 
-  // Like a hologram: bluish, with lines that move upwards
-  float lines = 0.72 + 0.28 * sin(worldPlace.y * 70.0 - time * 3.0);
+  // Nothing is perfectly even: matte things have a grain, shiny ones waves.
+  vec3 spot = ownPlace * 34.0;
+  float grain = readNoise(spot.xy + spot.z * 1.7) + readNoise(spot.zy * 1.9 + 7.0) - 1.0;
+  float isNear = 1.0 - smoothstep(6.0, 22.0, distance);
+  float isMatte = 1.0 - min(1.0, gloss * 1.6);
+  color *= 1.0 + grain * (0.05 + 0.3 * isMatte) * isNear;
+  normal = normalize(normal + grain * isMatte * 0.12 * isNear * vec3(1.0, -1.0, 1.0));
+
+  float sunlight = findSunlight(worldPlace, normal);
+  vec3 lit = lightSurface(color, normal, toEye, worldPlace, gloss, sunlight);
+  vec3 toMonitor = vec3(0.0, 8.0, -31.0) - worldPlace;
+  lit += color * monitorLight * max(0.0, dot(normal, normalize(toMonitor)))
+    * 1.1 / (1.0 + 0.014 * dot(toMonitor, toMonitor));
+  lit = mix(lit, color * max(1.15, 1.35 * surfaceFinish.y), glow);
+
+  // Like a hologram, but one of soft light
+  float edge = pow(1.0 - max(0.0, dot(normal, toEye)), 2.5);
+  float lines = 0.88 + 0.12 * sin(worldPlace.y * 46.0 - time * 2.4);
   float brightness = dot(lit, vec3(0.3, 0.55, 0.15));
-  vec3 ghost = (0.12 + 0.75 * brightness + 0.9 * edge) * vec3(0.3, 0.85, 1.3) * lines;
+  vec3 ghost = mix(lit * 0.45, vec3(0.2, 0.6, 1.0) * (0.3 + 1.1 * brightness + 1.1 * edge), 0.8) * lines;
   pixel = vec4(
-    addHaze(mix(color, ghost, ghostliness), distance),
-    1.0 - 0.4 * ghostliness
+    addHaze(mix(lit, ghost, ghostliness), distance),
+    1.0 - 0.45 * ghostliness
   );
 }`,
 };
 
-/** Everything that is not in the hall. */
+/** Only the distance to the sun. */
+export const shadowProgram = {
+  vertex: `#version 300 es
+layout(location = 0) in vec3 corner;
+uniform mat4 camera;
+uniform mat4 placement;
+void main() {
+  gl_Position = camera * placement * vec4(corner, 1.0);
+}`,
+  fragment: `#version 300 es
+precision mediump float;
+void main() {}`,
+};
+
+/** Everything that is far away: the evening sky, and the clouds below. */
 export const skyProgram = {
   vertex: `#version 300 es
 layout(location = 0) in vec2 corner;
@@ -131,74 +191,40 @@ void main() {
   fragment: `#version 300 es
 precision highp float;
 in vec3 direction;
+uniform vec3 eye;
 uniform float time;
 out vec4 pixel;
 ${surroundings}
-const float buildingsPerTurn = 40.0;
-/** One row of houses with lights in the windows. */
-vec4 drawCity(float angle, float height, float scale, float tallest, float seed, vec3 wall) {
-  float place = angle * scale;
-  float house = floor(place);
-  float inHouse = fract(place);
-  float size = tallest * (0.35 + 0.65 * random(vec2(house, seed)));
-  // Some have a narrow part on top.
-  float isTower = step(0.62, random(vec2(house, seed + 3.0)));
-  float top = size + isTower * tallest * 0.22 * step(0.3, inHouse) * step(inHouse, 0.7);
-  float blur = fwidth(height) + 0.0005;
-  float isHouse = 1.0 - smoothstep(top - blur, top, height);
-  vec2 window = vec2(inHouse * 7.0, height * scale * 6.0);
-  vec2 inWindow = fract(window);
-  float isWindow = step(0.25, inWindow.x) * step(inWindow.x, 0.72)
-    * step(0.3, inWindow.y) * step(inWindow.y, 0.72);
-  float light = random(floor(window) + vec2(house * 13.0, seed));
-  float isLit = step(0.66, light) * isWindow * step(0.0, height) * step(height, size - 0.008);
-  vec3 lamp = light > 0.93 ? vec3(0.4, 1.0, 1.1) : light > 0.86 ? vec3(1.3, 0.35, 0.8) : vec3(1.2, 0.72, 0.4);
-  return vec4(mix(wall, lamp, isLit * 0.85), isHouse);
+float readClouds(vec2 place) {
+  float sum = 0.0;
+  float strength = 0.5;
+  for (int octave = 0; octave < 5; octave++) {
+    sum += readNoise(place) * strength;
+    place = mat2(1.6, 1.2, -1.2, 1.6) * place + 3.1;
+    strength *= 0.5;
+  }
+  return sum;
 }
 void main() {
   vec3 look = normalize(direction);
-  float angle = atan(look.x, -look.z);
-  float height = asin(clamp(look.y, -1.0, 1.0));
-  vec3 color = mix(vec3(0.85, 0.3, 0.34), vec3(0.66, 0.14, 0.48), smoothstep(0.0, 0.13, height));
-  color = mix(color, vec3(0.32, 0.1, 0.56), smoothstep(0.08, 0.36, height));
-  color = mix(color, vec3(0.1, 0.05, 0.28), smoothstep(0.28, 0.75, height));
-  color = mix(color, vec3(0.03, 0.015, 0.1), smoothstep(0.7, 1.4, height));
-  // Away from the sun, it is night already.
-  float isNight = smoothstep(0.5, 2.4, abs(angle));
-  color = mix(color, color * vec3(0.36, 0.36, 0.62), isNight);
-
-  // Stars
-  vec2 sky = vec2(angle * 60.0, height * 60.0);
-  vec2 cell = floor(sky);
-  float star = random(cell);
-  float twinkle = 0.6 + 0.4 * sin(time * 1.5 + star * 90.0);
-  float fromStar = length(fract(sky) - 0.5 - 0.3 * (vec2(random(cell + 7.0), random(cell + 11.0)) - 0.5));
-  color += vec3(0.85, 0.85, 1.2) * step(0.93, star) * twinkle
-    * smoothstep(0.13, 0.0, fromStar) * smoothstep(0.3, 0.6, height);
-
-  // The sun behind the monitor, with stripes in its lower half
-  vec2 fromSun = vec2(angle, height - 0.17);
-  float sunDistance = length(fromSun);
-  float sun = 1.0 - smoothstep(0.415, 0.42, sunDistance);
-  float stripe = fract(fromSun.y * 21.0);
-  float gap = clamp(0.5 - fromSun.y * 1.6, 0.0, 0.8);
-  sun *= fromSun.y > 0.16 ? 1.0 : smoothstep(gap - 0.04, gap + 0.04, stripe);
-  vec3 sunColor = mix(vec3(0.95, 0.13, 0.45), vec3(1.05, 0.62, 0.26), smoothstep(-0.2, 0.4, fromSun.y));
-  color = mix(color, sunColor, sun);
-  color += vec3(0.9, 0.28, 0.42) * exp(-max(0.0, sunDistance - 0.4) * 5.0) * 0.22;
-
-  // Three rows of houses, the closest one is the darkest
-  float turn = buildingsPerTurn / 6.2831853;
-  vec4 far = drawCity(angle, height, turn * 2.6, 0.16, 1.0, vec3(0.42, 0.13, 0.42));
-  color = mix(color, mix(far.rgb, color, 0.25), far.a);
-  vec4 middle = drawCity(angle, height, turn * 1.7, 0.125, 2.0, vec3(0.2, 0.07, 0.3));
-  color = mix(color, middle.rgb, middle.a);
-  vec4 near = drawCity(angle, height + 0.03, turn, 0.1, 3.0, vec3(0.075, 0.03, 0.16));
-  color = mix(color, near.rgb, near.a);
-  // The streets far below
-  float depth = smoothstep(0.0, -0.5, height);
-  vec3 ground = mix(vec3(0.42, 0.14, 0.4), vec3(0.035, 0.015, 0.09), sqrt(depth));
-  color = mix(color, ground, smoothstep(0.0, -0.06, height));
+  vec3 color = readSky(look);
+  if (look.y > 0.015) {
+    // Thin clouds high above
+    vec2 place = look.xz / (look.y + 0.12) * 1.3 + time * 0.006;
+    float veil = readClouds(vec2(place.x * 0.7, place.y * 1.8));
+    float isCloud = smoothstep(0.5, 0.85, veil) * smoothstep(0.015, 0.2, look.y);
+    color = mix(color, vec3(1.0, 0.74, 0.68), isCloud * 0.55);
+  } else {
+    // A sea of clouds far below
+    float distance = (eye.y + 20.0) / max(0.004, -look.y);
+    vec2 place = (eye.xz + look.xz * distance) * 0.028 + time * 0.01;
+    float height = readClouds(place);
+    // Brighter on the side of the sun
+    float lit = clamp((height - readClouds(place + sun.xz * 0.22)) * 3.2 + 0.5, 0.0, 1.0);
+    vec3 cloud = mix(vec3(0.3, 0.2, 0.44), vec3(1.0, 0.62, 0.46), lit * 0.8 + height * 0.25);
+    float isFar = 1.0 - exp(-distance * 0.006);
+    color = mix(cloud, readSky(vec3(look.x, 0.0, look.z)), clamp(isFar, 0.0, 1.0));
+  }
   pixel = vec4(color, 1.0);
 }`,
 };
@@ -224,31 +250,18 @@ uniform vec3 area;
 uniform vec3 stage;
 uniform vec3 marker;
 uniform vec3 eye;
-uniform vec2 pictureSize;
 uniform vec3 monitorLight;
-uniform sampler2D reflection;
-uniform float hasReflection;
 uniform float time;
 out vec4 pixel;
 ${surroundings}
+${shadows}
 float drawLine(float offset, float width) {
   float blur = fwidth(offset) + 0.001;
-  return (1.0 - smoothstep(width, width + blur, abs(offset))) * min(1.0, 2.0 * width / blur + 0.2);
+  return 1.0 - smoothstep(width - blur * 0.5, width + blur * 0.5, abs(offset));
 }
-vec3 readReflection(vec3 toEye) {
-  if (hasReflection < 0.5) {
-    return mirrorSky(vec3(-toEye.x, toEye.y, -toEye.z)) * 0.7;
-  }
-  // Polished, but not a perfect mirror
-  vec2 place = gl_FragCoord.xy / pictureSize;
-  vec2 spread = vec2(0.0016, 0.0042) * vec2(pictureSize.y / pictureSize.x, 1.0);
-  vec3 sum = texture(reflection, place).rgb * 2.0;
-  for (int index = 0; index < 8; index++) {
-    float turn = float(index) * 2.4;
-    vec2 offset = vec2(cos(turn), sin(turn)) * sqrt(float(index) + 0.6);
-    sum += texture(reflection, place + offset * spread).rgb;
-  }
-  return sum / 10.0;
+/** From 0 in the gap to 1 on the plate */
+float findPlate(float fromGap) {
+  return smoothstep(0.012, 0.055 + fwidth(fromGap), fromGap);
 }
 void main() {
   vec2 place = worldPlace.xz;
@@ -256,57 +269,76 @@ void main() {
   float radius = length(fromMiddle);
   if (radius > area.z) discard;
   vec3 toEye = normalize(eye - worldPlace);
+  float isNear = 1.0 - smoothstep(12.0, 34.0, distance);
 
-  // Large plates in rings around the middle
-  float ring = floor(radius / 4.5);
-  float inRing = radius / 4.5 - ring;
+  // Plates in rings around the middle, each a little different
+  const float plateDepth = 2.6;
+  float ring = floor(radius / plateDepth);
+  float inRing = radius - ring * plateDepth;
   float plateCount = 6.0 * (ring + 1.0);
-  float around = (atan(fromMiddle.x, fromMiddle.y) / 6.2831853 + 0.5) * plateCount;
-  float plate = random(vec2(floor(around), ring));
-  float gapAround = min(fract(around), 1.0 - fract(around)) * radius * 6.2831853 / plateCount;
-  float gapRing = min(inRing, 1.0 - inRing) * 4.5;
-  float gap = max(
-    1.0 - smoothstep(0.02, 0.05 + fwidth(radius), gapAround),
-    1.0 - smoothstep(0.02, 0.05 + fwidth(radius), gapRing)
-  );
-  vec3 color = mix(vec3(0.05, 0.022, 0.12), vec3(0.085, 0.04, 0.19), plate);
-  color = mix(color, vec3(0.3, 0.14, 0.75), gap * 0.4);
+  float angle = atan(fromMiddle.x, fromMiddle.y);
+  float around = (angle / 6.2831853 + 0.5) * plateCount + ring * 0.5;
+  float plateWidth = radius * 6.2831853 / plateCount;
+  float acrossPlate = fract(around) * plateWidth;
+  float number = random(vec2(mod(floor(around), plateCount), ring));
+  float gapAround = min(acrossPlate, plateWidth - acrossPlate);
+  float gapRing = min(inRing, plateDepth - inRing);
+  float plate = min(findPlate(gapAround), findPlate(gapRing));
+  vec3 color = mix(vec3(0.8, 0.69, 0.62), vec3(0.89, 0.79, 0.7), number);
+  if (number > 0.88) color = vec3(0.6, 0.52, 0.86);
+  if (number < 0.07) color = vec3(0.36, 0.72, 0.72);
+  float gloss = 0.32;
+  // The edges of the plates are round and catch the light.
+  vec2 outwards = fromMiddle / max(radius, 0.001);
+  vec2 sideways = vec2(outwards.y, -outwards.x);
+  float roundRing = (1.0 - smoothstep(0.02, 0.13, gapRing)) * (inRing < plateDepth * 0.5 ? -1.0 : 1.0);
+  float roundSide = (1.0 - smoothstep(0.02, 0.13, gapAround)) * (acrossPlate < plateWidth * 0.5 ? -1.0 : 1.0);
+  vec2 slope = (outwards * roundRing + sideways * roundSide) * isNear;
 
-  // The way to the monitor, with arrows that run there
+  // A track to the monitor, made of rubber
   float side = abs(place.x);
-  float isOnWay = (1.0 - smoothstep(1.98, 2.0, side)) * smoothstep(-23.0, -22.0, place.y);
-  color = mix(color, vec3(0.10, 0.035, 0.22), isOnWay * 0.8);
-  float edges = drawLine(side - 2.05, 0.045) * smoothstep(-23.0, -22.0, place.y);
-  color += vec3(2.0, 0.25, 0.95) * edges;
-  float arrow = fract((place.y - side * 0.7) / 3.2 + time * 0.45);
-  float pulse = smoothstep(0.86, 0.9, arrow) * (1.0 - smoothstep(0.94, 0.98, arrow));
-  color += vec3(0.75, 0.3, 1.5) * pulse * isOnWay * (1.0 - smoothstep(1.3, 1.35, side)) * 0.75;
+  float isOnWay = (1.0 - smoothstep(2.0, 2.0 + fwidth(side), side)) * smoothstep(-23.4, -23.3, place.y);
+  color = mix(color, vec3(0.27, 0.27, 0.6), isOnWay);
+  plate = mix(plate, 1.0, isOnWay);
+  slope *= 1.0 - isOnWay;
+  gloss = mix(gloss, 0.08, isOnWay);
+  float speckles = readNoise(place * 46.0) * readNoise(place * 21.0 + 5.0);
+  color *= 1.0 + isOnWay * isNear * (speckles - 0.25) * 0.55;
+  float edges = drawLine(side - 1.78, 0.07);
+  float arrow = fract((place.y - side * 0.75) / 4.4);
+  float isArrow = drawLine(arrow - 0.5, 0.055) * (1.0 - step(0.95, side));
+  color = mix(color, vec3(1.0, 0.9, 0.76), clamp(edges + isArrow, 0.0, 1.0) * isOnWay * 0.92);
 
-  // The stage
+  // The stage is an island of its own.
   float fromStage = length(place - stage.xy);
-  float isOnStage = 1.0 - smoothstep(stage.z - 0.1, stage.z, fromStage);
-  float turn = atan(place.x - stage.x, place.y - stage.y);
-  float waves = pow(0.5 + 0.5 * cos(fromStage * 5.0 - time * 1.6), 12.0);
-  float ticks = step(0.5, fract(turn * 9.549 + time * 0.05)) * drawLine(fromStage - stage.z * 0.82, 0.09);
-  color = mix(color, vec3(0.02, 0.07, 0.17) + vec3(0.06, 0.42, 0.55) * waves * 0.7, isOnStage);
-  color += vec3(0.15, 0.95, 1.15) * ticks * isOnStage;
+  float isOnStage = 1.0 - smoothstep(stage.z, stage.z + fwidth(fromStage), fromStage);
+  vec3 stageColor = mix(vec3(0.2, 0.24, 0.52), vec3(0.26, 0.34, 0.66), step(0.5, fract(fromStage * 0.8)));
+  color = mix(color, stageColor, isOnStage);
+  plate = mix(plate, 1.0, isOnStage);
+  slope *= 1.0 - isOnStage;
+  color = mix(color, vec3(0.45, 0.85, 1.0), isOnStage * drawLine(fromStage - stage.z * 0.9, 0.06) * 0.8);
 
-  // The light of the monitor falls on the floor in front of it.
-  vec2 fromMonitor = (place - vec2(0.0, -27.0)) * vec2(0.07, 0.085);
-  color += monitorLight * 0.34 * exp(-dot(fromMonitor, fromMonitor) * 2.2);
+  // Worn a little, and darker where it meets something
+  float wear = readNoise(place * 0.9) * 0.6 + readNoise(place * 3.7) * 0.4;
+  color *= 0.9 + 0.2 * wear;
+  color *= mix(0.42, 1.0, plate);
+  gloss *= 0.6 + 0.8 * wear;
 
-  float slope = 1.0 - max(0.0, toEye.y);
-  color += readReflection(toEye) * (0.24 + 0.6 * slope * slope * slope);
+  vec3 normal = normalize(vec3(slope.x * 0.55, 1.0, slope.y * 0.55));
+  float sunlight = findSunlight(worldPlace, normal);
+  vec3 lit = lightSurface(toLight(color), normal, toEye, worldPlace, gloss, sunlight);
+  vec2 fromMonitor = (place - vec2(0.0, -28.0)) * vec2(0.075, 0.095);
+  lit += toLight(color) * monitorLight * 1.1 * exp(-dot(fromMonitor, fromMonitor) * 2.4);
 
   float fromMarker = length(place - marker.xy);
-  float markerSize = 0.42 + 0.07 * sin(time * 6.0);
-  color += marker.z * vec3(2.2, 1.7, 0.4)
-    * (drawLine(fromMarker - markerSize, 0.04) + 0.7 * (1.0 - smoothstep(0.08, 0.12, fromMarker)));
-  pixel = vec4(addHaze(color, distance), 1.0);
+  float markerSize = 0.42 + 0.06 * sin(time * 7.0);
+  lit = mix(lit, vec3(1.0, 0.92, 0.7) * 1.05, marker.z
+    * clamp(drawLine(fromMarker - markerSize, 0.045) + (1.0 - smoothstep(0.09, 0.12, fromMarker)), 0.0, 1.0));
+  pixel = vec4(addHaze(lit, distance), 1.0);
 }`,
 };
 
-/** Light on the floor, for example under a robot. Black is a shadow. */
+/** Something round on the floor: darkness below somebody, or light. */
 export const glowProgram = {
   vertex: `#version 300 es
 layout(location = 0) in vec2 corner;
@@ -330,70 +362,31 @@ void main() {
 }`,
 };
 
-/** The light of a lamp, visible in the air. */
-export const beamProgram = {
+/** Smoke and sparks. Colors are already multiplied with their opacity. */
+export const particleProgram = {
   vertex: `#version 300 es
-layout(location = 0) in vec2 corner;
+layout(location = 0) in vec4 placeAndSize;
+layout(location = 1) in vec4 color;
 uniform mat4 camera;
-uniform mat4 placement;
-uniform vec3 eye;
-/** Its length, and its radius at the lamp and at the end. */
-uniform vec3 size;
-out float along;
-out float facing;
-out float height;
-void main() {
-  float turn = corner.x * 6.2831853;
-  along = corner.y;
-  vec3 outwards = vec3(sin(turn), 0.0, cos(turn));
-  float radius = mix(size.y, size.z, along);
-  vec4 place = placement * vec4(outwards * radius - vec3(0.0, along * size.x, 0.0), 1.0);
-  facing = abs(dot(normalize(mat3(placement) * outwards), normalize(eye - place.xyz)));
-  height = place.y;
-  gl_Position = camera * place;
-}`,
-  fragment: `#version 300 es
-precision highp float;
-in float along;
-in float facing;
-in float height;
-uniform vec3 color;
-out vec4 pixel;
-void main() {
-  float strength = pow(facing, 2.5) * pow(1.0 - along, 1.4) * smoothstep(0.0, 0.05, along)
-    * smoothstep(0.0, 1.5, height);
-  pixel = vec4(color * strength, 1.0);
-}`,
-};
-
-/** Small lights that drift through the hall. */
-export const sparkProgram = {
-  vertex: `#version 300 es
-layout(location = 0) in vec3 seed;
-uniform mat4 camera;
-uniform float time;
 uniform float pixelSize;
-out vec3 color;
+out vec4 particleColor;
 void main() {
-  vec3 place = vec3(
-    (seed.x - 0.5) * 44.0 + sin(time * 0.3 + seed.y * 40.0) * 0.8,
-    fract(seed.y + time * (0.006 + 0.012 * seed.z)) * 15.0,
-    -13.0 + (seed.z - 0.5) * 44.0 + cos(time * 0.25 + seed.x * 40.0) * 0.8
-  );
-  gl_Position = camera * vec4(place, 1.0);
-  float size = 0.035 + 0.05 * fract(seed.x * 17.0);
-  gl_PointSize = clamp(size * pixelSize / gl_Position.w, 1.0, 24.0);
-  float pulse = 0.5 + 0.5 * sin(time * 1.3 + seed.x * 60.0);
-  color = mix(vec3(1.3, 0.4, 1.1), vec3(0.4, 1.1, 1.4), step(0.5, seed.z)) * pulse
-    * smoothstep(0.0, 1.0, place.y) * smoothstep(1.0, 4.0, gl_Position.w);
+  gl_Position = camera * vec4(placeAndSize.xyz, 1.0);
+  gl_PointSize = clamp(placeAndSize.w * pixelSize / gl_Position.w, 1.0, 220.0);
+  particleColor = color;
 }`,
   fragment: `#version 300 es
 precision highp float;
-in vec3 color;
+in vec4 particleColor;
 out vec4 pixel;
 void main() {
-  float strength = max(0.0, 1.0 - 2.0 * length(gl_PointCoord - 0.5));
-  pixel = vec4(color * strength * strength, 1.0);
+  vec2 offset = gl_PointCoord * 2.0 - 1.0;
+  float radius = dot(offset, offset);
+  if (radius > 1.0) discard;
+  // Round like a ball of cotton, with the sun from above
+  float shade = 0.82 - 0.2 * offset.y - 0.12 * offset.x;
+  float shape = smoothstep(1.0, 0.55, radius);
+  pixel = vec4(particleColor.rgb * shade, particleColor.a) * shape;
 }`,
 };
 
@@ -403,32 +396,42 @@ layout(location = 0) in vec3 corner;
 layout(location = 1) in vec2 share;
 uniform mat4 camera;
 out vec2 imagePlace;
+out vec3 worldPlace;
 void main() {
   imagePlace = share;
+  worldPlace = corner;
   gl_Position = camera * vec4(corner, 1.0);
 }`,
   fragment: `#version 300 es
 precision highp float;
 in vec2 imagePlace;
+in vec3 worldPlace;
+uniform vec3 eye;
 uniform sampler2D previousImage;
 uniform sampler2D image;
 uniform float progress;
-uniform float time;
 out vec4 pixel;
+${surroundings}
 void main() {
-  // The new picture comes in from the left behind a line of light.
-  float front = progress * 1.3 - 0.15;
-  float isNew = 1.0 - smoothstep(front - 0.06, front, imagePlace.x);
-  vec3 color = mix(texture(previousImage, imagePlace).rgb, texture(image, imagePlace).rgb, isNew);
-  float edge = exp(-abs(imagePlace.x - front) * 60.0) * step(progress, 0.999);
-  color = color * 1.12 + vec3(0.6, 0.8, 1.6) * edge;
-  color *= 0.97 + 0.03 * sin(imagePlace.y * 900.0);
-  color += color * 0.1 * smoothstep(0.02, 0.0, abs(fract(imagePlace.y + time * 0.06) - 0.5));
+  // The new picture pushes the old one aside.
+  float moved = progress * progress * (3.0 - 2.0 * progress);
+  float isNew = step(1.0 - moved, imagePlace.x);
+  vec3 color = isNew > 0.5
+    ? texture(image, vec2(imagePlace.x - 1.0 + moved, imagePlace.y)).rgb
+    : texture(previousImage, vec2(imagePlace.x + moved, imagePlace.y)).rgb;
+  color = toLight(color) * 1.12;
+  vec2 fromEdge = min(imagePlace, 1.0 - imagePlace) * vec2(20.0, 8.4);
+  color *= 0.45 + 0.55 * smoothstep(0.0, 0.3, min(fromEdge.x, fromEdge.y));
+  // The glass in front of it
+  vec3 normal = normalize(vec3(-worldPlace.x * 0.038, 0.0, 1.0));
+  vec3 toEye = normalize(eye - worldPlace);
+  float edge = pow(1.0 - max(0.0, dot(normal, toEye)), 5.0);
+  color += mirrorSurroundings(reflect(-toEye, normal)) * (0.025 + 0.4 * edge);
   pixel = vec4(color, 1.0);
 }`,
 };
 
-/** What can be seen in a portal: the game, or nothing but light. */
+/** What can be seen in a portal: the game, or only slow swirls. */
 export const portalProgram = {
   vertex: `#version 300 es
 layout(location = 0) in vec2 corner;
@@ -449,20 +452,22 @@ uniform float isOpen;
 uniform float isNear;
 uniform float time;
 out vec4 pixel;
+${surroundings}
 void main() {
   float radius = length(offset);
   if (radius > 1.0) discard;
   float turn = atan(offset.y, offset.x);
-  float swirl = sin(turn * 3.0 + radius * 9.0 - time * 1.8) * 0.5 + 0.5;
-  float second = sin(turn * 5.0 - radius * 14.0 + time * 1.1) * 0.5 + 0.5;
-  float rim = smoothstep(0.55, 1.0, radius);
-  vec3 idle = mix(vec3(0.05, 0.02, 0.16), vec3(0.24, 0.09, 0.6), swirl * 0.6 + second * 0.3)
-    * (0.35 + 0.8 * rim);
-  vec2 wobble = 0.02 * rim * vec2(sin(turn * 6.0 + time * 2.0), cos(turn * 5.0 - time * 2.0));
-  vec3 game = texture(image, vec2(0.5 + offset.x * 0.5, 0.5 - offset.y * 0.5) + wobble).rgb;
-  vec3 open = game * (1.0 + 0.25 * isNear)
-    + rim * rim * mix(vec3(0.2, 1.1, 1.4), vec3(1.4, 0.4, 1.4), swirl) * (0.8 + 0.6 * isNear);
-  pixel = vec4(mix(idle, open, isOpen), 1.0);
+  float swirl = sin(turn * 3.0 + radius * 7.0 - time * 1.1) * 0.5 + 0.5;
+  float second = sin(turn * 2.0 - radius * 11.0 + time * 0.7) * 0.5 + 0.5;
+  vec3 idle = mix(vec3(0.05, 0.05, 0.2), vec3(0.2, 0.16, 0.5), swirl * 0.55 + second * 0.35);
+  float rim = smoothstep(0.62, 1.0, radius);
+  vec2 wobble = 0.03 * rim * vec2(sin(turn * 6.0 + time * 1.6), cos(turn * 5.0 - time * 1.6));
+  vec3 game = toLight(texture(image, vec2(0.5 + offset.x * 0.5, 0.5 - offset.y * 0.5) + wobble).rgb);
+  vec3 open = game * (1.0 + 0.2 * isNear)
+    + rim * mix(vec3(0.3, 0.6, 1.0), vec3(1.0, 0.7, 0.9), swirl) * (0.45 + 0.3 * isNear);
+  // Deeper than the ring around it
+  float depth = 1.0 - 0.55 * smoothstep(0.86, 1.0, radius) * step(offset.y * 0.7 - offset.x * 0.5, 0.95);
+  pixel = vec4(mix(idle, open, isOpen) * depth, 1.0);
 }`,
 };
 
@@ -473,6 +478,48 @@ void main() {
   place = corner;
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
+
+/**
+ * How much of the sky every place sees. It is darker in corners and where
+ * things touch, which is what makes them look solid.
+ */
+export const occlusionProgram = {
+  vertex: fullPicture,
+  fragment: `#version 300 es
+precision highp float;
+in vec2 place;
+uniform highp sampler2D depths;
+/** From the middle to the edge of the picture, one meter ahead */
+uniform vec2 halfSize;
+uniform vec2 shift;
+uniform vec2 range;
+out vec4 pixel;
+${surroundings}
+vec3 findPlace(vec2 where) {
+  float depth = texture(depths, where).r * 2.0 - 1.0;
+  float distance = 2.0 * range.x * range.y / (range.y + range.x - depth * (range.y - range.x));
+  return vec3((where * 2.0 - 1.0 - shift) * halfSize, 1.0) * distance;
+}
+void main() {
+  vec3 own = findPlace(place);
+  if (own.z > 70.0) { pixel = vec4(1.0); return; }
+  vec3 normal = normalize(cross(dFdy(own), dFdx(own)));
+  if (normal.z > 0.0) normal = -normal;
+  float turn = 6.2831853 * random(gl_FragCoord.xy);
+  float reach = 0.85;
+  vec2 onPicture = reach / (own.z * halfSize) * 0.5;
+  float sum = 0.0;
+  for (int index = 0; index < 14; index++) {
+    float angle = turn + float(index) * 2.4;
+    float radius = (float(index) + 0.6) / 14.0;
+    vec3 way = findPlace(place + onPicture * radius * vec2(cos(angle), sin(angle))) - own;
+    float squared = dot(way, way);
+    sum += max(0.0, dot(way, normal) - 0.012 * own.z * 0.3 - 0.01) / (squared + 0.02)
+      * smoothstep(reach * reach * 2.0, 0.0, squared);
+  }
+  pixel = vec4(vec3(clamp(1.0 - sum * 0.105, 0.0, 1.0)), 1.0);
+}`,
+};
 
 /** Makes a picture half as large, the first time only of what shines. */
 export const shrinkProgram = {
@@ -490,7 +537,7 @@ void main() {
   sum += texture(image, place + texel * vec2(-1.0, 1.0)).rgb;
   sum += texture(image, place + texel * vec2(1.0, -1.0)).rgb;
   sum += texture(image, place + texel * vec2(-1.0, -1.0)).rgb;
-  vec3 color = min(sum / 8.0, vec3(4.0));
+  vec3 color = min(sum / 8.0, vec3(3.0));
   float brightness = max(color.r, max(color.g, color.b));
   color *= threshold > 0.0 ? max(0.0, brightness - threshold) / max(brightness, 0.001) : 1.0;
   pixel = vec4(color, 1.0);
@@ -514,11 +561,11 @@ void main() {
       sum += texture(image, place + texel * vec2(float(x), float(y))).rgb * (x == 0 || y == 0 ? 2.0 : 1.0);
     }
   }
-  pixel = vec4(sum / 16.0 * 0.85, 1.0);
+  pixel = vec4(sum / 16.0 * 0.8, 1.0);
 }`,
 };
 
-/** Puts the glow on top and brings everything back to what a screen can show. */
+/** Puts everything together and turns light into the colors of a screen. */
 export const finishProgram = {
   vertex: fullPicture,
   fragment: `#version 300 es
@@ -526,15 +573,34 @@ precision highp float;
 in vec2 place;
 uniform sampler2D image;
 uniform sampler2D glow;
+uniform sampler2D occlusion;
+uniform float hasOcclusion;
 out vec4 pixel;
 void main() {
-  vec3 color = texture(image, place).rgb + texture(glow, place).rgb * 0.62;
+  vec3 color = texture(image, place).rgb;
+  if (hasOcclusion > 0.5) {
+    // Blurred over the pattern of 4 by 4 pixels
+    vec2 texel = 1.0 / vec2(textureSize(occlusion, 0));
+    float open = 0.0;
+    for (int x = 0; x < 4; x++) {
+      for (int y = 0; y < 4; y++) {
+        open += texture(occlusion, place + (vec2(float(x), float(y)) - 1.5) * texel).r;
+      }
+    }
+    // What shines is not dark in corners.
+    float brightness = max(color.r, max(color.g, color.b));
+    // Never gray: some light always bounces back from the surface itself.
+    vec3 shade = mix(vec3(0.16, 0.1, 0.22), vec3(1.0), open / 16.0);
+    color *= mix(shade, vec3(1.0), smoothstep(0.85, 1.5, brightness));
+  }
+  color += texture(glow, place).rgb * 0.16;
   vec2 fromMiddle = place - 0.5;
-  color *= 1.0 - 0.55 * dot(fromMiddle, fromMiddle);
-  color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.08);
-  // Bright colors get closer to white instead of being cut off.
-  vec3 bright = max(color - 0.72, 0.0);
-  color = min(color, 0.72) + 0.28 * (1.0 - exp(-bright / 0.28));
+  color *= 1.0 - 0.32 * dot(fromMiddle, fromMiddle);
+  // Bright light gets closer to white, like on film.
+  color *= 0.94;
+  color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
+  color = pow(color, vec3(1.0 / 2.2));
+  color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.18);
   // Hides the steps between dark colors.
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   pixel = vec4(color + (grain - 0.5) / 160.0, 1.0);

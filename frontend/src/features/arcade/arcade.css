@@ -83,6 +83,7 @@
 .arcade-head,
 .arcade-notes,
 .arcade-lists,
+.arcade-actions,
 .arcade-spot {
   pointer-events: none;
 }
@@ -90,6 +91,7 @@
 .arcade-links > *,
 .arcade-note,
 .arcade-lists > *,
+.arcade-actions > *,
 .arcade-spot > * {
   pointer-events: auto;
 }
@@ -259,6 +261,65 @@
   flex-wrap: wrap;
 }
 
+.arcade-actions {
+  position: absolute;
+  right: var(--page-edge);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.arcade-actions:has(~ .arcade-spot > *) {
+  display: none;
+}
+
+.arcade-action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--veil);
+  clip-path: none;
+  color: var(--color-text);
+}
+
+.arcade-action:hover {
+  background: var(--violet-dark);
+}
+
+.arcade-action:active {
+  scale: 0.9;
+}
+
+.arcade-action[data-gesture="JUMP"] {
+  width: 4rem;
+  min-height: 4rem;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.arcade-action[data-gesture="JUMP"] .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.arcade-action kbd {
+  position: absolute;
+  right: -0.15rem;
+  bottom: -0.15rem;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  border-radius: 0.3rem;
+  background: var(--ink);
+  color: var(--color-text);
+  font: 600 0.75rem/1.2rem var(--font);
+}
+
 /* The camera leaves room for it, see panelWidth in ArcadeWorld.ts. */
 .arcade-spot {
   position: absolute;
@@ -381,6 +442,7 @@
 
 /* A phone has no keys. */
 @media (hover: none) {
+  .arcade-action kbd,
   .arcade-keys {
     display: none;
   }
@@ -433,6 +495,17 @@
 
   .arcade-lists {
     gap: var(--space-1);
+  }
+
+  /* Above each other, where the thumb is. */
+  .arcade-actions {
+    bottom: calc(2 * var(--space-4) + 2.75rem);
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .arcade-notes {
+    max-width: calc(100% - 2 * var(--page-edge) - 4.75rem);
   }
 
   .arcade-lists summary,
