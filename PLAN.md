@@ -502,6 +502,12 @@ From the first feedback of players on the new design.
 - [x] Sessions that are running during the update keep their address.
 - [ ] A browser does not ask again in the next session on the server.
 
+### 9.16 The game in the lobby (S), after 9.10
+
+- [x] The head of the lobby shows the preview image of the game, and changes it together with the game. It is not higher than before.
+- [x] Name, number of players and buttons stay readable on any image, also with a long name and on a phone.
+- [x] Without an image, only the color of the game is there.
+
 ## Progress
 
 | Phase    | Status                                                                                                                                                                                                                                                                                                                            |

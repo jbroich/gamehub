@@ -83,6 +83,19 @@ describe("what everyone sees", () => {
     expect(screen.getByText("2 of 8")).toBeInTheDocument();
   });
 
+  test("the preview image of the game, also after another one was chosen", async () => {
+    const { game } = createLobbyDetails();
+    const { lobbySocket } = await openLobby({
+      game: { ...game, hasImage: true },
+    });
+    const getImage = () => document.querySelector(".arena-cover img");
+    expect(getImage()?.getAttribute("src")).toContain("/games/quiz/image");
+    await lobbySocket.send({
+      game: { ...game, slug: "chess", name: "Chess", hasImage: true },
+    });
+    expect(getImage()?.getAttribute("src")).toContain("/games/chess/image");
+  });
+
   test.each<[string, Partial<LobbyDetails>]>([
     ["Not everyone is ready yet.", {}],
     ["At least 1 more player is needed.", { members: [mia] }],

@@ -70,6 +70,45 @@
   font-size: 0.9rem;
 }
 
+.arena-head {
+  isolation: isolate;
+}
+
+/* The game, from behind the button to invite up to the edge of the window. It
+   only takes the room next to the text, which stays readable on any image. */
+.arena-cover {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  justify-content: flex-end;
+  margin: calc(-1 * var(--head-padding)) calc(-1 * var(--page-edge));
+  margin-left: 0;
+  padding-right: var(--page-edge);
+}
+
+.arena-cover button {
+  flex: none;
+}
+
+.arena-cover .game-image {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  /* Any wider, and too little of its height would be left. */
+  width: min(100%, 52rem);
+  height: 100%;
+  aspect-ratio: auto;
+  object-position: 50% 35%;
+  mask-image: linear-gradient(100deg, transparent, #000000d9 55%);
+}
+
+/* Only the color of the game. Its name is right next to it. */
+.arena-cover .placeholder span {
+  display: none;
+}
+
 /* Lanes */
 
 .starting-grid {
@@ -604,6 +643,30 @@
   .lane-tool {
     background: none;
     filter: drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 3px var(--ink));
+  }
+
+  /* Next to the text, the button would hide all of the image. So the image is
+     behind both, and the text brings its own dark ground. */
+  .arena-cover .game-image {
+    width: 100vw;
+    mask-image: none;
+  }
+
+  .arena-game {
+    position: relative;
+  }
+
+  .arena-game::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--head-padding)) -3rem calc(-1 * var(--head-padding))
+      calc(-1 * var(--page-edge));
+    background: linear-gradient(
+      90deg,
+      var(--cover-shade) calc(100% - 3rem),
+      transparent
+    );
   }
 
   .arena-facts {
