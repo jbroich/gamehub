@@ -181,3 +181,54 @@ export function shorten([x, y, z]: Vector): Vector {
   const length = Math.hypot(x, y, z) || 1;
   return [x / length, y / length, z / length];
 }
+
+/** The six sides of what a camera sees, with four numbers each. */
+export function createFrustum(camera: Matrix): Float32Array {
+  const sides = new Float32Array(24);
+  const read = (row: number, column: number) => camera[column * 4 + row] ?? 0;
+  for (let side = 0; side < 6; side++) {
+    const row = side >> 1;
+    const sign = side % 2 === 0 ? 1 : -1;
+    const numbers = [0, 1, 2, 3].map(
+      (column) => read(3, column) + sign * read(row, column),
+    );
+    const length = Math.hypot(...numbers.slice(0, 3)) || 1;
+    sides.set(
+      numbers.map((number) => number / length),
+      side * 4,
+    );
+  }
+  return sides;
+}
+
+/** Where a point of a model is in the arcade */
+export function findPlace(placement: Matrix, [x, y, z]: Vector): Vector {
+  const read = (index: number) => placement[index] ?? 0;
+  const placeAlong = (row: number) =>
+    read(row) * x + read(4 + row) * y + read(8 + row) * z + read(12 + row);
+  return [placeAlong(0), placeAlong(1), placeAlong(2)];
+}
+
+/** Whether a ball around something can be seen at all. */
+export function isInFrustum(
+  frustum: Float32Array,
+  placement: Matrix,
+  { middle, radius }: { middle: Vector; radius: number },
+): boolean {
+  const read = (index: number) => placement[index] ?? 0;
+  const place = findPlace(placement, middle);
+  const size = Math.max(
+    Math.hypot(read(0), read(1), read(2)),
+    Math.hypot(read(4), read(5), read(6)),
+    Math.hypot(read(8), read(9), read(10)),
+  );
+  for (let side = 0; side < 6; side++) {
+    const distance =
+      (frustum[side * 4] ?? 0) * place[0] +
+      (frustum[side * 4 + 1] ?? 0) * place[1] +
+      (frustum[side * 4 + 2] ?? 0) * place[2] +
+      (frustum[side * 4 + 3] ?? 0);
+    if (distance < -radius * size) return false;
+  }
+  return true;
+}

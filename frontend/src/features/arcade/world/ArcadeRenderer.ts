@@ -1,12 +1,16 @@
-import type { RobotModel } from "../../catalog/robot/shapes";
+import type { HallModel } from "./Construction";
+import { Graphics, type Program } from "./Graphics";
 import { floor, placeOnMonitor, stage, type FloorPlace } from "./hall";
-import { createParallelView, type Matrix, type Vector } from "./matrix";
 import {
-  createMesh,
-  numbersPerCorner,
-  portalMiddle,
-  portalRadius,
-} from "./meshes";
+  createFrustum,
+  createParallelView,
+  findPlace,
+  isInFrustum,
+  type Matrix,
+  type Vector,
+} from "./matrix";
+import { cornerSizes, createMesh } from "./mesh";
+import { portalMiddle, portalRadius } from "./portalGate";
 import {
   finishProgram,
   floorProgram,
@@ -18,21 +22,24 @@ import {
   portalProgram,
   shadowProgram,
   shrinkProgram,
-  skyProgram,
   solidProgram,
-  towardsSun,
 } from "./shaders";
+import { SkyPainter } from "./SkyPainter";
+import { towardsSun } from "./surroundings";
 import { numbersPerParticle } from "./Particles";
 
 /** A model that is stored on the graphics card. */
 export interface StoredModel {
   corners: WebGLVertexArrayObject;
   cornerCount: number;
+  /** A ball around all of it, which tells whether it is in the picture */
+  middle: Vector;
+  radius: number;
 }
 
-interface Program {
-  program: WebGLProgram;
-  find: (name: string) => WebGLUniformLocation | null;
+interface Shadows {
+  frame: WebGLFramebuffer;
+  texture: WebGLTexture;
 }
 
 /** Something to paint on, whose picture can be used afterwards. */
@@ -74,6 +81,9 @@ export interface CameraView {
 export interface Scene {
   view: CameraView;
   seconds: number;
+  /** Always the same list, because its shadows are painted only once */
+  hall: readonly PlacedModel[];
+  /** What moves */
   models: PlacedModel[];
   /** Too far away for a shadow */
   distantModels: PlacedModel[];
@@ -139,7 +149,7 @@ export const qualities = [
 export type Quality = (typeof qualities)[number];
 
 /** How far the camera can see, in meters. */
-export const visibleRange = { near: 0.3, far: 260 } as const;
+export const visibleRange = { near: 0.3, far: 1000 } as const;
 /** What the sun shines on: the whole floor with everything around it. */
 const sunView = createParallelView([floor.x, 3, floor.z], towardsSun, 33);
 const monitorColumns = 48;
@@ -167,9 +177,8 @@ export function createRenderer(
  * Paints the arcade with WebGL, because `paintRobot` is only fast enough for a
  * single robot. Without a library, see docs/adr/039.
  */
-export class ArcadeRenderer {
+export class ArcadeRenderer extends Graphics {
   private readonly solid: Program;
-  private readonly sky: Program;
   private readonly floor: Program;
   private readonly glow: Program;
   private readonly particle: Program;
@@ -181,12 +190,13 @@ export class ArcadeRenderer {
   private readonly grow: Program;
   private readonly finish: Program;
 
-  /** A square from 0 to 1, which every program moves to its place. */
-  private readonly square: WebGLVertexArrayObject;
   private readonly particles: WebGLVertexArrayObject;
   private readonly particleBuffer: WebGLBuffer;
   private readonly monitorCorners: WebGLVertexArrayObject;
   private readonly emptyImage: WebGLTexture;
+  private readonly sky: SkyPainter;
+  /** What the program that paints right now can see */
+  private frustum: Float32Array = createFrustum(sunView);
 
   /** Whether colors can be brighter than white. All newer devices can do it. */
   private readonly hasBrightColors: boolean;
@@ -196,16 +206,18 @@ export class ArcadeRenderer {
   /** With several samples for each pixel, so that edges are smooth. */
   private smoothFrame: WebGLFramebuffer | undefined;
   private picture: Target | undefined;
-  private shadows:
-    { frame: WebGLFramebuffer; texture: WebGLTexture } | undefined;
+  private shadows: Shadows | undefined;
+  /** Only of the hall, which never moves */
+  private hallShadows: Shadows | undefined;
+  private hasHallShadows = false;
   private depths: WebGLTexture | undefined;
   private occlusionPicture: Target | undefined;
   private glows: Target[] = [];
   private disposals: (() => void)[] = [];
 
-  constructor(private readonly context: WebGL2RenderingContext) {
+  constructor(context: WebGL2RenderingContext) {
+    super(context);
     this.solid = this.createProgram(solidProgram);
-    this.sky = this.createProgram(skyProgram);
     this.floor = this.createProgram(floorProgram);
     this.glow = this.createProgram(glowProgram);
     this.particle = this.createProgram(particleProgram);
@@ -216,10 +228,6 @@ export class ArcadeRenderer {
     this.shrink = this.createProgram(shrinkProgram);
     this.grow = this.createProgram(growProgram);
     this.finish = this.createProgram(finishProgram);
-    this.square = this.storeNumbers(
-      new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
-      [2],
-    );
     this.particleBuffer = context.createBuffer();
     this.particles = this.describeNumbers(this.particleBuffer, [4, 4]);
     this.monitorCorners = this.storeNumbers(createMonitorCorners(), [3, 2]);
@@ -227,148 +235,22 @@ export class ArcadeRenderer {
       context.getExtension("EXT_color_buffer_float") !== null ||
       context.getExtension("EXT_color_buffer_half_float") !== null;
     this.emptyImage = this.storeImage(document.createElement("canvas"));
+    this.sky = new SkyPainter(this, this.hasBrightColors);
   }
 
-  private createProgram(source: { vertex: string; fragment: string }): Program {
-    const { context } = this;
-    const program = context.createProgram();
-    for (const [type, code] of [
-      [context.VERTEX_SHADER, source.vertex],
-      [context.FRAGMENT_SHADER, source.fragment],
-    ] as const) {
-      const shader = context.createShader(type);
-      if (!shader) throw new Error("The graphics card is not available");
-      context.shaderSource(shader, code);
-      context.compileShader(shader);
-      context.attachShader(program, shader);
-      if (!context.getShaderParameter(shader, context.COMPILE_STATUS)) {
-        throw new Error(context.getShaderInfoLog(shader) ?? "Invalid shader");
-      }
-    }
-    context.linkProgram(program);
-    if (!context.getProgramParameter(program, context.LINK_STATUS)) {
-      throw new Error(context.getProgramInfoLog(program) ?? "Invalid program");
-    }
-    const locations = new Map<string, WebGLUniformLocation | null>();
+  storeModel(model: HallModel): StoredModel {
+    const { corners, order, middle, radius } = createMesh(model);
     return {
-      program,
-      find(name) {
-        if (!locations.has(name)) {
-          locations.set(name, context.getUniformLocation(program, name));
-        }
-        return locations.get(name) ?? null;
-      },
-    };
-  }
-
-  /** @param sizes how many numbers every input of the program gets */
-  private storeNumbers(
-    numbers: Float32Array<ArrayBuffer>,
-    sizes: readonly number[],
-    order?: Uint32Array<ArrayBuffer>,
-  ): WebGLVertexArrayObject {
-    const { context } = this;
-    const buffer = context.createBuffer();
-    context.bindBuffer(context.ARRAY_BUFFER, buffer);
-    context.bufferData(context.ARRAY_BUFFER, numbers, context.STATIC_DRAW);
-    const corners = this.describeNumbers(buffer, sizes);
-    if (order) {
-      context.bindVertexArray(corners);
-      context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, context.createBuffer());
-      context.bufferData(
-        context.ELEMENT_ARRAY_BUFFER,
-        order,
-        context.STATIC_DRAW,
-      );
-      context.bindVertexArray(null);
-    }
-    return corners;
-  }
-
-  private describeNumbers(
-    buffer: WebGLBuffer,
-    sizes: readonly number[],
-  ): WebGLVertexArrayObject {
-    const { context } = this;
-    const corners = context.createVertexArray();
-    context.bindVertexArray(corners);
-    context.bindBuffer(context.ARRAY_BUFFER, buffer);
-    const stride = sizes.reduce((sum, size) => sum + size, 0) * 4;
-    let offset = 0;
-    sizes.forEach((size, location) => {
-      context.enableVertexAttribArray(location);
-      context.vertexAttribPointer(
-        location,
-        size,
-        context.FLOAT,
-        false,
-        stride,
-        offset,
-      );
-      offset += size * 4;
-    });
-    context.bindVertexArray(null);
-    return corners;
-  }
-
-  storeModel(model: RobotModel): StoredModel {
-    const { corners, order } = createMesh(model);
-    // Position, normal, color, then gloss and glow
-    const sizes = [3, 3, 3, 2];
-    console.assert(sizes.reduce((a, b) => a + b) === numbersPerCorner);
-    return {
-      corners: this.storeNumbers(corners, sizes, order),
+      corners: this.storeNumbers(corners, cornerSizes, order),
       cornerCount: order.length,
+      middle,
+      radius,
     };
   }
 
-  storeImage(image: HTMLCanvasElement): WebGLTexture {
-    const texture = this.context.createTexture();
-    this.replaceImage(texture, image);
-    return texture;
-  }
-
-  replaceImage(texture: WebGLTexture, image: HTMLCanvasElement) {
-    const { context } = this;
-    context.bindTexture(context.TEXTURE_2D, texture);
-    context.texImage2D(
-      context.TEXTURE_2D,
-      0,
-      context.RGBA,
-      context.RGBA,
-      context.UNSIGNED_BYTE,
-      image,
-    );
-    context.generateMipmap(context.TEXTURE_2D);
-    context.texParameteri(
-      context.TEXTURE_2D,
-      context.TEXTURE_MIN_FILTER,
-      context.LINEAR_MIPMAP_LINEAR,
-    );
-    this.keepInsideImage();
-    const sharpness = context.getExtension("EXT_texture_filter_anisotropic");
-    if (sharpness) {
-      context.texParameterf(
-        context.TEXTURE_2D,
-        sharpness.TEXTURE_MAX_ANISOTROPY_EXT,
-        4,
-      );
-    }
-  }
-
-  removeImage(texture: WebGLTexture) {
-    this.context.deleteTexture(texture);
-  }
-
-  private keepInsideImage() {
-    const { context } = this;
-    for (const direction of [context.TEXTURE_WRAP_S, context.TEXTURE_WRAP_T]) {
-      context.texParameteri(
-        context.TEXTURE_2D,
-        direction,
-        context.CLAMP_TO_EDGE,
-      );
-    }
+  /** @param feet where something stands in the clouds */
+  setCloudFeet(feet: readonly Vector[]) {
+    this.sky.setFeet(feet);
   }
 
   /** @param width in real pixels, like the height */
@@ -395,6 +277,8 @@ export class ArcadeRenderer {
       ? this.createTarget(Math.ceil(width / 2), Math.ceil(height / 2))
       : undefined;
     this.shadows = this.createShadows(quality.shadowSize);
+    this.hallShadows = this.createShadows(quality.shadowSize);
+    this.hasHallShadows = false;
     this.glows = [];
     for (let step = 1; step <= quality.glowSteps; step++) {
       this.glows.push(
@@ -477,7 +361,7 @@ export class ArcadeRenderer {
     return depths;
   }
 
-  private createShadows(size: number) {
+  private createShadows(size: number): Shadows {
     const { context } = this;
     const frame = context.createFramebuffer();
     context.bindFramebuffer(context.FRAMEBUFFER, frame);
@@ -592,13 +476,33 @@ export class ArcadeRenderer {
   }
 
   /** Once from the sun, to find out what it does not reach. */
-  private paintShadows({ models }: Scene) {
-    const { context, shadows, quality } = this;
-    if (!shadows) return;
-    this.startPainting(shadows.frame, quality.shadowSize, quality.shadowSize);
+  private paintShadows({ hall, models }: Scene) {
+    const { context, shadows, hallShadows, quality } = this;
+    if (!shadows || !hallShadows) return;
+    const size = quality.shadowSize;
     const { program, find } = this.shadow;
     context.useProgram(program);
     context.uniformMatrix4fv(find("camera"), false, sunView);
+    this.frustum = createFrustum(sunView);
+    if (!this.hasHallShadows) {
+      this.startPainting(hallShadows.frame, size, size);
+      for (const model of hall) this.drawModel(find, model);
+      this.hasHallShadows = true;
+    }
+    this.startPainting(shadows.frame, size, size);
+    context.bindFramebuffer(context.READ_FRAMEBUFFER, hallShadows.frame);
+    context.blitFramebuffer(
+      0,
+      0,
+      size,
+      size,
+      0,
+      0,
+      size,
+      size,
+      context.DEPTH_BUFFER_BIT,
+      context.NEAREST,
+    );
     for (const model of models) this.drawModel(find, model);
   }
 
@@ -638,6 +542,7 @@ export class ArcadeRenderer {
     context.uniformMatrix4fv(find("camera"), false, view.matrix);
     context.uniform3f(find("eye"), ...view.eye);
     context.uniform1f(find("time"), seconds);
+    this.frustum = createFrustum(view.matrix);
     return find;
   }
 
@@ -653,13 +558,25 @@ export class ArcadeRenderer {
 
   private paintHall(scene: Scene) {
     const { context } = this;
-    const { view, models, distantModels, portals, monitor, seconds } = scene;
+    const { view, hall, models, distantModels } = scene;
+    const { portals, monitor, seconds } = scene;
     let find = this.use(this.solid, view, seconds);
     context.uniform1f(find("ghostliness"), 0);
     context.uniform3f(find("monitorLight"), ...monitor.light);
     this.setShadows(find);
-    for (const model of models) this.drawModel(find, model);
+    // What is close hides the rest, which then costs almost nothing.
+    for (const model of sortByDistance(models, view.eye)) {
+      this.drawModel(find, model);
+    }
+    // Robots can wear hats that are open below. Everything else is closed, so
+    // that nobody can see the triangles that look away.
+    context.enable(context.CULL_FACE);
+    for (const model of sortByDistance(hall, view.eye)) {
+      this.drawModel(find, model);
+    }
     for (const model of distantModels) this.drawModel(find, model);
+
+    context.disable(context.CULL_FACE);
 
     find = this.use(this.monitor, view, seconds);
     context.uniform1f(find("progress"), monitor.progress);
@@ -681,12 +598,7 @@ export class ArcadeRenderer {
     this.paintFloor(scene);
 
     // Last, because most of it is behind something else.
-    find = this.use(this.sky, view, seconds);
-    context.uniform3f(find("forward"), ...view.forward);
-    context.uniform3f(find("right"), ...view.right);
-    context.uniform3f(find("up"), ...view.up);
-    context.uniform2f(find("shift"), ...view.shift);
-    this.drawSquare();
+    this.sky.paint(view, seconds);
   }
 
   private paintFloor({ view, seconds, monitor, marker }: Scene) {
@@ -826,19 +738,8 @@ export class ArcadeRenderer {
     this.drawSquare();
   }
 
-  private setImage(
-    location: WebGLUniformLocation | null,
-    texture: WebGLTexture,
-    unit: number,
-  ) {
-    const { context } = this;
-    context.activeTexture(context.TEXTURE0 + unit);
-    context.bindTexture(context.TEXTURE_2D, texture);
-    context.uniform1i(location, unit);
-    context.activeTexture(context.TEXTURE0);
-  }
-
   private drawModel(find: Program["find"], { model, placement }: PlacedModel) {
+    if (!isInFrustum(this.frustum, placement, model)) return;
     const { context } = this;
     context.uniformMatrix4fv(find("placement"), false, placement);
     context.bindVertexArray(model.corners);
@@ -849,12 +750,24 @@ export class ArcadeRenderer {
       0,
     );
   }
+}
 
-  private drawSquare() {
-    const { context } = this;
-    context.bindVertexArray(this.square);
-    context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
-  }
+/** The closest ones first */
+export function sortByDistance(
+  models: readonly PlacedModel[],
+  eye: Vector,
+): PlacedModel[] {
+  return models
+    .map((placedModel) => {
+      const [x, y, z] = findPlace(
+        placedModel.placement,
+        placedModel.model.middle,
+      );
+      const distance = Math.hypot(x - eye[0], y - eye[1], z - eye[2]);
+      return { placedModel, distance };
+    })
+    .sort((first, second) => first.distance - second.distance)
+    .map(({ placedModel }) => placedModel);
 }
 
 function createMonitorCorners(): Float32Array<ArrayBuffer> {
