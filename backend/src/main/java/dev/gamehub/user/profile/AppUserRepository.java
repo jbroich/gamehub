@@ -13,6 +13,9 @@ interface AppUserRepository extends Repository<AppUser, UUID> {
 
     List<AppUser> findByIdIn(Collection<UUID> ids);
 
+    @Query("select appUser from AppUser appUser where lower(appUser.displayName) = lower(:displayName)")
+    List<AppUser> findByDisplayName(String displayName);
+
     List<AppUser> findByKeycloakSubjectIn(Collection<String> keycloakSubjects);
 
     Optional<AppUser> findByKeycloakSubject(String keycloakSubject);

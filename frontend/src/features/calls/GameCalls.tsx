@@ -11,17 +11,23 @@ import { useAction } from "../../login/useAction";
 import { ErrorMessage } from "../../ui/states";
 import { LobbyEntryDialog } from "../lobby/LobbyEntryDialog";
 import { useLobbyEntry } from "../lobby/useLobbyEntry";
+import { usePlayerNews } from "../friends/PlayerNewsProvider";
 import { PlayerName, PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import { renewPush } from "./push";
 import { callTexts } from "./texts";
-import { useGameCalls } from "./useGameCalls";
 
-/** Above every page, as long as somebody waits for an answer. */
+const noCalls: GameCall[] = [];
+
+/**
+ * Above every page, as long as somebody waits for an answer. Nobody
+ * has to know about an interruption: without a connection, there is just
+ * nothing new.
+ */
 export function GameCalls() {
   const texts = useTexts(callTexts);
   const { login } = useLogin();
-  const calls = useGameCalls();
+  const calls = usePlayerNews().news?.calls ?? noCalls;
   const looks = useLooks(calls.map(({ callerUserId }) => callerUserId));
   const declining = useAction();
   const lobbyId = useRef("");

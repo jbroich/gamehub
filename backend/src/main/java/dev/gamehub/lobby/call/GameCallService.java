@@ -149,11 +149,6 @@ public class GameCallService {
                 .orElseThrow(LobbyProblems::createLobbyNotFound);
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    PlayerNews getNews(String keycloakSubject) {
-        return new PlayerNews(findCalls(userDirectory.getUserId(keycloakSubject)));
-    }
-
     /** Safe to repeat. */
     void declineCall(String keycloakSubject, UUID lobbyId) {
         var userId = userDirectory.getUserId(keycloakSubject);

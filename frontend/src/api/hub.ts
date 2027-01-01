@@ -31,6 +31,9 @@ export type SessionDetails = NonNullable<LobbyDetails["session"]>;
 export type PublicLobby = Schemas["PublicLobby"];
 export type PlayerNews = Schemas["PlayerNews"];
 export type GameCall = PlayerNews["calls"][number];
+export type FriendList = PlayerNews["friends"];
+export type Friend = FriendList["friends"][number];
+export type FoundPlayer = Schemas["FoundPlayer"];
 export type CallablePlayer = Schemas["CallablePlayer"];
 export type ArcadeDetails = Schemas["ArcadeDetails"];
 export type ArcadeWalk = Schemas["NewWalk"];
@@ -539,6 +542,20 @@ export async function callPlayer(
 
 export async function declineCall(csrf: Csrf, lobbyId: string): Promise<void> {
   await callHub("DELETE", `/me/calls/${lobbyId}`, csrf);
+}
+
+/** Everybody with exactly this name, except for the player themselves. */
+export const findPlayers = (displayName: string): Promise<FoundPlayer[]> =>
+  readFromHub(`/players?displayName=${encodeURIComponent(displayName)}`);
+
+/** Asks somebody, or agrees if they have asked already. */
+export async function addFriend(csrf: Csrf, userId: string): Promise<void> {
+  await callHub("PUT", `/me/friends/${userId}`, csrf);
+}
+
+/** Ends a friendship, takes back a request or declines one. */
+export async function removeFriend(csrf: Csrf, userId: string): Promise<void> {
+  await callHub("DELETE", `/me/friends/${userId}`, csrf);
 }
 
 export async function isShownAsOnline(): Promise<boolean> {

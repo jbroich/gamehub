@@ -10,6 +10,8 @@ import { useTexts } from "../../i18n/language";
 import { useAction } from "../../login/useAction";
 import { ErrorMessage } from "../../ui/states";
 import { usePolling } from "../../ui/usePolling";
+import { FriendMark } from "../friends/FriendMark";
+import { useFriends } from "../friends/PlayerNewsProvider";
 import { PlayerName, PlayerPicture } from "../shop/PlayerLook";
 import { useLooks } from "../shop/useLooks";
 import { callTexts } from "./texts";
@@ -27,6 +29,7 @@ export function CallablePlayers({
     useCallback(() => findCallablePlayers(lobbyId), [lobbyId]),
   );
   const looks = useLooks((players ?? []).map(({ userId }) => userId));
+  const { isFriend } = useFriends();
   const { isRunning, error, run } = useAction();
 
   async function call(userId: string) {
@@ -55,8 +58,13 @@ export function CallablePlayers({
   }
 
   if (!players) return null;
-  const onlinePlayers = players.filter(({ online }) => online);
-  const otherPlayers = players.filter(({ online }) => !online);
+  // Friends first, and otherwise in the order of the hub.
+  const sortedPlayers = players.toSorted(
+    (first, second) =>
+      Number(isFriend(second.userId)) - Number(isFriend(first.userId)),
+  );
+  const onlinePlayers = sortedPlayers.filter(({ online }) => online);
+  const otherPlayers = sortedPlayers.filter(({ online }) => !online);
   const uninvitedUserIds = onlinePlayers
     .filter(({ call: callStatus }) => !callStatus)
     .map(({ userId }) => userId);
@@ -66,6 +74,7 @@ export function CallablePlayers({
         <li key={userId}>
           <PlayerPicture look={looks[userId]} />
           <PlayerName name={displayName} look={looks[userId]} />
+          {isFriend(userId) && <FriendMark />}
           {callStatus ? (
             <span className="badge">{texts[callStatus]}</span>
           ) : (

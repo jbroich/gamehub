@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { HubError, type Language, type Profile } from "./api/hub";
 import { defineTexts, useLanguage, useTexts } from "./i18n/language";
 import { GameCalls } from "./features/calls/GameCalls";
+import { FriendsLink } from "./features/friends/FriendsLink";
 import { useOwnLook } from "./features/shop/OwnLookProvider";
 import { PlayerName, PlayerPicture } from "./features/shop/PlayerLook";
 import { useLogin } from "./login/LoginProvider";
@@ -23,6 +24,7 @@ const layoutTexts = defineTexts(
     developer: "Meine Spiele",
     admin: "Freigaben",
     people: "Leute",
+    friends: "Freunde",
     profile: "Mein Profil",
     account: "Mein Konto",
     achievements: "Erfolge",
@@ -39,6 +41,7 @@ const layoutTexts = defineTexts(
     developer: "My games",
     admin: "Approvals",
     people: "People",
+    friends: "Friends",
     profile: "My profile",
     account: "My account",
     achievements: "Achievements",
@@ -99,6 +102,7 @@ function AccountMenu({ profile }: { profile: Profile }) {
 
   const links: { to: string; icon: IconName; label: string }[] = [
     { to: "/profile", icon: "person", label: texts.profile },
+    { to: "/friends", icon: "people", label: texts.friends },
   ];
   if (profile.roles.includes("DEVELOPER")) {
     links.push({ to: "/developer", icon: "code", label: texts.developer });
@@ -232,6 +236,7 @@ export function Layout() {
           {login.state === "LOGGED_IN" ? (
             <>
               <VoltChip key={generation} />
+              <FriendsLink />
               <AccountMenu profile={login.profile} />
             </>
           ) : (

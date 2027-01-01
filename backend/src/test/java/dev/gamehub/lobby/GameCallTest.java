@@ -93,7 +93,7 @@ class GameCallTest extends LobbyTest {
         var gameCall = pageOfJonas.getLatestMessage().path("calls").path(0);
         assertThat(gameCall.path("callerName").asString()).startsWith("mia-");
         assertThat(gameCall.path("lobbyId").asString()).isEqualTo(getId(lobby));
-        assertThat(jonas.callApi("/api/v1/me/calls").parseJson()).isEqualTo(pageOfJonas.getLatestMessage());
+        assertThat(jonas.callApi("/api/v1/me/news").parseJson()).isEqualTo(pageOfJonas.getLatestMessage());
         assertThat(findJonasInList().orElseThrow().path("call").asString()).isEqualTo("WAITING");
 
         assertThat(join(jonas).status()).isEqualTo(200);
@@ -217,7 +217,7 @@ class GameCallTest extends LobbyTest {
         assertThat(jonas.openWebSocket("/ws/me", "http://evil.example").getRefusalStatus())
                 .isEqualTo(403);
         for (var path :
-                List.of("/api/v1/me/calls", "/api/v1/me/online-visibility", getPath(lobby) + "/callable-players")) {
+                List.of("/api/v1/me/news", "/api/v1/me/online-visibility", getPath(lobby) + "/callable-players")) {
             assertThat(openBrowser().callApi(path).status()).as(path).isEqualTo(401);
         }
     }

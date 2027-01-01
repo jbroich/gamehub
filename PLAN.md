@@ -380,6 +380,18 @@ Requested by the project owner, see ADR 033. **Needs:** an account at GitHub for
 - [x] Versions from before keep working
 - [ ] A private package at `ghcr.io` can be played on the server
 
+### 8.6 Friends (M), after 8.2
+
+Requested by the project owner, see ADR 043.
+
+- [x] Players ask others to be friends, and both have to agree. Asking each other at the same time works as well
+- [x] They find each other by their whole name, or on the card of a player in the lobby and the arcade
+- [x] Friends see right away who of them is online, playing or offline, on a page of its own and as a number in the header of every page
+- [x] Whoever hides that they are online looks offline to their friends
+- [x] Requests can be accepted, declined and taken back, and friendships can be ended. Whoever is declined does not learn about it
+- [x] Friends come first when a lobby calls players
+- [x] Nothing is left of a deleted account
+
 ## Coverage of the MVP Steps
 
 | Step from the briefing                | Work packages |
@@ -401,7 +413,7 @@ Requested by the project owner, see ADR 033. **Needs:** an account at GitHub for
 In the suggested order, to be broken down after acceptance:
 
 1. Developer Portal: overview of own sessions and access to logs
-2. Friends list, once not everybody knows each other anymore
+2. Friends list, once not everybody knows each other anymore: done in 8.6
 3. Starter repository, followed by an optional Java SDK
 4. Copying images to our own registry and preloading them on the nodes
 5. Multiple hub replicas
