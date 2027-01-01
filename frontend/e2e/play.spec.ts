@@ -3,6 +3,11 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // A published game. The hub knows nothing about it until this test adds it.
 import game from "./quiz-manifest.json" with { type: "json" };
 
+/** Otherwise, the players of one test would still be online in the next one. */
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close();
+});
+
 /** Every player has cookies of their own, like on their own device. */
 async function logIn(browser: Browser, username: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
