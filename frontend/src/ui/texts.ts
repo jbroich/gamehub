@@ -87,6 +87,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SESSION_FULL: "In diesem Spiel ist kein Platz mehr frei.",
     LATE_JOIN_NOT_SUPPORTED:
       "In dieses Spiel kann man nicht später einsteigen.",
+    FRIEND_IS_SELF: "Das bist du selbst.",
+    PLAYER_NOT_FOUND: "Dieses Konto gibt es nicht mehr.",
     PLAYER_NOT_AVAILABLE: "Diese Person ist gerade nicht mehr erreichbar.",
     PUSH_DENIED:
       "Dein Browser erlaubt dem GameHub keine Benachrichtigungen. Du kannst das in den Einstellungen des Browsers für diese Seite ändern.",
@@ -161,6 +163,8 @@ export const errorTexts = defineTexts<Record<string, string>>(
     SESSION_NOT_RUNNING: "This game is not running at the moment.",
     SESSION_FULL: "There is no free place in this game.",
     LATE_JOIN_NOT_SUPPORTED: "Nobody can join this game later.",
+    FRIEND_IS_SELF: "That is you.",
+    PLAYER_NOT_FOUND: "This account does not exist anymore.",
     PLAYER_NOT_AVAILABLE: "This person is not available anymore.",
     PUSH_DENIED:
       "Your browser does not allow notifications of the GameHub. You can change that in the settings of the browser for this page.",

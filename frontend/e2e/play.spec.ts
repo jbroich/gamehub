@@ -3,6 +3,11 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // A published game. The hub knows nothing about it until this test adds it.
 import game from "./quiz-manifest.json" with { type: "json" };
 
+/** Otherwise, the players of one test would still be online in the next one. */
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close();
+});
+
 /** Every player has cookies of their own, like on their own device. */
 async function logIn(browser: Browser, username: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -202,6 +207,68 @@ test("players see each other in the arcade and choose a game there", async ({
   await expect(findPlayer("Online, aber nicht hier")).toBeVisible();
 });
 
+async function readOwnName(page: Page): Promise<string> {
+  const profile = (await (await page.request.get("/api/v1/me")).json()) as {
+    displayName: string;
+  };
+  return profile.displayName;
+}
+
+/** The test before may have ended in the middle. */
+async function endFriendship(page: Page, otherName: string) {
+  const news = (await (await page.request.get("/api/v1/me/news")).json()) as {
+    friends: Record<string, { displayName: string }[]>;
+  };
+  const isFriend = news.friends["friends"]?.some(
+    ({ displayName }) => displayName === otherName,
+  );
+  if (isFriend) await removeFriend(page, otherName);
+}
+
+async function removeFriend(page: Page, name: string) {
+  await page
+    .getByRole("button", { name: `${name} aus den Freunden entfernen` })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Entfernen", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+test("two players become friends and see when the other one leaves", async ({
+  browser,
+}) => {
+  const mia = await logIn(browser, "mia");
+  const jonas = await logIn(browser, "jonas");
+  for (const page of [mia, jonas]) await page.locator(".friends-link").click();
+  const nameOfMia = await readOwnName(mia);
+  const nameOfJonas = await readOwnName(jonas);
+  await endFriendship(mia, nameOfJonas);
+
+  await mia.getByLabel("Name", { exact: true }).fill(nameOfJonas.toUpperCase());
+  await mia.getByRole("button", { name: "Suchen" }).click();
+  await mia
+    .getByRole("button", { name: `${nameOfJonas} als Freund hinzufügen` })
+    .click();
+  await expect(mia.getByText("Anfrage gesendet")).toBeVisible();
+
+  // Without loading the page again
+  await jonas
+    .getByRole("button", { name: `Anfrage von ${nameOfMia} annehmen` })
+    .click();
+  const rowOfJonas = mia.locator("[data-presence]", { hasText: nameOfJonas });
+  const rowOfMia = jonas.locator("[data-presence]", { hasText: nameOfMia });
+  await expect(rowOfJonas).toContainText("Online");
+  await expect(rowOfMia).toContainText("Online");
+
+  await jonas.close();
+  await expect(rowOfJonas).toContainText("Offline", { timeout: 15_000 });
+
+  await removeFriend(mia, nameOfJonas);
+  await expect(rowOfJonas).toHaveCount(0);
+});
+
 test("every page is as wide as a phone and not wider", async ({ browser }) => {
   const mia = await logIn(browser, "mia");
   if (!(await isGamePublished(mia))) await publishGame(browser);
@@ -215,6 +282,7 @@ test("every page is as wide as a phone and not wider", async ({ browser }) => {
     "/lobby/new",
     "/leaderboard",
     "/achievements",
+    "/friends",
     "/shop",
     "/profile",
   ]) {

@@ -78,6 +78,14 @@ public class ProfileService {
                 .collect(Collectors.toMap(AppUser::getId, AppUser::getDisplayName));
     }
 
+    /** Everybody with exactly this name, no matter how they write it. Names are not unique. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> findUserIdsByDisplayName(String enteredName) {
+        return DisplayName.parse(enteredName).stream()
+                .flatMap(displayName -> userRepository.findByDisplayName(displayName.value()).stream())
+                .collect(Collectors.toMap(AppUser::getId, AppUser::getDisplayName));
+    }
+
     /** Accounts that have never logged in are missing. */
     @Transactional(readOnly = true)
     public Map<String, String> findDisplayNamesByKeycloakSubject(Collection<String> keycloakSubjects) {

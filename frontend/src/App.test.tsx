@@ -127,14 +127,14 @@ describe("trouble while the hub is open", () => {
 
 describe("navigation", () => {
   test.each([
-    { roles: ["PLAYER"], accountLinks: ["My profile"] },
+    { roles: ["PLAYER"], accountLinks: ["My profile", "Friends"] },
     {
       roles: ["PLAYER", "DEVELOPER"],
-      accountLinks: ["My profile", "My games"],
+      accountLinks: ["My profile", "Friends", "My games"],
     },
     {
       roles: ["PLAYER", "ADMIN"],
-      accountLinks: ["My profile", "Approvals", "People"],
+      accountLinks: ["My profile", "Friends", "Approvals", "People"],
     },
   ] as const)(
     "$roles find $accountLinks in the menu of their account",

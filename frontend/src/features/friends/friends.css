@@ -1,0 +1,164 @@
+.friends {
+  max-width: 48rem;
+}
+
+.friends-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.friend-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.friend-list li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.friend-list .player-picture {
+  --picture-size: 3rem;
+}
+
+.friend-list li[data-presence="OFFLINE"] .player-picture {
+  opacity: 0.55;
+}
+
+.friend {
+  display: grid;
+  flex: 1 1 7rem;
+  justify-items: start;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.friend .card-link {
+  min-height: 1.75rem;
+  padding: 0;
+  background: none;
+  clip-path: none;
+  color: inherit;
+  font: 600 1.1rem/1.3 var(--font);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+.friend .card-link:hover {
+  text-decoration: underline;
+}
+
+.friend .card-link:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.presence::before {
+  content: "";
+  width: 0.65em;
+  height: 0.65em;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+
+[data-presence="ONLINE"] .presence {
+  color: var(--color-success);
+}
+
+[data-presence="IN_GAME"] .presence {
+  color: var(--color-gold);
+}
+
+[data-presence="ONLINE"] .presence::before,
+[data-presence="IN_GAME"] .presence::before {
+  background: currentcolor;
+}
+
+.panel .friend-list .row {
+  margin: 0;
+}
+
+.friend-list button.plain {
+  min-height: 2.75rem;
+}
+
+.player-card .friend-choice {
+  margin-top: var(--space-4);
+}
+
+.friend-choice p {
+  margin: 0 0 var(--space-2);
+}
+
+.friend-choice > :last-child {
+  margin-bottom: 0;
+}
+
+.friend-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--pink);
+}
+
+.friend-mark .icon {
+  width: 1em;
+  height: 1em;
+}
+
+/* In the header, which is always dark. */
+.friends-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: 2.5rem;
+  min-height: 2.75rem;
+  color: var(--paper);
+  font: italic 800 1.3rem/1 var(--font-display);
+  text-decoration: none;
+}
+
+.friends-link:hover,
+.friends-link[aria-current="page"] {
+  color: var(--violet-bright);
+}
+
+.online-count {
+  color: var(--mint);
+}
+
+.request-count {
+  position: absolute;
+  top: 0;
+  right: calc(100% - 0.9rem);
+  min-width: 1.2rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 800 0.8rem/1 var(--font);
+  text-align: center;
+}

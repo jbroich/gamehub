@@ -15,6 +15,7 @@ import { LoadedContent } from "../../ui/states";
 import { useLoading } from "../../ui/useLoading";
 import "../achievements/achievements.css";
 import { achievementSymbols, achievementTexts } from "../achievements/texts";
+import { FriendChoice } from "../friends/FriendChoice";
 import { PlayerScene } from "../shop/PlayerLane";
 import { PlayerName, PlayerTitle } from "../shop/PlayerLook";
 import { Dialog } from "../../ui/Dialog";
@@ -199,6 +200,7 @@ export function PlayerCard({
           onClose={() => setOpen(false)}
         >
           <SharedDetails userId={userId} />
+          <FriendChoice userId={userId} name={name} />
         </Dialog>
       )}
     </>

@@ -3,6 +3,7 @@ import { vi } from "vitest";
 
 import type {
   ArcadeDetails,
+  FriendList,
   GameCall,
   LobbyDetails,
   PlayerNews,
@@ -87,42 +88,59 @@ export function startLobbySocket(lobby: LobbyDetails) {
   }
 
   replaceWebSocket((connection) => {
-    // Every page has another one for calls, which nobody makes here.
-    if (connection.url.endsWith("/ws/me")) return;
+    // Every page has another one for the news of the player.
+    if (connection.url.endsWith("/ws/me")) return false;
     lobbySocket.connections.push(connection);
     queueMicrotask(() => answerConnection(connection));
+    return true;
   });
   return lobbySocket;
 }
 
-function replaceWebSocket(
-  handleConnection: (connection: FakeWebSocket) => void,
-) {
-  vi.stubGlobal(
-    "WebSocket",
-    Object.assign(
-      function openWebSocket(url: string) {
-        const connection = new FakeWebSocket(url);
-        handleConnection(connection);
-        return connection;
-      },
-      { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 },
-    ),
+/** Returns whether the connection is for this side of the hub. */
+type ConnectionHandler = (connection: FakeWebSocket) => boolean;
+
+const handlers = new WeakMap<object, ConnectionHandler>();
+
+/** Several can be used together, for example a lobby and the news. */
+function replaceWebSocket(handleConnection: ConnectionHandler) {
+  const handleOtherConnection = handlers.get(WebSocket);
+  function handle(connection: FakeWebSocket): boolean {
+    return (
+      handleConnection(connection) ||
+      (handleOtherConnection?.(connection) ?? false)
+    );
+  }
+  const replacement = Object.assign(
+    function openWebSocket(url: string) {
+      const connection = new FakeWebSocket(url);
+      handle(connection);
+      return connection;
+    },
+    { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 },
   );
+  handlers.set(replacement, handle);
+  vi.stubGlobal("WebSocket", replacement);
 }
 
 /** The side of the hub for the connection that every page has. */
 export function startPlayerSocket(calls: GameCall[] = []) {
   const playerSocket = {
     calls,
+    friends: { friends: [], received: [], sent: [] } as FriendList,
+    isReachable: true,
     connections: [] as FakeWebSocket[],
 
     send: (newCalls: GameCall[]) =>
       act(async () => {
         playerSocket.calls = newCalls;
-        for (const connection of playerSocket.connections) {
-          connection.receive({ calls: newCalls });
-        }
+        sendNews();
+      }),
+
+    sendFriends: (changes: Partial<FriendList>) =>
+      act(async () => {
+        playerSocket.friends = { ...playerSocket.friends, ...changes };
+        sendNews();
       }),
 
     close: () =>
@@ -132,14 +150,29 @@ export function startPlayerSocket(calls: GameCall[] = []) {
         }
       }),
   };
+  const createNews = (): PlayerNews => ({
+    userId: "id-of-mia",
+    calls: playerSocket.calls,
+    friends: playerSocket.friends,
+  });
+  function sendNews() {
+    for (const connection of playerSocket.connections) {
+      connection.receive(createNews());
+    }
+  }
   replaceWebSocket((connection) => {
-    if (!connection.url.endsWith("/ws/me")) return;
+    if (!connection.url.endsWith("/ws/me")) return false;
     playerSocket.connections.push(connection);
     queueMicrotask(() => {
       if (connection.readyState !== WebSocket.CONNECTING) return;
+      if (!playerSocket.isReachable) {
+        connection.end(abnormalClosure);
+        return;
+      }
       connection.readyState = WebSocket.OPEN;
-      connection.receive({ calls: playerSocket.calls });
+      connection.receive(createNews());
     });
+    return true;
   });
   return playerSocket;
 }
@@ -173,7 +206,7 @@ export function startArcadeSocket(changes: Partial<ArcadeDetails> = {}) {
       }),
   };
   replaceWebSocket((connection) => {
-    if (!connection.url.endsWith("/ws/arcade")) return;
+    if (!connection.url.endsWith("/ws/arcade")) return false;
     arcadeSocket.connections.push(connection);
     queueMicrotask(() => {
       if (connection.readyState !== WebSocket.CONNECTING) return;
@@ -184,6 +217,7 @@ export function startArcadeSocket(changes: Partial<ArcadeDetails> = {}) {
       connection.readyState = WebSocket.OPEN;
       connection.receive(arcadeSocket.arcade);
     });
+    return true;
   });
   return arcadeSocket;
 }

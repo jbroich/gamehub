@@ -60,6 +60,7 @@ The following decisions are approved. The [ADRs](docs/adr/) explain the reasonin
 | 037 | Whoever joins another lobby leaves one that everybody else has left without being asked | Leaving as soon as the page is closed: reloading or a short interruption would throw players out |
 | 038 | Sessions of a game take turns with the same few addresses | An address per session: browsers ask for the microphone in every session and forget the settings of the game |
 | 039 | Players walk around in a 3D arcade and send where they walk to, not where they are | Places over the WebSocket: a second path for commands, which ADR 006 rejected |
+| 043 | Players are friends once both have agreed, and see who of them is online, playing or offline | Following without asking: somebody could watch others without them knowing |
 
 ## 2. Overview
 
@@ -136,7 +137,7 @@ flowchart TD
 
 | Module | Responsibility | Knows nothing about |
 |---|---|---|
-| `user` | Profile, invitations, accounts and their roles, link to Keycloak, later friends | Games, lobbies |
+| `user` | Profile, invitations, accounts and their roles, link to Keycloak, friends | Games, lobbies |
 | `registry` | Games, versions, manifest validation, digest resolution, approval | Running sessions |
 | `lobby` | Lobbies, members, ready status, host permissions, who is online, arcade, real-time view | Kubernetes |
 | `session` | Session lifecycle, one-time codes, Game API, results, reconciler | Kubernetes details |
@@ -551,6 +552,10 @@ Deleted once it was used or has expired, so nobody can see later who was invited
 `keycloak_subject`, `code_hash` (unique), `expires_at`, `claimed_at` (set while Keycloak changes the password)
 Deleted once it was used, or at the next reset after it expired.
 
+**`user_account.friendship`**
+`id`, `requester_id`, `addressee_id`, `requested_at`, `accepted_at` (empty as long as it is only a request), `declined_at` (the addressee does not want to see the request anymore)
+Unique: the pair of players, no matter who asked (ADR 043). Goes together with either account.
+
 **`registry.game`**
 `id`, `slug` (unique, matches `id` in the manifest), `description`, `owner_user_id` (empty once the account was deleted), `status` (`ACTIVE`, `DISABLED`), `automatic_updates`, `update_problem` (why the latest image is not used, otherwise empty), `active_version_id`, `last_active_version_id` (stays when the game loses its last version, so that lobbies can still describe it), `created_at`
 
@@ -619,7 +624,7 @@ The optional profile card shows only the chosen fields. `share_look` defaults to
 `user_id`, `item`, `price` (at that time)
 Unique: (`user_id`, `item`). Goes together with the wardrobe when the account is deleted.
 
-There are also technical tables for Spring Session and Spring Modulith. Friendships follow with their work package.
+There are also technical tables for Spring Session and Spring Modulith.
 
 ## 10. Hub API
 
@@ -668,7 +673,10 @@ The user interface is available in German and English. It translates errors by t
 | `PUT /lobbies/{id}/visibility` | Make the lobby public or private | host |
 | `GET /lobbies/{id}/callable-players` | Who is online or receives messages, and could be called into this lobby | member |
 | `PUT /lobbies/{id}/calls/{userId}` | Call a player who is online into the lobby | member |
-| `GET /me/calls` | Who calls the player into a lobby right now | logged in |
+| `GET /me/news` | Who calls the player into a lobby right now, their friends with who is online, and open requests | logged in |
+| `GET /players?displayName=` | Other players with exactly this name, no matter the case | logged in |
+| `PUT /me/friends/{userId}` | Ask somebody to be friends, or agree if they have asked | logged in |
+| `DELETE /me/friends/{userId}` | End a friendship, take back a request or decline one | logged in |
 | `DELETE /me/calls/{lobbyId}` | Decline a call | logged in |
 | `GET /me/push-subscriptions/settings` | Key with which a browser recognizes messages of the hub | logged in |
 | `PUT /me/push-subscriptions` | Receive calls in this browser without an open page | logged in |
@@ -702,7 +710,7 @@ The user interface is available in German and English. It translates errors by t
 | `POST /admin/invitations` | Create an invitation, the only answer with its code | admin |
 | `DELETE /admin/invitations/{id}` | Revoke | admin |
 
-**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). Besides that, every page of a player who is logged in keeps `GET /ws/me` open. It sends the same as `GET /me/calls` after every change and tells the hub who is online (ADR 030). Whoever is in the arcade also has `GET /ws/arcade` open, which sends the same as `GET /arcade` after every change (ADR 039). The hub closes connections with these codes:
+**Real time:** `GET /ws/lobbies/{id}` sends the complete lobby state, in the same form as `GET /lobbies/{id}`, right after connecting and after every change. That includes changes from outside: a new display name, another active version, a disabled game. After a lost connection, reconnecting is enough. A connection lasts one minute at most, then the page connects again and thereby checks the login (ADR 020). Besides that, every page of a player who is logged in keeps `GET /ws/me` open. It sends the same as `GET /me/news` after every change, also when a friend comes or goes (ADR 043), and tells the hub who is online (ADR 030). Whoever is in the arcade also has `GET /ws/arcade` open, which sends the same as `GET /arcade` after every change (ADR 039). The hub closes connections with these codes:
 
 | Code | Reason |
 |---|---|

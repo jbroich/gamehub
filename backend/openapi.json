@@ -259,6 +259,73 @@
         "required" : [ "headerName", "token" ],
         "type" : "object"
       },
+      "FoundPlayer" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "userId" ],
+        "type" : "object"
+      },
+      "Friend" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "presence" : {
+            "enum" : [ "ONLINE", "IN_GAME", "OFFLINE" ],
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "presence", "userId" ],
+        "type" : "object"
+      },
+      "FriendList" : {
+        "properties" : {
+          "friends" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Friend"
+            },
+            "type" : "array"
+          },
+          "received" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FriendRequest"
+            },
+            "type" : "array"
+          },
+          "sent" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FriendRequest"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "friends", "received", "sent" ],
+        "type" : "object"
+      },
+      "FriendRequest" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "userId" ],
+        "type" : "object"
+      },
       "GameAchievementDetails" : {
         "properties" : {
           "achievedAt" : {
@@ -879,9 +946,16 @@
               "$ref" : "#/components/schemas/GameCallDetails"
             },
             "type" : "array"
+          },
+          "friends" : {
+            "$ref" : "#/components/schemas/FriendList"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
           }
         },
-        "required" : [ "calls" ],
+        "required" : [ "calls", "friends", "userId" ],
         "type" : "object"
       },
       "Profile" : {
@@ -2572,24 +2646,6 @@
         "tags" : [ "achievement-controller" ]
       }
     },
-    "/api/v1/me/calls" : {
-      "get" : {
-        "operationId" : "getNews",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlayerNews"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "game-call-controller" ]
-      }
-    },
     "/api/v1/me/calls/{lobbyId}" : {
       "delete" : {
         "operationId" : "declineCall",
@@ -2608,6 +2664,44 @@
           }
         },
         "tags" : [ "game-call-controller" ]
+      }
+    },
+    "/api/v1/me/friends/{userId}" : {
+      "delete" : {
+        "operationId" : "removeFriend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "friend-controller" ]
+      },
+      "put" : {
+        "operationId" : "addFriend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "friend-controller" ]
       }
     },
     "/api/v1/me/lobby" : {
@@ -2672,6 +2766,24 @@
           }
         },
         "tags" : [ "shop-controller" ]
+      }
+    },
+    "/api/v1/me/news" : {
+      "get" : {
+        "operationId" : "getNews",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerNews"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "player-news-controller" ]
       }
     },
     "/api/v1/me/online-visibility" : {
@@ -2920,6 +3032,35 @@
           }
         },
         "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/v1/players" : {
+      "get" : {
+        "operationId" : "findPlayers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "displayName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FoundPlayer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "friend-controller" ]
       }
     },
     "/api/v1/players/{userId}/showcase" : {

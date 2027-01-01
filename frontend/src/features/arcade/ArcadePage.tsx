@@ -20,6 +20,8 @@ import { catalogTexts } from "../catalog/texts";
 import { useFavorites } from "../catalog/useFavorites";
 import { useGameFilter } from "../catalog/useGameFilter";
 import { PublicLobbyList } from "../lobby/PublicLobbies";
+import { FriendMark } from "../friends/FriendMark";
+import { useFriends } from "../friends/PlayerNewsProvider";
 import { PlayerCard } from "../profile/Showcase";
 import { useOwnLook } from "../shop/OwnLookProvider";
 import { PlayerPicture } from "../shop/PlayerLook";
@@ -262,6 +264,7 @@ function People({
   isOpen: boolean;
 }) {
   const texts = useTexts(arcadeTexts);
+  const { isFriend } = useFriends();
   const { visitors = [], elsewhere = [] } = arcade ?? {};
   const groups = [
     { title: texts.here, players: visitors, empty: texts.nobodyHere },
@@ -291,6 +294,7 @@ function People({
                   name={displayName}
                   look={looks[userId] ?? {}}
                 />
+                {isFriend(userId) && <FriendMark />}
               </li>
             ))}
           </ul>

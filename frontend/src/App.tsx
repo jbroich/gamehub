@@ -9,6 +9,8 @@ import { NewLobbyPage } from "./features/catalog/NewLobbyPage";
 import { PasswordPage } from "./features/accounts/PasswordPage";
 import { DeveloperGamePage } from "./features/developer/DeveloperGamePage";
 import { DeveloperPage } from "./features/developer/DeveloperPage";
+import { FriendsPage } from "./features/friends/FriendsPage";
+import { PlayerNewsProvider } from "./features/friends/PlayerNewsProvider";
 import { InvitationPage } from "./features/invitations/InvitationPage";
 import { CallPage, JoinPage } from "./features/lobby/JoinPage";
 import { LeaderboardPage } from "./features/leaderboard/LeaderboardPage";
@@ -39,44 +41,47 @@ export function App({
     <LanguageProvider>
       <LoginProvider>
         <OwnLookProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route element={<Layout />}>
-                {/* For people who cannot log in yet. */}
-                <Route path="invitation" element={<InvitationPage />} />
-                <Route path="password" element={<PasswordPage />} />
-              </Route>
-              <Route element={<LoginGate replacePage={replacePage} />}>
+          <PlayerNewsProvider>
+            <BrowserRouter>
+              <Routes>
                 <Route element={<Layout />}>
-                  <Route index element={<CatalogPage />} />
-                  <Route path="arcade" element={<ArcadePage />} />
-                  <Route path="games/:slug" element={<GamePage />} />
-                  <Route path="join/:inviteCode" element={<JoinPage />} />
-                  <Route path="calls/:lobbyId" element={<CallPage />} />
-                  <Route path="lobby/new" element={<NewLobbyPage />} />
-                  <Route
-                    path="lobby"
-                    element={<LobbyPage leaveTo={leaveTo} />}
-                  />
-                  <Route path="achievements" element={<AchievementsPage />} />
-                  <Route path="shop" element={<ShopPage />} />
-                  <Route path="leaderboard" element={<LeaderboardPage />} />
-                  <Route path="developer" element={<DeveloperPage />} />
-                  <Route
-                    path="developer/games/:slug"
-                    element={<DeveloperGamePage />}
-                  />
-                  <Route path="admin" element={<AdminPage />} />
-                  <Route path="people" element={<PeoplePage />} />
-                  <Route
-                    path="profile"
-                    element={<ProfilePage leaveTo={leaveTo} />}
-                  />
-                  <Route path="*" element={<NotFoundPage />} />
+                  {/* For people who cannot log in yet. */}
+                  <Route path="invitation" element={<InvitationPage />} />
+                  <Route path="password" element={<PasswordPage />} />
                 </Route>
-              </Route>
-            </Routes>
-          </BrowserRouter>
+                <Route element={<LoginGate replacePage={replacePage} />}>
+                  <Route element={<Layout />}>
+                    <Route index element={<CatalogPage />} />
+                    <Route path="arcade" element={<ArcadePage />} />
+                    <Route path="games/:slug" element={<GamePage />} />
+                    <Route path="join/:inviteCode" element={<JoinPage />} />
+                    <Route path="calls/:lobbyId" element={<CallPage />} />
+                    <Route path="lobby/new" element={<NewLobbyPage />} />
+                    <Route
+                      path="lobby"
+                      element={<LobbyPage leaveTo={leaveTo} />}
+                    />
+                    <Route path="friends" element={<FriendsPage />} />
+                    <Route path="achievements" element={<AchievementsPage />} />
+                    <Route path="shop" element={<ShopPage />} />
+                    <Route path="leaderboard" element={<LeaderboardPage />} />
+                    <Route path="developer" element={<DeveloperPage />} />
+                    <Route
+                      path="developer/games/:slug"
+                      element={<DeveloperGamePage />}
+                    />
+                    <Route path="admin" element={<AdminPage />} />
+                    <Route path="people" element={<PeoplePage />} />
+                    <Route
+                      path="profile"
+                      element={<ProfilePage leaveTo={leaveTo} />}
+                    />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </PlayerNewsProvider>
         </OwnLookProvider>
       </LoginProvider>
     </LanguageProvider>

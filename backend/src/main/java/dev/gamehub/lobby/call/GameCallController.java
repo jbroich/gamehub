@@ -39,12 +39,6 @@ class GameCallController {
         gameCallService.callPlayer(authentication.getName(), lobbyId, userId);
     }
 
-    /** The same as {@code /ws/me} sends. */
-    @GetMapping(path = "/me/calls", produces = MediaType.APPLICATION_JSON_VALUE)
-    PlayerNews getNews(Authentication authentication) {
-        return gameCallService.getNews(authentication.getName());
-    }
-
     @DeleteMapping("/me/calls/{lobbyId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void declineCall(Authentication authentication, @PathVariable UUID lobbyId) {

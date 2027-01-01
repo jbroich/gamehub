@@ -724,22 +724,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/calls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getNews"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/me/calls/{lobbyId}": {
         parameters: {
             query?: never;
@@ -751,6 +735,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["declineCall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/friends/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addFriend"];
+        post?: never;
+        delete: operations["removeFriend"];
         options?: never;
         head?: never;
         patch?: never;
@@ -781,6 +781,22 @@ export interface paths {
         };
         get: operations["getLook"];
         put: operations["wear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNews"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -948,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/players/{userId}/showcase": {
         parameters: {
             query?: never;
@@ -1096,6 +1128,28 @@ export interface components {
         Csrf: {
             headerName: string;
             token: string;
+        };
+        FoundPlayer: {
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
+        };
+        Friend: {
+            displayName: string;
+            /** @enum {string} */
+            presence: "ONLINE" | "IN_GAME" | "OFFLINE";
+            /** Format: uuid */
+            userId: string;
+        };
+        FriendList: {
+            friends: components["schemas"]["Friend"][];
+            received: components["schemas"]["FriendRequest"][];
+            sent: components["schemas"]["FriendRequest"][];
+        };
+        FriendRequest: {
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
         };
         GameAchievementDetails: {
             /** Format: date-time */
@@ -1330,6 +1384,9 @@ export interface components {
         };
         PlayerNews: {
             calls: components["schemas"]["GameCallDetails"][];
+            friends: components["schemas"]["FriendList"];
+            /** Format: uuid */
+            userId: string;
         };
         Profile: {
             csrf: components["schemas"]["Csrf"];
@@ -2600,32 +2657,52 @@ export interface operations {
             };
         };
     };
-    getNews: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerNews"];
-                };
-            };
-        };
-    };
     declineCall: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addFriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeFriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
             };
             cookie?: never;
         };
@@ -2701,6 +2778,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerNews"];
+                };
             };
         };
     };
@@ -2957,6 +3054,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    findPlayers: {
+        parameters: {
+            query: {
+                displayName: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundPlayer"][];
+                };
             };
         };
     };

@@ -56,6 +56,39 @@ class LiveSessionTest extends SessionTest {
     }
 
     @Test
+    void friendsSeeWhoIsInAGame() {
+        var lobby = createReadyLobby(mia, jonas);
+        var members = getLobby(mia, lobby).path("members");
+        var userIdOfMia = members.path(0).path("userId").asString();
+        var userIdOfJonas = members.path(1).path("userId").asString();
+        mia.callApi("PUT", "/api/v1/me/friends/" + userIdOfJonas, null);
+        jonas.callApi("PUT", "/api/v1/me/friends/" + userIdOfMia, null);
+        var pageOfMia = mia.openWebSocket("/ws/me", Browser.HUB);
+        awaitPresenceOfFriend(pageOfMia, "OFFLINE");
+
+        var sessionId = startRunningGame(mia, lobby);
+        awaitPresenceOfFriend(pageOfMia, "IN_GAME");
+
+        requestCancel(mia, sessionId);
+        awaitPresenceOfFriend(pageOfMia, "OFFLINE");
+        pageOfMia.close();
+        mia.callApi("DELETE", "/api/v1/me/friends/" + userIdOfJonas, null);
+    }
+
+    private static void awaitPresenceOfFriend(WebSocketConnection page, String presence) {
+        await().untilAsserted(() -> {
+            assertThat(page.getMessages()).isNotEmpty();
+            assertThat(page.getLatestMessage()
+                            .path("friends")
+                            .path("friends")
+                            .path(0)
+                            .path("presence")
+                            .asString())
+                    .isEqualTo(presence);
+        });
+    }
+
+    @Test
     void everyoneSeesACancellation() {
         var lobby = createReadyLobby(mia, jonas);
         var pages = List.of(jonas.openWebSocket("/ws/lobbies/" + getId(lobby), Browser.HUB));
